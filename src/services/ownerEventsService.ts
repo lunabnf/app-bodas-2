@@ -11,7 +11,6 @@ export type OwnerEvent = {
   plan: OwnerEventPlan;
   status: OwnerEventStatus;
   adminEmail: string;
-  adminPassword: string;
   createdAt: number;
   updatedAt: number;
 };
@@ -25,7 +24,6 @@ const ownerEventSchema = z.object({
   plan: z.enum(["free", "pro", "premium"]),
   status: z.enum(["draft", "active", "paused"]),
   adminEmail: z.string().optional(),
-  adminPassword: z.string().optional(),
   createdAt: z.number(),
   updatedAt: z.number(),
 });
@@ -40,7 +38,6 @@ const defaultEvents: OwnerEvent[] = [
     plan: "free",
     status: "active",
     adminEmail: "demo@demo.com",
-    adminPassword: "demo",
     createdAt: Date.now(),
     updatedAt: Date.now(),
   },
@@ -61,7 +58,6 @@ function withDefaultEvents(events: OwnerEvent[]): OwnerEvent[] {
     const normalized = events.map((event) => ({
       ...event,
       adminEmail: event.adminEmail ?? `novios@${event.slug}.com`,
-      adminPassword: event.adminPassword ?? "demo1234",
     }));
     writeStorage(OWNER_EVENTS_KEY, normalized);
     return normalized;
@@ -89,7 +85,6 @@ export function createOwnerEvent(input: {
   plan: OwnerEventPlan;
   slug?: string;
   adminEmail?: string;
-  adminPassword?: string;
 }): OwnerEvent {
   const now = Date.now();
   const current = listOwnerEvents();
@@ -109,7 +104,6 @@ export function createOwnerEvent(input: {
     plan: input.plan,
     status: "draft",
     adminEmail: input.adminEmail?.trim().toLowerCase() || `novios@${slug}.com`,
-    adminPassword: input.adminPassword?.trim() || "demo1234",
     createdAt: now,
     updatedAt: now,
   };
@@ -171,20 +165,16 @@ export function findOwnerEventBySlug(slug: string): OwnerEvent | null {
   return listOwnerEvents().find((event) => event.slug === normalizedSlug) ?? null;
 }
 
-export function validateOwnerEventAdminAccess(input: {
-  slug: string;
-  email: string;
-  password: string;
-}): OwnerEvent | null {
-  const event = findOwnerEventBySlug(input.slug);
-  if (!event) return null;
-
-  if (
-    event.adminEmail.toLowerCase() !== input.email.trim().toLowerCase() ||
-    event.adminPassword !== input.password
-  ) {
-    return null;
-  }
-
-  return event;
+// Remove legacy plaintext credentials without changing event data.
+export function removeLegacyAdminCredentials() {
+  try {
+    const raw = localStorage.getItem(OWNER_EVENTS_KEY);
+    if (!raw) return;
+    const events: unknown = JSON.parse(raw);
+    if (!Array.isArray(events)) return;
+    for (const event of events) {
+      if (event && typeof event === "object") delete event.adminPassword;
+    }
+    localStorage.setItem(OWNER_EVENTS_KEY, JSON.stringify(events));
+  } catch { /* Do not overwrite malformed legacy data. */ }
 }

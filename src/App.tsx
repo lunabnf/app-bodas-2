@@ -4,9 +4,10 @@ import { BrowserRouter, Routes, Route, Navigate, useLocation, useParams } from "
 import { useAuth } from "./store/useAuth";
 import { applyAppearanceSettings, getAppearanceSettings } from "./services/appearanceService";
 import { trackRouteView } from "./services/backofficeAnalyticsService";
-import { DEV_OPEN_WEDDING_ADMIN } from "./services/devAccessService";
+import AdminAccessRoute from "./components/AdminAccessRoute";
 import { evaluateGuestPublicAccessByToken } from "./services/invitationWorkflowService";
 
+const Login = lazy(() => import("./pages/Login"));
 const AppLayout = lazy(() => import("./layouts/AppLayout"));
 const MarketingLayout = lazy(() => import("./layouts/MarketingLayout"));
 const MarketingHome = lazy(() => import("./pages/MarketingHome"));
@@ -68,20 +69,6 @@ function RouteFallback() {
   );
 }
 
-function ProtectedRoute({ children }: { children: ReactElement }) {
-  if (DEV_OPEN_WEDDING_ADMIN) return children;
-  const esAdmin = useAuth((s) => s.esAdmin);
-  const esSuperAdmin = useAuth((s) => s.esSuperAdmin);
-  if (!esAdmin && !esSuperAdmin) return <Navigate to="/buscar-boda" replace />;
-  return children;
-}
-
-function SuperAdminRoute({ children }: { children: ReactElement }) {
-  const esSuperAdmin = useAuth((s) => s.esSuperAdmin);
-  if (!esSuperAdmin) return <Navigate to="/backoffice/login" replace />;
-  return children;
-}
-
 function PublicWeddingRoute({ children }: { children: ReactElement }) {
   const { pathname } = useLocation();
   const { slug } = useParams();
@@ -127,7 +114,8 @@ function Root() {
         <Route path="/crear-evento" element={<Navigate to="/crear-boda" replace />} />
         <Route path="/buscar-boda" element={<BuscarBoda />} />
         <Route path="/acceso" element={<Navigate to="/buscar-boda" replace />} />
-        <Route path="/login" element={<Navigate to="/buscar-boda" replace />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/w/:slug/admin/login" element={<Login />} />
         <Route path="/w/:slug/acceso" element={<WeddingAccess />} />
 
         {/* 2) Zona pública de boda */}
@@ -158,9 +146,9 @@ function Root() {
         <Route
           path="/w/:slug/admin"
           element={
-            <ProtectedRoute>
+            <AdminAccessRoute>
               <AdminLayout />
-            </ProtectedRoute>
+            </AdminAccessRoute>
           }
         >
           <Route index element={<GestionAdmin />} />
@@ -242,9 +230,9 @@ function Root() {
         <Route
           path="/backoffice"
           element={
-            <SuperAdminRoute>
+            <AdminAccessRoute backoffice>
               <BackofficeLayout />
-            </SuperAdminRoute>
+            </AdminAccessRoute>
           }
         >
           <Route index element={<BackofficeDashboard />} />

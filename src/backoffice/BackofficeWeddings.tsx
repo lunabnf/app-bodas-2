@@ -42,7 +42,6 @@ export default function BackofficeWeddings() {
   const [slug, setSlug] = useState("");
   const [plan, setPlan] = useState<OwnerEventPlan>("free");
   const [adminEmail, setAdminEmail] = useState("");
-  const [adminPassword, setAdminPassword] = useState("");
   const [error, setError] = useState("");
 
   const counts = useMemo(() => {
@@ -65,14 +64,12 @@ export default function BackofficeWeddings() {
       slug,
       plan,
       adminEmail,
-      adminPassword,
     });
     setEvents(listOwnerEvents());
     setCoupleLabel("");
     setSlug("");
     setPlan("free");
     setAdminEmail("");
-    setAdminPassword("");
     setError("");
   }
 
@@ -155,15 +152,8 @@ export default function BackofficeWeddings() {
           value={adminEmail}
           onChange={(e) => setAdminEmail(e.target.value)}
         />
-        <input
-          className="w-full p-3"
-          type="password"
-          placeholder="Contraseña novios (opcional)"
-          value={adminPassword}
-          onChange={(e) => setAdminPassword(e.target.value)}
-        />
         <button className="app-button-primary w-full" type="submit">
-          Crear boda
+          Crear borrador local
         </button>
         {error ? <p className="text-sm text-red-500 sm:col-span-3">{error}</p> : null}
       </form>

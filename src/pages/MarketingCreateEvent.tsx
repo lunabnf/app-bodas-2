@@ -18,7 +18,6 @@ export default function MarketingCreateEvent() {
   const [slug, setSlug] = useState("");
   const [plan, setPlan] = useState<OwnerEventPlan>(suggestedPlan);
   const [adminEmail, setAdminEmail] = useState("");
-  const [adminPassword, setAdminPassword] = useState("");
   const [error, setError] = useState("");
 
   const planLabel = useMemo(
@@ -37,8 +36,8 @@ export default function MarketingCreateEvent() {
       return;
     }
 
-    if (!adminEmail.trim() || !adminPassword.trim()) {
-      setError("Debes definir email y contraseña para los novios.");
+    if (!adminEmail.trim()) {
+      setError("Indica un email de contacto para la boda.");
       return;
     }
 
@@ -55,7 +54,6 @@ export default function MarketingCreateEvent() {
       plan,
       slug,
       adminEmail,
-      adminPassword,
     });
 
     if (slug.trim() && created.slug !== slug.trim()) {
@@ -73,10 +71,9 @@ export default function MarketingCreateEvent() {
       <section className="mx-auto max-w-4xl space-y-6">
         <div className="app-surface p-8 sm:p-12">
           <p className="app-kicker">Alta de Boda</p>
-          <h1 className="app-page-title mt-4">Crea tu evento y activa tu acceso.</h1>
+          <h1 className="app-page-title mt-4">Prepara el borrador de tu boda.</h1>
           <p className="mt-5 app-subtitle max-w-3xl">
-            Plan seleccionado: <strong>{planLabel[plan]}</strong>. Después podrás entrar por
-            nombre de boda en el acceso general.
+            Plan seleccionado: <strong>{planLabel[plan]}</strong>. Este borrador se guarda en este navegador y no crea una cuenta de administración.
           </p>
         </div>
 
@@ -110,21 +107,14 @@ export default function MarketingCreateEvent() {
             onChange={(e) => setAdminEmail(e.target.value)}
             placeholder="Email novios"
           />
-          <input
-            className="w-full p-3"
-            type="password"
-            value={adminPassword}
-            onChange={(e) => setAdminPassword(e.target.value)}
-            placeholder="Contrasena novios"
-          />
 
           {error ? <p className="text-sm text-red-400 sm:col-span-2">{error}</p> : null}
 
           <div className="flex flex-col gap-3 sm:col-span-2 sm:flex-row">
             <button type="submit" className="app-button-primary text-center">
-              Crear boda
+              Crear borrador
             </button>
-            <Link to="/buscar-boda" className="app-button-secondary text-center">
+            <Link to="/login" className="app-button-secondary text-center">
               Ya tengo acceso
             </Link>
           </div>

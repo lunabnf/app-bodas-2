@@ -7,9 +7,10 @@ export default function BackofficeLogin() {
   const navigate = useNavigate();
   const esSuperAdmin = useAuth((state) => state.esSuperAdmin);
   const loginBackoffice = useAuth((state) => state.loginBackoffice);
-  const [email, setEmail] = useState("backoffice@demo.com");
-  const [password, setPassword] = useState("backoffice");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [pending, setPending] = useState(false);
 
   if (esSuperAdmin) {
     return <Navigate to="/backoffice" replace />;
@@ -17,12 +18,16 @@ export default function BackofficeLogin() {
 
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
+    if (pending) return;
+    setPending(true);
     setError("");
     try {
       await loginBackoffice(email, password);
       navigate("/backoffice", { replace: true });
-    } catch {
-      setError("Credenciales no válidas para acceso interno.");
+    } catch (error) {
+      setError(error instanceof Error ? error.message : "No se pudo iniciar sesión.");
+    } finally {
+      setPending(false);
     }
   }
 
@@ -41,6 +46,7 @@ export default function BackofficeLogin() {
             <input
               className="w-full p-3"
               type="email"
+              required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="Email"
@@ -49,14 +55,15 @@ export default function BackofficeLogin() {
             <input
               className="w-full p-3"
               type="password"
+              required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Contraseña"
               autoComplete="current-password"
             />
-            {error ? <p className="text-sm text-red-500">{error}</p> : null}
-            <button type="submit" className="app-button-primary w-full text-center">
-              Entrar a Backoffice
+            {error ? <p role="alert" className="text-sm text-red-500">{error}</p> : null}
+            <button disabled={pending} type="submit" className="app-button-primary w-full text-center">
+              {pending ? "Comprobando…" : "Entrar a Backoffice"}
             </button>
           </form>
         </div>
