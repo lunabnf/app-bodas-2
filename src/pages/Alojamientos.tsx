@@ -1,15 +1,23 @@
+import { supabaseConfig } from "../services/supabaseConfig";
+import { persistentAction } from "../services/eventPersistenceService";
 import { useEffect, useMemo, useState } from "react";
 import { useParams } from "react-router-dom";
 import type { LodgingOption, LodgingRequest } from "../domain/lodging";
-import { registrarActividad } from "../services/actividadService";
+import { registrarActividad as registrarActividadUnpersisted } from "../services/actividadService";
 import {
-  borrarInteresAlojamiento,
-  guardarSolicitudAlojamiento,
+  borrarInteresAlojamiento as borrarInteresAlojamientoUnpersisted,
+  guardarSolicitudAlojamiento as guardarSolicitudAlojamientoUnpersisted,
   obtenerAlojamientos,
   obtenerInteresesAlojamientoPorInvitado,
 } from "../services/alojamientosService";
 import { DEV_OPEN_PUBLIC_WEDDING, resolvePublicGuestSession } from "../services/devAccessService";
 import { useAuth } from "../store/useAuth";
+// The RPC records guest activity atomically with the mutation.
+const registrarActividad = (...args: Parameters<typeof registrarActividadUnpersisted>) =>
+  supabaseConfig.enabled ? Promise.resolve() : registrarActividadUnpersisted(...args);
+const borrarInteresAlojamiento = persistentAction(borrarInteresAlojamientoUnpersisted);
+const guardarSolicitudAlojamiento = persistentAction(guardarSolicitudAlojamientoUnpersisted);
+
 
 const typeLabels: Record<LodgingOption["tipo"], string> = {
   hotel: "Hotel",

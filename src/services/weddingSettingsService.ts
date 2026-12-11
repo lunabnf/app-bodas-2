@@ -46,13 +46,6 @@ export type WeddingSettings = {
 };
 
 const SETTINGS_KEY = "wedding.settings";
-const LEGACY_KEYS = {
-  novio: "wedding.novio",
-  novia: "wedding.novia",
-  fecha: "wedding.fecha",
-  hora: "wedding.hora",
-};
-
 export const defaultGuestHomeSettings: GuestHomeSettings = {
   imagenPrincipal: null,
   tituloPrincipal: "La forma más clara de organizar una boda con calma.",
@@ -87,20 +80,6 @@ export const defaultWeddingSettings: WeddingSettings = {
   guestHome: defaultGuestHomeSettings,
 };
 
-function migrateLegacySettings(): WeddingSettings {
-  const scopedKey = scopedStorageKey(SETTINGS_KEY);
-  const merged: WeddingSettings = {
-    ...defaultWeddingSettings,
-    novio: localStorage.getItem(LEGACY_KEYS.novio) || "",
-    novia: localStorage.getItem(LEGACY_KEYS.novia) || "",
-    fecha: localStorage.getItem(LEGACY_KEYS.fecha) || "",
-    hora: localStorage.getItem(LEGACY_KEYS.hora) || "",
-  };
-
-  writeStorage(scopedKey, merged);
-  return merged;
-}
-
 export function getWeddingSettings(): WeddingSettings {
   const scopedKey = scopedStorageKey(SETTINGS_KEY);
   const parsed = readStorageWithSchema<WeddingSettings | null>(
@@ -120,26 +99,7 @@ export function getWeddingSettings(): WeddingSettings {
     };
   }
 
-  const legacyScoped = readStorageWithSchema<WeddingSettings | null>(
-    SETTINGS_KEY,
-    weddingSettingsSchema.nullable(),
-    null
-  );
-  if (legacyScoped) {
-    const normalized = {
-      ...defaultWeddingSettings,
-      ...legacyScoped,
-      guestHome: {
-        ...defaultGuestHomeSettings,
-        ...legacyScoped.guestHome,
-      },
-    };
-    writeStorage(scopedKey, normalized);
-    localStorage.removeItem(SETTINGS_KEY);
-    return normalized;
-  }
-
-  return migrateLegacySettings();
+  return structuredClone(defaultWeddingSettings);
 }
 
 export function isMesasPublishedForGuests(settings: WeddingSettings, now = Date.now()): boolean {

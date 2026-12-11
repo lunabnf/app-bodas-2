@@ -29,7 +29,7 @@ export default function MarketingCreateEvent() {
     []
   );
 
-  function onSubmit(e: React.FormEvent) {
+  async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!coupleLabel.trim()) {
       setError("Indica el nombre de la boda.");
@@ -49,7 +49,8 @@ export default function MarketingCreateEvent() {
       }
     }
 
-    const created = createOwnerEvent({
+    try {
+    const created = await createOwnerEvent({
       coupleLabel,
       plan,
       slug,
@@ -63,7 +64,8 @@ export default function MarketingCreateEvent() {
       setError("");
     }
 
-    navigate("/buscar-boda");
+    navigate(`/w/${created.slug}/admin`);
+    } catch (reason) { setError(reason instanceof Error ? reason.message : "No se pudo crear la boda."); }
   }
 
   return (
@@ -73,7 +75,7 @@ export default function MarketingCreateEvent() {
           <p className="app-kicker">Alta de Boda</p>
           <h1 className="app-page-title mt-4">Prepara el borrador de tu boda.</h1>
           <p className="mt-5 app-subtitle max-w-3xl">
-            Plan seleccionado: <strong>{planLabel[plan]}</strong>. Este borrador se guarda en este navegador y no crea una cuenta de administración.
+            Plan seleccionado: <strong>{planLabel[plan]}</strong>. Inicia sesión antes de crear una boda. Las nuevas cuentas empiezan con el plan Esencial; el equipo de la plataforma gestiona los cambios de plan.
           </p>
         </div>
 

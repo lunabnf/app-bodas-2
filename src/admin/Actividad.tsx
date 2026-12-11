@@ -1,6 +1,7 @@
+import { persistentAction } from "../services/eventPersistenceService";
 import { useEffect, useMemo, useState } from "react";
 import {
-  clearAdminActivityHistory,
+  clearAdminActivityHistory as clearAdminActivityHistoryUnpersisted,
   filterTimelineItems,
   formatActivityDate,
   loadActivityDashboardData,
@@ -9,6 +10,8 @@ import {
   type ActivityPeriodFilter,
   type TimelineItem,
 } from "../application/adminActivityService";
+const clearAdminActivityHistory = persistentAction(clearAdminActivityHistoryUnpersisted);
+
 
 type Notice = {
   type: "success" | "error";

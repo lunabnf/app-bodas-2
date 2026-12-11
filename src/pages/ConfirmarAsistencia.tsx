@@ -1,3 +1,4 @@
+import { persistentAction } from "../services/eventPersistenceService";
 import { useEffect, useMemo, useState } from "react";
 import type { RsvpAttendance } from "../domain/rsvp";
 import {
@@ -7,7 +8,7 @@ import {
   cleanPersonBase,
   type ChildForm,
   loadGuestRsvpForm,
-  submitGuestRsvp,
+  submitGuestRsvp as submitGuestRsvpUnpersisted,
   syncAdultForms,
   syncChildForms,
 } from "../application/guestParticipationService";
@@ -22,9 +23,12 @@ import {
 import {
   canGuestManageInvitation,
   getInvitationRecordByGuestToken,
-  updateCompanionPersonalData,
+  updateCompanionPersonalData as updateCompanionPersonalDataUnpersisted,
 } from "../services/invitationWorkflowService";
 import { obtenerInvitadoPorTokenSync } from "../services/invitadosService";
+const submitGuestRsvp = persistentAction(submitGuestRsvpUnpersisted);
+const updateCompanionPersonalData = persistentAction(updateCompanionPersonalDataUnpersisted);
+
 
 type RSVP = RsvpAttendance;
 

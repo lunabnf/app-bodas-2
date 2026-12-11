@@ -224,6 +224,7 @@ export const guestPhotoSchema = z.object({
   type: z.string(),
   size: z.number().nonnegative(),
   dataUrl: z.string(),
+  assetId: z.string().optional(),
   uploadedByName: z.string(),
   uploadedByToken: z.string().optional(),
   createdAt: z.number(),

@@ -7,9 +7,8 @@ import type {
   GestionTaskPriority,
 } from "../domain/gestion";
 import { gestionDocumentSchema } from "../domain/schemas";
-import { readStorageWithSchema, writeStorage } from "../lib/storage";
-import { scopedStorageKey, getActiveEventId } from "./eventScopeService";
-import { getOwnerEventById } from "./ownerEventsService";
+import { cacheStorage, readStorageWithSchema, writeStorage } from "../lib/storage";
+import { scopedStorageKey, getEventScope } from "./eventScopeService";
 import { getWeddingSettings } from "./weddingSettingsService";
 
 const GESTION_STORAGE_KEY = "wedding.gestion";
@@ -91,8 +90,7 @@ function addDays(baseDate: string | undefined, offset: number): string | undefin
 }
 
 function getOpeningLeadDays(): number {
-  const eventId = getActiveEventId();
-  const event = getOwnerEventById(eventId);
+  const event = getEventScope();
   switch (event?.plan) {
     case "premium":
       return 110;
@@ -299,12 +297,12 @@ export function getGestionDocument(): GestionDocument {
 
   if (!stored) {
     const next = createDefaultGestionDocument();
-    writeStorage(scopedKey, next);
+    cacheStorage(scopedKey, next);
     return next;
   }
 
   const normalized = normalizeDocument(stored);
-  writeStorage(scopedKey, normalized);
+  cacheStorage(scopedKey, normalized);
   return normalized;
 }
 

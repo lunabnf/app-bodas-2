@@ -1,9 +1,10 @@
+import { persistentAction } from "../../../services/eventPersistenceService";
 import { useEffect, useMemo, useState } from "react";
 import type { GuestTransportRequest, TransportNotice, TransportTrip } from "../types";
 import {
-  guardarAvisoTransporte,
-  guardarSolicitudTransporte,
-  guardarTransporte,
+  guardarAvisoTransporte as guardarAvisoTransporteUnpersisted,
+  guardarSolicitudTransporte as guardarSolicitudTransporteUnpersisted,
+  guardarTransporte as guardarTransporteUnpersisted,
   obtenerAvisosTransporte,
   obtenerSolicitudesTransporte,
   obtenerTransportes,
@@ -11,6 +12,10 @@ import {
 import { deriveCarpoolOffers, deriveTransportDashboardStats, deriveTransportIncidents, getTripRemainingSeats, sortNotices } from "../utils";
 import { TransportKpiCard } from "../components/TransportKpiCard";
 import { TransportStatusBadge } from "../components/TransportStatusBadge";
+const guardarAvisoTransporte = persistentAction(guardarAvisoTransporteUnpersisted);
+const guardarSolicitudTransporte = persistentAction(guardarSolicitudTransporteUnpersisted);
+const guardarTransporte = persistentAction(guardarTransporteUnpersisted);
+
 
 function createEmptyTrip(): TransportTrip {
   return {

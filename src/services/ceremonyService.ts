@@ -1,6 +1,6 @@
 import { ceremonyLayoutSchema } from "../domain/schemas";
 import type { CeremonyLayout } from "../domain/ceremony";
-import { readStorageWithSchema, writeStorage } from "../lib/storage";
+import { cacheStorage, readStorageWithSchema, writeStorage } from "../lib/storage";
 import { scopedStorageKey } from "./eventScopeService";
 
 const CEREMONY_LAYOUT_KEY = "wedding.ceremony.layout";
@@ -22,7 +22,7 @@ export function getCeremonyLayout(): CeremonyLayout {
   );
 
   if (!stored) {
-    writeStorage(scopedStorageKey(CEREMONY_LAYOUT_KEY), defaultCeremonyLayout);
+    cacheStorage(scopedStorageKey(CEREMONY_LAYOUT_KEY), defaultCeremonyLayout);
     return defaultCeremonyLayout;
   }
 

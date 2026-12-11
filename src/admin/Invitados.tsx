@@ -1,15 +1,19 @@
+import { persistentAction } from "../services/eventPersistenceService";
 import { useEffect, useMemo, useState } from "react";
 import { QRCodeCanvas } from "qrcode.react";
 import { useParams } from "react-router-dom";
 import type { Guest, GuestStatus, GuestType } from "../domain/guest";
 import {
   createEmptyGuestDraft,
-  createGuest,
+  createGuest as createGuestUnpersisted,
   mapInvitationSummaryByGuest,
   type GuestDraft,
   loadGuestsAdminData,
-  removeGuest,
+  removeGuest as removeGuestUnpersisted,
 } from "../application/adminGuestsService";
+const createGuest = persistentAction(createGuestUnpersisted);
+const removeGuest = persistentAction(removeGuestUnpersisted);
+
 
 export default function Invitados() {
   const { slug } = useParams();

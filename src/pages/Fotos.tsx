@@ -1,8 +1,16 @@
+import { supabaseConfig } from "../services/supabaseConfig";
+import { persistentAction } from "../services/eventPersistenceService";
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "../store/useAuth";
 import type { GuestPhoto } from "../domain/photo";
-import { borrarFotoInvitado, guardarFotoInvitado, obtenerFotosInvitados } from "../services/fotosService";
-import { registrarActividad } from "../services/actividadService";
+import { borrarFotoInvitado as borrarFotoInvitadoUnpersisted, guardarFotoInvitado as guardarFotoInvitadoUnpersisted, obtenerFotosInvitados } from "../services/fotosService";
+import { registrarActividad as registrarActividadUnpersisted } from "../services/actividadService";
+const borrarFotoInvitado = persistentAction(borrarFotoInvitadoUnpersisted);
+const guardarFotoInvitado = persistentAction(guardarFotoInvitadoUnpersisted);
+// The RPC records guest activity atomically with the mutation.
+const registrarActividad = (...args: Parameters<typeof registrarActividadUnpersisted>) =>
+  supabaseConfig.enabled ? Promise.resolve() : registrarActividadUnpersisted(...args);
+
 
 function formatPhotoDate(timestamp: number) {
   return new Date(timestamp).toLocaleString("es-ES", {

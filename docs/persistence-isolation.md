@@ -1,0 +1,40 @@
+# Persistencia e independencia de las bodas
+
+Esta fase se apoya en `20261211_001_admin_auth_permissions.sql`. Conecta los módulos de boda a Supabase: ajustes/apariencia, programa, invitados/invitaciones/RSVP, mesas y ceremonia, alojamientos, transporte y avisos, gestión/checklist/agenda, presupuesto, música/votos, chat, fotos, archivos y actividad. Creación, estado, listado y búsqueda de bodas también consultan el servidor.
+
+## Almacenamiento y permisos
+
+- `EventDataBoundary` resuelve el slug de la ruta antes de montar las pantallas. No reutiliza la boda de una sesión anterior ni asigna datos locales antiguos a la primera boda visitada. Una boda real requiere Supabase; las semillas quedan limitadas a `evt-demo` local.
+- `wedding_state` guarda documentos por `wedding_id` y una revisión. Sus tablas no admiten acceso directo de clientes. Los RPC comprueban membresía de administrador, estado de la boda o token UUID de invitación, según la operación.
+- Cada acción de interfaz usa `persistEventAction`: todas las modificaciones relacionadas se envían juntas, con la revisión de origen. El servidor bloquea la fila de boda y confirma o rechaza toda la operación. Un conflicto pide recargar; no sobrescribe la otra sesión. Los fallos restauran la caché y muestran un aviso. Si se pierde la respuesta de red, hay que recargar para comprobar si el servidor llegó a confirmar.
+- Los invitados reciben una proyección: sus datos de invitación, salas permitidas, información publicada y sus solicitudes. No reciben presupuesto, archivos internos, notas privadas ni tokens de otras invitaciones. Un acompañante no recibe el token del titular. El servidor conserva los registros ajenos al combinar cambios y calcula los asistentes para presupuesto desde el listado completo.
+- Un RSVP pendiente permite completar la invitación, pero no participar en chat, fotos o música. La cancelación retira asientos y capitán, recalcula asistentes y bloquea el token. Los enlaces son credenciales: compartir un enlace concede el acceso de ese invitado.
+- Las fotos y archivos se guardan como bytes en `app_private.wedding_assets`, ligados a una boda, con máximo 8 MB por archivo. Los documentos contienen referencias, no URLs `blob:` temporales. Las portadas usan datos persistentes dentro de ajustes. La eliminación de metadatos elimina los bytes referenciados en la misma transacción; las subidas fallidas intentan retirar los archivos no referenciados.
+- La duplicación de una boda crea un borrador independiente con metadatos básicos; no copia personas, tokens ni archivos. El email de contacto no concede acceso administrativo. Una cuenta autenticada puede crear su boda en plan gratuito; la plataforma gestiona los planes y las membresías adicionales conforme a la fase de autenticación.
+
+## Aplicar en staging
+
+1. Respaldar el esquema y los datos del entorno de pruebas. Confirmar que las migraciones anteriores están aplicadas y revisar las políticas existentes según `auth-permissions.md`.
+2. Aplicar `supabase/migrations/20261211_002_event_persistence.sql` desde una conexión administrativa. Copia ajustes/programa existentes a documentos y conserva las tablas anteriores como archivo sin acceso de clientes. No vuelve a importar esas tablas después del cambio.
+3. Desplegar este frontend con `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` del mismo entorno. No poner claves de servicio en Vite. Publicar frontend y migración de forma coordinada: los clientes anteriores dejan de escribir en las tablas antiguas.
+4. Provisionar dos cuentas administradoras, cada una en una boda distinta, y una cuenta de plataforma. Crear invitados desde cada panel y utilizar los enlaces generados en perfiles de navegador diferentes.
+5. Guardar y recargar cada módulo; confirmar desde otro navegador. Probar también ediciones simultáneas, cambio de boda durante una subida, token de A usado en B, acompañantes, RSVP negativo, sala restringida, programa/mesas ocultos y descarga de archivos privados. Verificar límites de payload de PostgREST/proxy para archivos de 8 MB.
+
+No se han aplicado migraciones ni desplegado cambios en un Supabase real desde esta entrega. Las pruebas locales no sustituyen esa comprobación con Auth y PostgREST reales.
+
+## Datos de navegadores anteriores
+
+No se borran ni importan automáticamente los datos antiguos de `localStorage`. Antes del despliegue, exportarlos desde el navegador que los contiene y asignarlos explícitamente a su boda correspondiente en un proceso de migración revisado. No copiar claves globales o con IDs antiguos a bodas nuevas sin verificar su procedencia. Los archivos que solo tenían una URL `blob:` deben volver a subirse desde el original. Esta entrega no incluye un importador automático de datos locales ambiguos.
+
+## Pruebas y límites
+
+- `npm run test:persistence`: PostgreSQL embebido PGlite, migraciones reales, roles anon/authenticated y servicios TypeScript reales. Cubre separación entre bodas e invitados, persistencia al recargar, CAS/rollback, cambios de ruta, RSVP y cancelación, chat, música/votos, solicitudes, fotos/archivos, altas, migración de datos previos y rechazo de valores malformados.
+- `npm run test:auth`: 13 regresiones de autenticación.
+- `npm run build`: TypeScript y bundle de producción.
+- `npm run lint`: sigue señalando deuda previa; los nuevos archivos se verifican por separado.
+
+PGlite es una dependencia exclusivamente de desarrollo. El stub `auth.uid()` en las pruebas representa el usuario validado por Supabase; no simula el transporte HTTP, JWT ni su configuración desplegada. El antiguo SQL `supabase/tests/admin_permissions.sql` comprueba exclusivamente la fase 001; la suite nueva comprueba el esquema combinado.
+
+La revisión es por boda, no por fila: las escrituras simultáneas requieren resolver el conflicto recargando. El chat consulta mensajes cada cinco segundos y no adelanta la revisión de formularios abiertos; puede pedir recargar antes de enviar si otra sesión escribió. Las colecciones tienen un límite de 10.000 elementos y cada cambio JSON de 8 MB. Este almacenamiento agregado permite guardar RSVP y sus efectos de forma atómica; para grandes volúmenes habrá que pasar chat y archivos a servicios paginados/Storage sin debilitar las mismas reglas de acceso. Las subidas interrumpidas antes de confirmar pueden dejar bytes huérfanos; deben limpiarse mediante un mantenimiento administrativo con margen temporal y comprobación de referencias.
+
+Las preferencias visuales de paneles y la telemetría local de marketing no contienen los documentos compartidos de una boda. El CMS global de marketing/precios sigue siendo una función de plataforma fuera de esta migración de módulos de boda.

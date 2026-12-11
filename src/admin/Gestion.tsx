@@ -1,3 +1,4 @@
+import { persistentAction } from "../services/eventPersistenceService";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
@@ -13,7 +14,7 @@ import type {
   GestionTaskCategory,
   GestionTaskPriority,
 } from "../domain/gestion";
-import { getActiveEventId } from "../services/eventScopeService";
+import { getEventScope } from "../services/eventScopeService";
 import {
   createEmptyGestionTask,
   getGestionBaseDates,
@@ -25,10 +26,10 @@ import {
   getGestionPhaseLabel,
   getGestionPriorityOptions,
   moveGestionTask,
-  saveGestionDocument,
+  saveGestionDocument as saveGestionDocumentUnpersisted,
 } from "../services/gestionTasksService";
-import { getOwnerEventContext } from "../services/ownerEventContextService";
-import { getOwnerEventById } from "../services/ownerEventsService";
+const saveGestionDocument = persistentAction(saveGestionDocumentUnpersisted);
+
 
 type GestionTab = "general" | "agenda" | "checklist";
 
@@ -98,10 +99,9 @@ function toneClasses(tone: "done" | "late" | "neutral") {
 
 export default function Gestion({ initialTab = "general" }: GestionProps) {
   const { slug } = useParams();
-  const activeEventId = getActiveEventId();
-  const activeContext = getOwnerEventContext();
-  const activeEvent = getOwnerEventById(activeEventId);
-  const activeSlug = activeContext?.slug ?? activeEvent?.slug ?? "demo";
+  const activeEvent = getEventScope();
+  const activeEventId = activeEvent.eventId;
+  const activeSlug = activeEvent.slug;
   const adminBasePath = slug ? `/w/${slug}/admin` : "/w/demo/admin";
 
   const [tab, setTab] = useState<GestionTab>(initialTab);
@@ -154,14 +154,14 @@ export default function Gestion({ initialTab = "general" }: GestionProps) {
   const baseDates = useMemo(() => getGestionBaseDates(), []);
   const openingLeadDays = useMemo(() => getGestionOpeningLeadDays(), []);
 
-  function persistTasks(nextTasks: GestionTask[], message?: string, nextOpeningDate = guestOpeningDate) {
-    setTasks(nextTasks);
-    setGuestOpeningDate(nextOpeningDate);
-    saveGestionDocument({
+  async function persistTasks(nextTasks: GestionTask[], message?: string, nextOpeningDate = guestOpeningDate) {
+    await saveGestionDocument({
       ...(nextOpeningDate ? { guestOpeningDate: nextOpeningDate } : {}),
       tasks: nextTasks,
       updatedAt: Date.now(),
     });
+    setTasks(nextTasks);
+    setGuestOpeningDate(nextOpeningDate);
     if (message) setAgendaNotice(message);
   }
 

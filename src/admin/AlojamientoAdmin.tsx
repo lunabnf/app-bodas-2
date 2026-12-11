@@ -1,12 +1,16 @@
+import { persistentAction } from "../services/eventPersistenceService";
 import { useEffect, useMemo, useState } from "react";
 import type { LodgingOption, LodgingRequest } from "../domain/lodging";
 import {
   createEmptyLodgingDraft,
   createLodgingDraftFromUrl,
-  createLodgingOption,
+  createLodgingOption as createLodgingOptionUnpersisted,
   loadAdminCatalogData,
-  removeLodgingOption,
+  removeLodgingOption as removeLodgingOptionUnpersisted,
 } from "../application/adminCatalogService";
+const createLodgingOption = persistentAction(createLodgingOptionUnpersisted);
+const removeLodgingOption = persistentAction(removeLodgingOptionUnpersisted);
+
 
 type Notice = {
   type: "success" | "error";

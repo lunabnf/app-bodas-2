@@ -1,3 +1,6 @@
+import { getEventScope } from "../services/eventScopeService";
+import { supabaseConfig } from "../services/supabaseConfig";
+import { persistentAction, fetchEventSnapshot, getPersistenceStatus, reportPersistenceError } from "../services/eventPersistenceService";
 import { useEffect, useMemo, useState } from "react";
 import { useParams } from "react-router-dom";
 import type { ChatMessage, ChatRoom } from "../domain/chat";
@@ -9,10 +12,12 @@ import {
   formatChatHour,
   loadChatMessages,
   loadChatRooms,
-  sendGuestChatMessage,
+  sendGuestChatMessage as sendGuestChatMessageUnpersisted,
 } from "../application/chatApplicationService";
 import { useAuth } from "../store/useAuth";
 import { DEV_OPEN_PUBLIC_WEDDING, resolvePublicGuestSession } from "../services/devAccessService";
+
+const sendGuestChatMessage = persistentAction(sendGuestChatMessageUnpersisted);
 
 export default function ChatPage() {
   const { slug } = useParams();
@@ -60,6 +65,24 @@ export default function ChatPage() {
       const roomMessages = await loadChatMessages(selectedRoomId);
       setMessages(roomMessages);
     })();
+  }, [selectedRoomId]);
+
+  useEffect(() => {
+    let disposed = false;
+    let updating = false;
+    const timer = setInterval(() => {
+      if (!supabaseConfig.enabled || disposed || updating || getPersistenceStatus().busy || document.hidden) return;
+      updating = true;
+      void (async () => {
+        const scope = getEventScope();
+        const snapshot = await fetchEventSnapshot(scope.slug, scope.admin, scope.token);
+        if (disposed || getPersistenceStatus().busy) return;
+        const allMessages = (snapshot.documents["wedding.chat.messages"] ?? []) as ChatMessage[];
+        const nextMessages = allMessages.filter((message) => message.roomId === selectedRoomId);
+        if (!disposed) setMessages(nextMessages);
+      })().catch((error: unknown) => { if (!disposed) reportPersistenceError(error); }).finally(() => { updating = false; });
+    }, 5000);
+    return () => { disposed = true; clearInterval(timer); };
   }, [selectedRoomId]);
 
   async function refreshRoomMessages(roomId: string) {

@@ -3,7 +3,6 @@ import type { MusicSongSummary, SongProposal, SongVote } from "../domain/music";
 import { songProposalSchema, songVoteSchema } from "../domain/schemas";
 import { readStorageWithSchema, writeStorage } from "../lib/storage";
 import { scopedStorageKey } from "./eventScopeService";
-import { supabaseConfig } from "./supabaseConfig";
 
 export interface Cancion {
   id: string;
@@ -26,7 +25,6 @@ type LegacySong = {
 
 const PROPOSALS_STORAGE_KEY = "wedding_musica";
 const VOTES_STORAGE_KEY = "wedding_musica_votes";
-const LEGACY_STORAGE_KEYS = ["wedding_musica"];
 const proposalListSchema = z.array(songProposalSchema);
 const voteListSchema = z.array(songVoteSchema);
 const legacySongListSchema = z.array(
@@ -71,7 +69,7 @@ function normalizeLegacySong(raw: LegacySong, index: number): SongProposal | nul
 
 function readProposalCandidates(): SongProposal[] {
   const scopedKey = scopedStorageKey(PROPOSALS_STORAGE_KEY);
-  const candidates = [scopedKey, ...LEGACY_STORAGE_KEYS];
+  const candidates = [scopedKey];
 
   for (const key of candidates) {
     const proposals = readLocalStorage<SongProposal[]>(key, proposalListSchema, []);
@@ -146,21 +144,11 @@ function proposalToLegacySong(summary: MusicSongSummary): Cancion {
 }
 
 export async function obtenerSongProposals(): Promise<SongProposal[]> {
-  if (!supabaseConfig.enabled) {
-    return sortByRecentThenTitle(readProposalCandidates());
-  }
-
-  // FUTURO: Supabase/Firebase
-  return [];
+  return sortByRecentThenTitle(readProposalCandidates());
 }
 
 export async function obtenerSongVotes(): Promise<SongVote[]> {
-  if (!supabaseConfig.enabled) {
-    return readVoteCandidates();
-  }
-
-  // FUTURO: Supabase/Firebase
-  return [];
+  return readVoteCandidates();
 }
 
 export async function obtenerMusicSongSummaries(includeHidden = true): Promise<MusicSongSummary[]> {
@@ -188,13 +176,8 @@ export async function guardarSongProposal(proposal: SongProposal): Promise<boole
     next[index] = proposal;
   }
 
-  if (!supabaseConfig.enabled) {
-    writeProposals(next);
+  writeProposals(next);
     return true;
-  }
-
-  // FUTURO: Supabase/Firebase
-  return true;
 }
 
 export async function guardarCancion(cancion: Cancion): Promise<boolean> {
@@ -259,13 +242,8 @@ export async function toggleSongVote(
         },
       ];
 
-  if (!supabaseConfig.enabled) {
-    writeVotes(nextVotes);
+  writeVotes(nextVotes);
     return { ok: true, voted: !existing };
-  }
-
-  // FUTURO: Supabase/Firebase
-  return { ok: true, voted: !existing };
 }
 
 export async function votarCancion(id: string): Promise<boolean> {
@@ -294,12 +272,7 @@ export async function borrarCancion(id: string): Promise<boolean> {
   const nextProposals = proposals.filter((item) => item.id !== id);
   const nextVotes = votes.filter((vote) => vote.proposalId !== id);
 
-  if (!supabaseConfig.enabled) {
-    writeProposals(nextProposals);
+  writeProposals(nextProposals);
     writeVotes(nextVotes);
     return true;
-  }
-
-  // FUTURO: Supabase/Firebase
-  return true;
 }

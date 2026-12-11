@@ -1,8 +1,9 @@
+import { persistentAction } from "../../../services/eventPersistenceService";
 import { useEffect, useMemo, useState } from "react";
 import { useParams } from "react-router-dom";
 import {
-  borrarSolicitudTransporte,
-  guardarSolicitudTransporte,
+  borrarSolicitudTransporte as borrarSolicitudTransporteUnpersisted,
+  guardarSolicitudTransporte as guardarSolicitudTransporteUnpersisted,
   obtenerAvisosTransporte,
   obtenerSolicitudesTransportePorInvitado,
   obtenerTransportes,
@@ -12,6 +13,9 @@ import { DEV_OPEN_PUBLIC_WEDDING, resolvePublicGuestSession } from "../../../ser
 import type { GuestTransportRequest, TransportNotice, TransportTrip } from "../types";
 import { getGuestTransportStatus, getTripRemainingSeats, sortNotices, sortTripsForGuests } from "../utils";
 import { TransportStatusBadge } from "../components/TransportStatusBadge";
+const borrarSolicitudTransporte = persistentAction(borrarSolicitudTransporteUnpersisted);
+const guardarSolicitudTransporte = persistentAction(guardarSolicitudTransporteUnpersisted);
+
 
 function createEmptyRequest(guestToken: string, guestName: string): GuestTransportRequest {
   return {

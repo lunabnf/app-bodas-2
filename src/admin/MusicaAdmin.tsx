@@ -1,12 +1,16 @@
+import { persistentAction } from "../services/eventPersistenceService";
 import { useEffect, useMemo, useState } from "react";
 import type { Guest } from "../domain/guest";
 import type { MusicSongSummary } from "../domain/music";
 import { obtenerInvitados } from "../services/invitadosService";
 import {
-  actualizarVisibilidadCancion,
-  borrarCancion,
+  actualizarVisibilidadCancion as actualizarVisibilidadCancionUnpersisted,
+  borrarCancion as borrarCancionUnpersisted,
   obtenerMusicSongSummaries,
 } from "../services/musicaService";
+const actualizarVisibilidadCancion = persistentAction(actualizarVisibilidadCancionUnpersisted);
+const borrarCancion = persistentAction(borrarCancionUnpersisted);
+
 
 type MusicFilter = "mas_votadas" | "mas_recientes" | "ocultas" | "por_invitado";
 type Notice = {

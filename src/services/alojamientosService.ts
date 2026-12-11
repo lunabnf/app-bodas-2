@@ -1,14 +1,10 @@
 import { z } from "zod";
-import { lodgingOptionSchema, lodgingRequestSchema } from "../domain/schemas";
 import type { LodgingOption, LodgingRequest, LodgingType } from "../domain/lodging";
-import { readStorageWithSchema, writeStorage } from "../lib/storage";
-import { supabaseConfig } from "./supabaseConfig";
+import { cacheStorage, readStorageWithSchema, writeStorage } from "../lib/storage";
 import { scopedStorageKey } from "./eventScopeService";
 
 const LODGING_OPTIONS_KEY = "wedding.alojamientos";
 const LODGING_REQUESTS_KEY = "wedding.alojamientos.requests";
-const lodgingOptionsSchema = z.array(lodgingOptionSchema);
-const lodgingRequestsSchema = z.array(lodgingRequestSchema);
 
 const lodgingTypeOptions: LodgingType[] = ["hotel", "hostal", "apartamento", "casa_rural", "otro"];
 
@@ -70,7 +66,7 @@ function readLocalOptions(): LodgingOption[] {
     []
   );
   const normalized = raw.map((item, index) => normalizeOption((item ?? {}) as Partial<LodgingOption>, index));
-  writeStorage(scopedStorageKey(LODGING_OPTIONS_KEY), normalized);
+  cacheStorage(scopedStorageKey(LODGING_OPTIONS_KEY), normalized);
   return normalized;
 }
 
@@ -83,7 +79,7 @@ function readLocalRequests(): LodgingRequest[] {
   const normalized = raw
     .map((item, index) => normalizeRequest((item ?? {}) as Partial<LodgingRequest>, index))
     .filter((item) => item.guestToken.length > 0);
-  writeStorage(scopedStorageKey(LODGING_REQUESTS_KEY), normalized);
+  cacheStorage(scopedStorageKey(LODGING_REQUESTS_KEY), normalized);
   return normalized;
 }
 
@@ -136,21 +132,13 @@ export function hydrateLodgingDraftFromUrl(url: string): Partial<LodgingOption> 
 }
 
 export async function obtenerAlojamientos(): Promise<LodgingOption[]> {
-  if (!supabaseConfig.enabled) {
-    return readLocalOptions();
-  }
-
-  return [];
+  return readLocalOptions();
 }
 
 export async function guardarAlojamientos(lista: LodgingOption[]) {
   const normalized = lista.map((item, index) => normalizeOption(item, index));
-  if (!supabaseConfig.enabled) {
-    writeStorage(scopedStorageKey(LODGING_OPTIONS_KEY), normalized);
+  writeStorage(scopedStorageKey(LODGING_OPTIONS_KEY), normalized);
     return true;
-  }
-
-  return true;
 }
 
 export async function guardarAlojamiento(item: LodgingOption) {
@@ -166,22 +154,14 @@ export async function guardarAlojamiento(item: LodgingOption) {
 }
 
 export async function borrarAlojamiento(id: string) {
-  if (!supabaseConfig.enabled) {
-    const lista = await obtenerAlojamientos();
+  const lista = await obtenerAlojamientos();
     const nueva = lista.filter((a) => a.id !== id);
     writeStorage(scopedStorageKey(LODGING_OPTIONS_KEY), nueva);
     return true;
-  }
-
-  return true;
 }
 
 export async function obtenerSolicitudesAlojamiento(): Promise<LodgingRequest[]> {
-  if (!supabaseConfig.enabled) {
-    return readLocalRequests();
-  }
-
-  return [];
+  return readLocalRequests();
 }
 
 export async function obtenerSolicitudAlojamientoPorInvitado(
@@ -210,22 +190,14 @@ export async function guardarSolicitudAlojamiento(request: LodgingRequest) {
     updated[index] = normalized;
   }
 
-  if (!supabaseConfig.enabled) {
-    writeStorage(scopedStorageKey(LODGING_REQUESTS_KEY), updated);
+  writeStorage(scopedStorageKey(LODGING_REQUESTS_KEY), updated);
     return true;
-  }
-
-  return true;
 }
 
 export async function borrarInteresAlojamiento(id: string) {
   const requests = await obtenerSolicitudesAlojamiento();
   const updated = requests.filter((item) => item.id !== id);
 
-  if (!supabaseConfig.enabled) {
-    writeStorage(scopedStorageKey(LODGING_REQUESTS_KEY), updated);
+  writeStorage(scopedStorageKey(LODGING_REQUESTS_KEY), updated);
     return true;
-  }
-
-  return true;
 }

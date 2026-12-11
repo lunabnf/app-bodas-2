@@ -9,8 +9,8 @@ import type {
 } from "../domain/budget";
 import type { Guest } from "../domain/guest";
 import { budgetDocumentSchema } from "../domain/schemas";
-import { readStorageWithSchema, writeStorage } from "../lib/storage";
-import { scopedStorageKey } from "./eventScopeService";
+import { cacheStorage, readStorageWithSchema, writeStorage } from "../lib/storage";
+import { getActiveEventId, scopedStorageKey } from "./eventScopeService";
 import { obtenerSolicitudesTransporte } from "./transporteService";
 import { z } from "zod";
 
@@ -163,7 +163,7 @@ function normalizeItem(item: BudgetItem, index: number): BudgetItem {
 
 function getDefaultBudgetDocument(): BudgetDocument {
   return {
-    items: createTemplateItems(),
+    items: getActiveEventId() === "evt-demo" ? createTemplateItems() : [],
     updatedAt: Date.now(),
   };
 }
@@ -224,7 +224,7 @@ export function getBudgetDocument(): BudgetDocument {
 
   if (!stored) {
     const next = getDefaultBudgetDocument();
-    writeStorage(scopedKey, next);
+    cacheStorage(scopedKey, next);
     return next;
   }
 

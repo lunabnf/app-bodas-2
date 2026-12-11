@@ -1,3 +1,4 @@
+import { persistentAction } from "../services/eventPersistenceService";
 import { useEffect, useMemo, useState } from "react";
 import type { BudgetComputedItem, BudgetDocument, BudgetItem } from "../domain/budget";
 import {
@@ -9,9 +10,11 @@ import {
   getBudgetDynamicContext,
   getBudgetVariableSourceOptions,
   getGuestBudgetSnapshot,
-  saveBudgetDocument,
+  saveBudgetDocument as saveBudgetDocumentUnpersisted,
   getBudgetVariableSourceLabel,
 } from "../services/guestBudgetService";
+const saveBudgetDocument = persistentAction(saveBudgetDocumentUnpersisted);
+
 
 type Notice = {
   type: "success" | "error";
@@ -174,9 +177,9 @@ export default function Presupuesto() {
     return rows.filter((row) => row.linkedItems > 0);
   }, [computedItems, dynamicContext]);
 
-  function persist(nextDocument: BudgetDocument, successText: string) {
+  async function persist(nextDocument: BudgetDocument, successText: string) {
     try {
-      saveBudgetDocument(nextDocument);
+      await saveBudgetDocument(nextDocument);
       setDocument(getBudgetDocument());
       setNotice({ type: "success", text: successText });
     } catch (error) {

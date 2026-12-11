@@ -2,11 +2,9 @@ import { z } from "zod";
 import { tableSchema } from "../domain/schemas";
 import { readStorageWithSchema, writeStorage } from "../lib/storage";
 import type { Table } from "../domain/table";
-import { supabaseConfig } from "./supabaseConfig";
 import { scopedStorageKey } from "./eventScopeService";
 
 const STORAGE_KEY = "wedding.tables";
-const LEGACY_STORAGE_KEYS = ["wedding_mesas"];
 const tableListSchema = z.array(tableSchema);
 
 function normalizeTable(raw: unknown, index: number): Table {
@@ -36,51 +34,15 @@ function normalizeTable(raw: unknown, index: number): Table {
 }
 
 function readLocalTables(): Table[] {
-  const scopedKey = scopedStorageKey(STORAGE_KEY);
-  const candidates = [scopedKey, STORAGE_KEY, ...LEGACY_STORAGE_KEYS];
-
-  for (const key of candidates) {
-      const raw = localStorage.getItem(key);
-      if (!raw) continue;
-
-    try {
-      const parsed = readStorageWithSchema<unknown[]>(key, z.array(z.unknown()), []);
-      const tables = parsed.map((item, index) => normalizeTable(item, index));
-      const validated = tableListSchema.safeParse(tables);
-      if (!validated.success) {
-        localStorage.removeItem(key);
-        continue;
-      }
-
-      if (key !== scopedKey) {
-        writeStorage(scopedKey, validated.data);
-        localStorage.removeItem(key);
-      }
-
-      return validated.data;
-    } catch {
-      localStorage.removeItem(key);
-    }
-  }
-
-  return [];
+  const parsed = readStorageWithSchema<unknown[]>(scopedStorageKey(STORAGE_KEY), z.array(z.unknown()), []);
+  return tableListSchema.parse(parsed.map((item, index) => normalizeTable(item, index))) as Table[];
 }
 
 // -------------------------
 // Obtener mesas
 // -------------------------
 export async function obtenerMesas(): Promise<Table[]> {
-  if (!supabaseConfig.enabled) {
-    return readLocalTables();
-  }
-
-  // FUTURO: Supabase
-  // const { data } = await supabaseConfig.client
-  //   .from("mesas")
-  //   .select("*");
-  // return (data as Mesa[]) ?? [];
-
-  return [];
+  return readLocalTables();
 }
 
 // -------------------------
@@ -89,13 +51,8 @@ export async function obtenerMesas(): Promise<Table[]> {
 export async function guardarMesas(mesas: Table[]): Promise<boolean> {
   const scopedKey = scopedStorageKey(STORAGE_KEY);
 
-  if (!supabaseConfig.enabled) {
-    writeStorage(scopedKey, mesas);
+  writeStorage(scopedKey, mesas);
     return true;
-  }
-
-  // FUTURO: Supabase insert/update masivo
-  return true;
 }
 
 // -------------------------

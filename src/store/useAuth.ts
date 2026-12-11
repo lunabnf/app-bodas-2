@@ -117,6 +117,7 @@ interface AuthState extends AuthSnapshot {
   ) => Promise<void>;
   loginBackoffice: (email: string, password: string) => Promise<void>;
   loginAsGuestForEvent: (guest: GuestSession, event: EventContext) => void;
+  clearGuestContext: () => void;
   logout: () => void;
 }
 
@@ -184,8 +185,10 @@ export const useAuth = create<AuthState>((set, get) => {
     authorizeAdmin,
     loginEventAdmin: (email, password, slug) => signIn(email, password, slug),
     loginBackoffice: (email, password) => signIn(email, password),
+    clearGuestContext: () => { if (get().role === "guest") { ++requestVersion; clearContext(); set({ ...emptyAuth }); } },
     loginAsGuestForEvent: (invitado, event) => {
-      get().logout();
+      ++requestVersion;
+      clearContext();
       const snapshot: AuthSnapshot = {
         ...emptyAuth,
         invitado,

@@ -1,3 +1,4 @@
+import { supabaseConfig } from "./supabaseConfig";
 import type {
   ChatMessage,
   ChatRoom,
@@ -6,8 +7,7 @@ import type {
 import { z } from "zod";
 import { chatMessageSchema, chatRoomSchema } from "../domain/schemas";
 import type { GuestGroupType } from "../domain/guest";
-import { readStorageWithSchema, writeStorage } from "../lib/storage";
-import { supabaseConfig } from "./supabaseConfig";
+import { cacheStorage, readStorageWithSchema, writeStorage } from "../lib/storage";
 import { scopedStorageKey } from "./eventScopeService";
 
 const ROOMS_KEY = "wedding.chat.rooms";
@@ -76,21 +76,13 @@ function normalizeMessage(raw: unknown, index: number): ChatMessage {
 
 function readLocalRooms(): ChatRoom[] {
   const scopedRoomsKey = scopedStorageKey(ROOMS_KEY);
-  if (!localStorage.getItem(scopedRoomsKey)) {
-    const legacyRooms = localStorage.getItem(ROOMS_KEY);
-    if (legacyRooms) {
-      localStorage.setItem(scopedRoomsKey, legacyRooms);
-      localStorage.removeItem(ROOMS_KEY);
-    } else {
-      writeStorage(scopedRoomsKey, [DEFAULT_ROOM]);
-    }
-  }
 
   const parsed = readStorageWithSchema<unknown[]>(scopedRoomsKey, z.array(z.unknown()), []);
   const rooms = parsed.map((item, index) => normalizeRoom(item, index));
   const validated = chatRoomsSchema.safeParse(rooms);
-  if (!validated.success || validated.data.length === 0) {
-    writeStorage(scopedRoomsKey, [DEFAULT_ROOM]);
+  if (!validated.success) throw new Error("Salas de chat inválidas.");
+  if (!supabaseConfig.enabled && validated.data.length === 0) {
+    cacheStorage(scopedRoomsKey, [DEFAULT_ROOM]);
     return [DEFAULT_ROOM];
   }
   return validated.data as ChatRoom[];
@@ -98,15 +90,6 @@ function readLocalRooms(): ChatRoom[] {
 
 function readLocalMessages(): ChatMessage[] {
   const scopedMessagesKey = scopedStorageKey(MESSAGES_KEY);
-  if (!localStorage.getItem(scopedMessagesKey)) {
-    const legacyMessages = localStorage.getItem(MESSAGES_KEY);
-    if (legacyMessages) {
-      localStorage.setItem(scopedMessagesKey, legacyMessages);
-      localStorage.removeItem(MESSAGES_KEY);
-    } else {
-      return [];
-    }
-  }
 
   const parsed = readStorageWithSchema<unknown[]>(
     scopedMessagesKey,
@@ -129,11 +112,7 @@ function saveLocalMessages(messages: ChatMessage[]) {
 }
 
 export async function getChatRooms(): Promise<ChatRoom[]> {
-  if (!supabaseConfig.enabled) {
-    return readLocalRooms().sort((a, b) => a.name.localeCompare(b.name));
-  }
-
-  return [];
+  return readLocalRooms().sort((a, b) => a.name.localeCompare(b.name));
 }
 
 export async function saveChatRoom(
@@ -157,9 +136,7 @@ export async function saveChatRoom(
     ? rooms.map((room) => (room.id === input.id ? nextRoom : room))
     : [...rooms, nextRoom];
 
-  if (!supabaseConfig.enabled) {
-    saveLocalRooms(nextRooms);
-  }
+  saveLocalRooms(nextRooms);
 
   return nextRoom;
 }
@@ -171,19 +148,13 @@ export async function deleteChatRoom(roomId: string): Promise<void> {
   const nextRooms = rooms.filter((room) => room.id !== roomId);
   const nextMessages = messages.filter((message) => message.roomId !== roomId);
 
-  if (!supabaseConfig.enabled) {
-    saveLocalRooms(nextRooms.length > 0 ? nextRooms : [DEFAULT_ROOM]);
+  saveLocalRooms(nextRooms.length > 0 ? nextRooms : [DEFAULT_ROOM]);
     saveLocalMessages(nextMessages);
-  }
 }
 
 export async function getChatMessages(roomId?: string): Promise<ChatMessage[]> {
-  if (!supabaseConfig.enabled) {
-    const messages = readLocalMessages().sort((a, b) => a.createdAt - b.createdAt);
+  const messages = readLocalMessages().sort((a, b) => a.createdAt - b.createdAt);
     return roomId ? messages.filter((message) => message.roomId === roomId) : messages;
-  }
-
-  return [];
 }
 
 export async function sendChatMessage(
@@ -202,9 +173,7 @@ export async function sendChatMessage(
   const messages = await getChatMessages();
   const nextMessages = [...messages, message];
 
-  if (!supabaseConfig.enabled) {
-    saveLocalMessages(nextMessages);
-  }
+  saveLocalMessages(nextMessages);
 
   return message;
 }
