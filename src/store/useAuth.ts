@@ -1,386 +1,232 @@
 import { create } from "zustand";
 import { z } from "zod";
 import { guestSessionSchema } from "../domain/schemas";
-import { readStorageWithSchema } from "../lib/storage";
 import type { GuestSession } from "../domain/guest";
 import { clearOwnerEventContext } from "../services/ownerEventContextService";
 import { clearAccessEventContext } from "../services/accessEventContextService";
+import {
+  readAdminAccess,
+  requireAuthClient,
+  type AdminAccess,
+} from "../services/adminAuthService";
+import { supabaseConfig } from "../services/supabaseConfig";
 
-const AUTH_STORAGE_KEY = "wedding.auth";
-const USER_STORAGE_KEY = "wedding.user";
-const DEFAULT_ADMIN_EMAIL = "demo@demo.com";
-const DEFAULT_ADMIN_PASSWORD = "demo";
-const DEFAULT_SUPER_ADMIN_EMAIL = "backoffice@demo.com";
-const DEFAULT_SUPER_ADMIN_PASSWORD = "backoffice";
-
-type AuthRole = "guest" | "event_admin" | "super_admin" | "owner" | null;
-
-type StoredAuth = {
-  esAdmin: boolean;
-  esSuperAdmin: boolean;
-  esOwner: boolean;
-  role: AuthRole;
-  currentEventId: string | null;
-  currentEventSlug: string | null;
-  currentEventLabel: string | null;
-  invitado: GuestSession | null;
+const AUTH_KEY = "wedding.auth";
+const USER_KEY = "wedding.user";
+const BLOCKED_KEY = "wedding.adminSignedOut";
+type EventContext = { eventId: string; slug: string; coupleLabel: string };
+const emptyAuth = {
+  invitado: null as GuestSession | null,
+  esAdmin: false,
+  esSuperAdmin: false,
+  esOwner: false,
+  role: null as "guest" | "event_admin" | "super_admin" | null,
+  currentEventId: null as string | null,
+  currentEventSlug: null as string | null,
+  currentEventLabel: null as string | null,
 };
+type AuthSnapshot = typeof emptyAuth;
 
-const storedAuthSchema = z.object({
-  esAdmin: z.boolean(),
-  esSuperAdmin: z.boolean().optional(),
-  esOwner: z.boolean().optional(),
-  role: z.enum(["guest", "event_admin", "super_admin", "owner"]).nullable().optional(),
-  currentEventId: z.string().nullable().optional(),
-  currentEventSlug: z.string().nullable().optional(),
-  currentEventLabel: z.string().nullable().optional(),
-  invitado: guestSessionSchema.nullable(),
-});
+// Only the guest context is restored. Legacy administrator flags are discarded.
+function readGuest(): AuthSnapshot {
+  try {
+    const parsed = z
+      .object({
+        role: z.literal("guest"),
+        invitado: guestSessionSchema,
+        currentEventId: z.string(),
+        currentEventSlug: z.string(),
+        currentEventLabel: z.string(),
+      })
+      .safeParse(JSON.parse(localStorage.getItem(AUTH_KEY) ?? "null"));
+    if (parsed.success)
+      return {
+        ...emptyAuth,
+        ...parsed.data,
+        invitado: parsed.data.invitado as GuestSession,
+      };
+    localStorage.removeItem(AUTH_KEY);
+    localStorage.removeItem(USER_KEY);
+    clearOwnerEventContext();
+    clearAccessEventContext();
+  } catch {
+    /* Missing/unavailable browser storage never grants privileges. */
+  }
+  return { ...emptyAuth };
+}
 
-interface AuthState {
-  invitado: GuestSession | null;
-  esAdmin: boolean;
-  esSuperAdmin: boolean;
-  esOwner: boolean;
-  role: AuthRole;
-  currentEventId: string | null;
-  currentEventSlug: string | null;
-  currentEventLabel: string | null;
-  login: (email: string, password: string) => Promise<void>;
-  loginAsGuest: (data: GuestSession) => void;
-  loginAsAdmin: (nombre?: string) => void;
-  loginAsEventAdmin: (event: { eventId: string; slug: string; coupleLabel: string; email: string }) => void;
+function persist(snapshot: AuthSnapshot) {
+  try {
+    // Compatibility context for local data services, never an authorization source.
+    localStorage.setItem(AUTH_KEY, JSON.stringify(snapshot));
+    localStorage.setItem(
+      USER_KEY,
+      JSON.stringify(
+        snapshot.invitado ?? {
+          nombre: snapshot.esSuperAdmin
+            ? "Administrador de plataforma"
+            : "Administrador",
+          role: snapshot.role,
+        },
+      ),
+    );
+  } catch {
+    /* Auth remains valid in memory when storage is unavailable. */
+  }
+}
+
+function clearContext() {
+  try {
+    localStorage.removeItem(AUTH_KEY);
+    localStorage.removeItem(USER_KEY);
+    clearOwnerEventContext();
+    clearAccessEventContext();
+  } catch {
+    /* Fail closed even if storage is unavailable. */
+  }
+}
+
+function isBlocked() {
+  try {
+    return sessionStorage.getItem(BLOCKED_KEY) === "true";
+  } catch {
+    return false;
+  }
+}
+let adminBlocked = isBlocked();
+function blockAdmin(blocked: boolean) {
+  adminBlocked = blocked;
+  try {
+    if (blocked) sessionStorage.setItem(BLOCKED_KEY, "true");
+    else sessionStorage.removeItem(BLOCKED_KEY);
+  } catch {
+    /* The in-memory block still applies. */
+  }
+}
+let requestVersion = 0;
+let loginVersion = 0;
+let signingOut: Promise<unknown> = Promise.resolve();
+
+interface AuthState extends AuthSnapshot {
+  authRevision: number;
+  authorizeAdmin: (slug?: string) => Promise<void>;
+  loginEventAdmin: (
+    email: string,
+    password: string,
+    slug: string,
+  ) => Promise<void>;
   loginBackoffice: (email: string, password: string) => Promise<void>;
-  loginAsGuestForEvent: (
-    data: GuestSession,
-    event: { eventId: string; slug: string; coupleLabel: string }
-  ) => void;
-  loginAsSuperAdmin: (nombre?: string) => void;
-  loginAsOwner: (nombre?: string) => void;
+  loginAsGuestForEvent: (guest: GuestSession, event: EventContext) => void;
   logout: () => void;
 }
 
-function readStoredAuth(): StoredAuth {
-  if (typeof window === "undefined") {
-    return {
-      esAdmin: false,
-      esSuperAdmin: false,
-      esOwner: false,
-      role: null,
-      currentEventId: null,
-      currentEventSlug: null,
-      currentEventLabel: null,
-      invitado: null,
-    };
-  }
-  const parsed = readStorageWithSchema<StoredAuth>(
-    AUTH_STORAGE_KEY,
-    storedAuthSchema,
-    {
-      esAdmin: false,
-      esSuperAdmin: false,
-      esOwner: false,
-      role: null,
-      currentEventId: null,
-      currentEventSlug: null,
-      currentEventLabel: null,
-      invitado: null,
-    }
-  );
-
-  const derivedSuperAdmin =
-    parsed.esSuperAdmin ??
-    parsed.esOwner ??
-    (parsed.role === "super_admin" || parsed.role === "owner");
-
+function snapshotFor(access: AdminAccess): AuthSnapshot {
   return {
-    ...parsed,
-    esSuperAdmin: Boolean(derivedSuperAdmin),
-    esOwner: parsed.esOwner ?? false,
-    role:
-      parsed.role ??
-      (derivedSuperAdmin
-        ? "super_admin"
-        : parsed.esAdmin
-          ? "event_admin"
-          : parsed.invitado
-            ? "guest"
-            : null),
-    currentEventId: parsed.currentEventId ?? "evt-demo",
-    currentEventSlug: parsed.currentEventSlug ?? "demo",
-    currentEventLabel: parsed.currentEventLabel ?? "Boda Demo",
+    ...emptyAuth,
+    esAdmin: access.role === "event_admin",
+    esSuperAdmin: access.role === "super_admin",
+    role: access.role,
+    currentEventId: access.event?.eventId ?? null,
+    currentEventSlug: access.event?.slug ?? null,
+    currentEventLabel: access.event?.coupleLabel ?? null,
   };
 }
 
-function persistAuth(state: StoredAuth) {
-  if (typeof window === "undefined") return;
-  localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(state));
-}
+export const useAuth = create<AuthState>((set, get) => {
+  async function authorizeAdmin(slug?: string) {
+    const version = ++requestVersion;
+    set({ ...emptyAuth });
+    if (adminBlocked) throw new Error("Inicia sesión para continuar.");
+    const access = await readAdminAccess(slug);
+    if (version !== requestVersion || adminBlocked)
+      throw new Error("La sesión ha cambiado. Vuelve a intentarlo.");
+    const snapshot = snapshotFor(access);
+    clearContext();
+    persist(snapshot);
+    set(snapshot);
+  }
 
-function persistCurrentUser(user: unknown) {
-  if (typeof window === "undefined") return;
-  localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(user));
-}
+  async function signIn(email: string, password: string, slug?: string) {
+    const attempt = ++loginVersion;
+    await signingOut;
+    if (attempt !== loginVersion)
+      throw new Error("El inicio de sesión se ha cancelado.");
+    const client = requireAuthClient();
+    ++requestVersion;
+    set({ ...emptyAuth });
+    clearContext();
+    const { error } = await client.auth.signInWithPassword({
+      email: email.trim().toLowerCase(),
+      password,
+    });
+    if (attempt !== loginVersion) {
+      // A late sign-in response must not undo an explicit logout.
+      if (adminBlocked)
+        signingOut = client.auth
+          .signOut({ scope: "local" })
+          .catch(() => undefined);
+      throw new Error("El inicio de sesión se ha cancelado.");
+    }
+    if (error)
+      throw new Error("No se pudo iniciar sesión. Revisa tus credenciales.");
+    blockAdmin(false);
+    try {
+      await authorizeAdmin(slug);
+    } catch (error) {
+      get().logout();
+      throw error;
+    }
+  }
 
-function clearCurrentUser() {
-  if (typeof window === "undefined") return;
-  localStorage.removeItem(USER_STORAGE_KEY);
-}
-
-const initialAuth = readStoredAuth();
-
-export const useAuth = create<AuthState>((set) => ({
-  invitado: initialAuth.invitado,
-  esAdmin: initialAuth.esAdmin,
-  esSuperAdmin: initialAuth.esSuperAdmin,
-  esOwner: initialAuth.esOwner,
-  role: initialAuth.role,
-  currentEventId: initialAuth.currentEventId,
-  currentEventSlug: initialAuth.currentEventSlug,
-  currentEventLabel: initialAuth.currentEventLabel,
-
-  login: async (email, password) => {
-    const normalizedEmail = email.trim().toLowerCase();
-    if (
-      normalizedEmail === DEFAULT_SUPER_ADMIN_EMAIL &&
-      password === DEFAULT_SUPER_ADMIN_PASSWORD
-    ) {
-      const nextState = {
-        esAdmin: false,
-        esSuperAdmin: true,
-        esOwner: false,
-        role: "super_admin" as const,
-        currentEventId: null,
-        currentEventSlug: null,
-        currentEventLabel: null,
-        invitado: null,
+  return {
+    ...readGuest(),
+    authRevision: 0,
+    authorizeAdmin,
+    loginEventAdmin: (email, password, slug) => signIn(email, password, slug),
+    loginBackoffice: (email, password) => signIn(email, password),
+    loginAsGuestForEvent: (invitado, event) => {
+      get().logout();
+      const snapshot: AuthSnapshot = {
+        ...emptyAuth,
+        invitado,
+        role: "guest",
+        currentEventId: event.eventId,
+        currentEventSlug: event.slug,
+        currentEventLabel: event.coupleLabel,
       };
+      persist(snapshot);
+      set(snapshot);
+    },
+    logout: () => {
+      ++loginVersion;
+      ++requestVersion;
+      blockAdmin(true);
+      clearContext();
+      set({ ...emptyAuth, authRevision: get().authRevision + 1 });
+      // Block restoration even if remote sign-out fails (e.g. offline).
+      signingOut =
+        supabaseConfig.client?.auth
+          .signOut({ scope: "local" })
+          .catch(() => undefined) ?? Promise.resolve();
+    },
+  };
+});
 
-      persistAuth(nextState);
-      clearAccessEventContext();
-      persistCurrentUser({
-        nombre: "Super Admin",
-        email: normalizedEmail,
-        role: "super_admin",
+// Subscribe once, outside React's render/effect lifecycle. No async Auth calls
+// inside this callback: the route guard revalidates after the revision changes.
+export function watchAdminSession() {
+  const subscription = supabaseConfig.client?.auth.onAuthStateChange(
+    (event) => {
+      if (event === "INITIAL_SESSION") return;
+      ++requestVersion;
+      const state = useAuth.getState();
+      // Signing out an admin must not erase a guest context selected meanwhile.
+      if (state.role !== "guest") clearContext();
+      useAuth.setState({
+        ...(state.role === "guest" ? {} : emptyAuth),
+        authRevision: state.authRevision + 1,
       });
-
-      set(nextState);
-      return;
-    }
-
-    if (normalizedEmail !== DEFAULT_ADMIN_EMAIL || password !== DEFAULT_ADMIN_PASSWORD) {
-      throw new Error("Credenciales no validas");
-    }
-
-    const nextState = {
-      esAdmin: true,
-      esSuperAdmin: false,
-      esOwner: false,
-      role: "event_admin" as const,
-      currentEventId: "evt-demo",
-      currentEventSlug: "demo",
-      currentEventLabel: "Boda Demo",
-      invitado: null,
-    };
-    persistAuth(nextState);
-    clearAccessEventContext();
-    clearOwnerEventContext();
-    persistCurrentUser({
-      nombre: "Administrador",
-      email: normalizedEmail,
-      role: "event_admin",
-    });
-
-    set(nextState);
-  },
-
-  loginAsGuest: (data) => {
-    const nextState = {
-      invitado: data,
-      esAdmin: false,
-      esSuperAdmin: false,
-      esOwner: false,
-      role: "guest" as const,
-      currentEventId: "evt-demo",
-      currentEventSlug: "demo",
-      currentEventLabel: "Boda Demo",
-    };
-
-    persistAuth(nextState);
-    clearAccessEventContext();
-    clearOwnerEventContext();
-    persistCurrentUser(data);
-    set(nextState);
-  },
-
-  loginAsAdmin: (nombre = "Administrador") => {
-    const nextState = {
-      invitado: null,
-      esAdmin: true,
-      esSuperAdmin: false,
-      esOwner: false,
-      role: "event_admin" as const,
-      currentEventId: "evt-demo",
-      currentEventSlug: "demo",
-      currentEventLabel: "Boda Demo",
-    };
-
-    persistAuth(nextState);
-    clearAccessEventContext();
-    clearOwnerEventContext();
-    persistCurrentUser({
-      nombre,
-      email: DEFAULT_ADMIN_EMAIL,
-      role: "event_admin",
-    });
-    set(nextState);
-  },
-
-  loginAsEventAdmin: (event) => {
-    const nextState = {
-      invitado: null,
-      esAdmin: true,
-      esSuperAdmin: false,
-      esOwner: false,
-      role: "event_admin" as const,
-      currentEventId: event.eventId,
-      currentEventSlug: event.slug,
-      currentEventLabel: event.coupleLabel,
-    };
-
-    persistAuth(nextState);
-    clearAccessEventContext();
-    clearOwnerEventContext();
-    persistCurrentUser({
-      nombre: "Novios",
-      email: event.email,
-      role: "event_admin",
-      eventId: event.eventId,
-      eventSlug: event.slug,
-    });
-    set(nextState);
-  },
-
-  loginBackoffice: async (email, password) => {
-    const normalizedEmail = email.trim().toLowerCase();
-    if (
-      normalizedEmail !== DEFAULT_SUPER_ADMIN_EMAIL ||
-      password !== DEFAULT_SUPER_ADMIN_PASSWORD
-    ) {
-      throw new Error("Credenciales no validas");
-    }
-
-    const nextState = {
-      invitado: null,
-      esAdmin: false,
-      esSuperAdmin: true,
-      esOwner: false,
-      role: "super_admin" as const,
-      currentEventId: null,
-      currentEventSlug: null,
-      currentEventLabel: null,
-    };
-
-    persistAuth(nextState);
-    clearAccessEventContext();
-    clearOwnerEventContext();
-    persistCurrentUser({
-      nombre: "Super Admin",
-      email: normalizedEmail,
-      role: "super_admin",
-    });
-    set(nextState);
-  },
-
-  loginAsGuestForEvent: (data, event) => {
-    const nextState = {
-      invitado: data,
-      esAdmin: false,
-      esSuperAdmin: false,
-      esOwner: false,
-      role: "guest" as const,
-      currentEventId: event.eventId,
-      currentEventSlug: event.slug,
-      currentEventLabel: event.coupleLabel,
-    };
-
-    persistAuth(nextState);
-    clearOwnerEventContext();
-    persistCurrentUser({
-      ...data,
-      eventId: event.eventId,
-      eventSlug: event.slug,
-    });
-    set(nextState);
-  },
-
-  loginAsSuperAdmin: (nombre = "Super Admin") => {
-    const nextState = {
-      invitado: null,
-      esAdmin: false,
-      esSuperAdmin: true,
-      esOwner: false,
-      role: "super_admin" as const,
-      currentEventId: null,
-      currentEventSlug: null,
-      currentEventLabel: null,
-    };
-
-    persistAuth(nextState);
-    clearAccessEventContext();
-    persistCurrentUser({
-      nombre,
-      email: DEFAULT_SUPER_ADMIN_EMAIL,
-      role: "super_admin",
-    });
-    set(nextState);
-  },
-
-  loginAsOwner: (nombre = "Super Admin") => {
-    const nextState = {
-      invitado: null,
-      esAdmin: false,
-      esSuperAdmin: true,
-      esOwner: false,
-      role: "super_admin" as const,
-      currentEventId: null,
-      currentEventSlug: null,
-      currentEventLabel: null,
-    };
-
-    persistAuth(nextState);
-    clearAccessEventContext();
-    persistCurrentUser({
-      nombre,
-      email: DEFAULT_SUPER_ADMIN_EMAIL,
-      role: "super_admin",
-    });
-    set(nextState);
-  },
-
-  logout: () => {
-    clearAccessEventContext();
-    clearOwnerEventContext();
-    persistAuth({
-      invitado: null,
-      esAdmin: false,
-      esSuperAdmin: false,
-      esOwner: false,
-      role: null,
-      currentEventId: null,
-      currentEventSlug: null,
-      currentEventLabel: null,
-    });
-    clearCurrentUser();
-    set({
-      invitado: null,
-      esAdmin: false,
-      esSuperAdmin: false,
-      esOwner: false,
-      role: null,
-      currentEventId: null,
-      currentEventSlug: null,
-      currentEventLabel: null,
-    });
-  },
-}));
+    },
+  ).data.subscription;
+  return () => subscription?.unsubscribe();
+}
