@@ -1,3 +1,4 @@
+import { persistentAction } from "../services/eventPersistenceService";
 import { useMemo, useState } from "react";
 import type { WeddingProgramDocument, WeddingProgramItem } from "../domain/program";
 import {
@@ -5,9 +6,11 @@ import {
   getProgramCategoryOptions,
   getWeddingProgramDocument,
   moveProgramItem,
-  saveWeddingProgramDocument,
+  saveWeddingProgramDocument as saveWeddingProgramDocumentUnpersisted,
   sortProgramItemsByHour,
 } from "../services/programaService";
+const saveWeddingProgramDocument = persistentAction(saveWeddingProgramDocumentUnpersisted);
+
 
 type Notice = {
   type: "success" | "error";
@@ -33,9 +36,9 @@ export default function ProgramaAdmin() {
     [document.items]
   );
 
-  function persist(nextDocument: WeddingProgramDocument, successText: string) {
+  async function persist(nextDocument: WeddingProgramDocument, successText: string) {
     try {
-      saveWeddingProgramDocument(nextDocument);
+      await saveWeddingProgramDocument(nextDocument);
       setDocument(nextDocument);
       setNotice({ type: "success", text: successText });
     } catch (error) {

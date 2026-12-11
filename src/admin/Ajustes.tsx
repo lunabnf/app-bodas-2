@@ -1,18 +1,23 @@
+import { fileDataUrl } from "../services/eventAssetsService";
+import { persistEventAction } from "../services/eventPersistenceService";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
   applyAppearanceSettings,
   defaultAppearanceSettings,
   getAppearanceSettings,
-  saveAppearanceSettings,
+  saveAppearanceSettings as saveAppearanceSettingsUnpersisted,
   type AppearanceSettings,
 } from "../services/appearanceService";
 import {
   defaultWeddingSettings,
   getWeddingSettings,
-  saveWeddingSettings,
+  saveWeddingSettings as saveWeddingSettingsUnpersisted,
   type GuestHomeButtonTarget,
 } from "../services/weddingSettingsService";
+
+
+
 
 const guestHomeTargetOptions: Array<{ value: GuestHomeButtonTarget; label: string }> = [
   { value: "mi_resumen", label: "Mi resumen" },
@@ -213,19 +218,21 @@ export default function Ajustes() {
     applyAppearanceSettings(next);
   }
 
-  function subirPortada(file: File) {
-    const url = URL.createObjectURL(file);
+  async function subirPortada(file: File) {
+    const url = await fileDataUrl(file);
     updateSettings("portada", url);
   }
 
-  function subirImagenInicio(file: File) {
-    const url = URL.createObjectURL(file);
+  async function subirImagenInicio(file: File) {
+    const url = await fileDataUrl(file);
     updateGuestHome("imagenPrincipal", url);
   }
 
-  function handleSave() {
-    saveWeddingSettings(settingsDraft);
-    saveAppearanceSettings(appearanceDraft);
+  async function handleSave() {
+    await persistEventAction(() => {
+      saveWeddingSettingsUnpersisted(settingsDraft);
+      saveAppearanceSettingsUnpersisted(appearanceDraft);
+    });
     applyAppearanceSettings(appearanceDraft);
     setNotice("Ajustes guardados correctamente.");
   }

@@ -4,6 +4,7 @@ export interface GuestPhoto {
   type: string;
   size: number;
   dataUrl: string;
+  assetId?: string;
   uploadedByName: string;
   uploadedByToken?: string;
   createdAt: number;

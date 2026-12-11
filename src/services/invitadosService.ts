@@ -2,11 +2,9 @@ import { z } from "zod";
 import { ceremonySeatAssignmentSchema, guestSchema } from "../domain/schemas";
 import { readStorageWithSchema, writeStorage } from "../lib/storage";
 import type { Guest } from "../domain/guest";
-import { supabaseConfig } from "./supabaseConfig";
 import { scopedStorageKey } from "./eventScopeService";
 
 const STORAGE_KEY = "wedding.invitados";
-const LEGACY_STORAGE_KEYS = ["wedding_invitados"];
 const guestListSchema = z.array(guestSchema);
 
 function normalizeGuest(raw: unknown, index: number): Guest {
@@ -18,6 +16,7 @@ function normalizeGuest(raw: unknown, index: number): Guest {
   };
 
   return {
+    ...source,
     id: String(source.id ?? source.token ?? index + 1),
     token: source.token ?? crypto.randomUUID(),
     nombre: source.nombre?.trim() || `Invitado ${index + 1}`,
@@ -48,57 +47,18 @@ function normalizeGuest(raw: unknown, index: number): Guest {
 }
 
 function readLocalGuests(): Guest[] {
-  const scopedKey = scopedStorageKey(STORAGE_KEY);
-  const candidates = [scopedKey, STORAGE_KEY, ...LEGACY_STORAGE_KEYS];
-
-  for (const key of candidates) {
-    const raw = localStorage.getItem(key);
-    if (!raw) continue;
-
-    try {
-      const parsed = readStorageWithSchema<unknown[]>(key, z.array(z.unknown()), []);
-      const guests = parsed.map((item, index) => normalizeGuest(item, index));
-      const validated = guestListSchema.safeParse(guests);
-      if (!validated.success) {
-        localStorage.removeItem(key);
-        continue;
-      }
-
-      if (key !== scopedKey) {
-        writeStorage(scopedKey, validated.data);
-        localStorage.removeItem(key);
-      }
-
-      return validated.data as Guest[];
-    } catch {
-      localStorage.removeItem(key);
-    }
-  }
-
-  return [];
+  const parsed = readStorageWithSchema<unknown[]>(scopedStorageKey(STORAGE_KEY), z.array(z.unknown()), []);
+  return guestListSchema.parse(parsed.map((item, index) => normalizeGuest(item, index))) as Guest[];
 }
 
 export function obtenerInvitadosSync(): Guest[] {
   if (typeof window === "undefined") return [];
-  if (!supabaseConfig.enabled) {
-    return readLocalGuests();
-  }
-  return [];
+  return readLocalGuests();
 }
 
 // Obtener todos los invitados
 export async function obtenerInvitados(): Promise<Guest[]> {
-  if (!supabaseConfig.enabled) {
-    return readLocalGuests();
-  }
-
-  // FUTURO: Supabase
-  // const { data } = await supabaseConfig.client
-  //   .from("invitados")
-  //   .select("*");
-  // return data ?? [];
-
-  return [];
+  return readLocalGuests();
 }
 
 export async function obtenerInvitadoPorToken(token: string): Promise<Guest | null> {
@@ -115,13 +75,8 @@ export function obtenerInvitadoPorTokenSync(token: string): Guest | null {
 export async function guardarInvitados(lista: Guest[]): Promise<boolean> {
   const scopedKey = scopedStorageKey(STORAGE_KEY);
 
-  if (!supabaseConfig.enabled) {
-    writeStorage(scopedKey, lista);
+  writeStorage(scopedKey, lista);
     return true;
-  }
-
-  // FUTURO: Supabase insert/update
-  return true;
 }
 
 export async function guardarInvitado(invitado: Guest): Promise<boolean> {
@@ -142,13 +97,8 @@ export async function guardarInvitado(invitado: Guest): Promise<boolean> {
 export async function borrarInvitado(token: string): Promise<boolean> {
   const scopedKey = scopedStorageKey(STORAGE_KEY);
 
-  if (!supabaseConfig.enabled) {
-    const lista = await obtenerInvitados();
+  const lista = await obtenerInvitados();
     const nueva = lista.filter((i) => i.token !== token);
     writeStorage(scopedKey, nueva);
     return true;
-  }
-
-  // FUTURO: Supabase delete
-  return true;
 }

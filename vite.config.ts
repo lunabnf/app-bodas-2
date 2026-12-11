@@ -6,6 +6,7 @@ import path from "path";
 export default defineConfig({
   plugins: [react(), tsconfigPaths()],
   resolve: {
+    extensions: [".mjs", ".mts", ".ts", ".tsx", ".js", ".jsx", ".json"],
     alias: {
       "@": path.resolve(__dirname, "./src"),
     },

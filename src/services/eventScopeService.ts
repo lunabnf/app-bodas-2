@@ -1,83 +1,30 @@
-import { getOwnerEventContext } from "./ownerEventContextService";
-import { getAccessEventContext } from "./accessEventContextService";
-import { findOwnerEventBySlug } from "./ownerEventsService";
+import { supabaseConfig } from "./supabaseConfig";
 
-const AUTH_STORAGE_KEY = "wedding.auth";
-const DEFAULT_EVENT_ID = "evt-demo";
+export type EventScope = { eventId: string; slug: string; coupleLabel: string; admin: boolean; plan?: "free" | "pro" | "premium"; token: string | null };
+let activeScope: EventScope | null = null;
 
-type StoredAuth = {
-  esOwner?: boolean;
-  esSuperAdmin?: boolean;
-  currentEventId?: string | null;
-};
-
-function readStoredAuth(): StoredAuth | null {
+export function routeEventSlug(): string | null {
   if (typeof window === "undefined") return null;
-
-  try {
-    const raw = localStorage.getItem(AUTH_STORAGE_KEY);
-    if (!raw) return null;
-    return JSON.parse(raw) as StoredAuth;
-  } catch {
-    return null;
-  }
-}
-
-function resolveEventIdFromRoute(): string | null {
-  if (typeof window === "undefined") return null;
-
   const match = window.location.pathname.match(/^\/(?:w|evento)\/([^/]+)/);
-  const slug = match?.[1]?.trim().toLowerCase();
-  if (!slug) return null;
-
-  const event = findOwnerEventBySlug(slug);
-  return event?.id ?? null;
+  if (match?.[1]) return decodeURIComponent(match[1]).trim().toLowerCase();
+  const legacy = window.location.pathname.match(/^\/rsvp\/([^/]+)\/[^/]+$/);
+  return legacy?.[1] ? decodeURIComponent(legacy[1]).toLowerCase() : null;
 }
 
-export function getActiveEventId(): string {
-  if (typeof window === "undefined") return DEFAULT_EVENT_ID;
-  const auth = readStoredAuth();
-
-  if (auth?.currentEventId) {
-    return auth.currentEventId;
+export function activateEventScope(scope: EventScope) { activeScope = Object.freeze({ ...scope }); }
+export function clearEventScope() { activeScope = null; }
+export function getEventScope(): EventScope {
+  const slug = routeEventSlug();
+  if (activeScope && slug === activeScope.slug) return activeScope;
+  // The demo is the only implicit local namespace. Unknown real slugs fail closed.
+  if (!supabaseConfig.enabled && slug === "demo") {
+    return { eventId: "evt-demo", slug, coupleLabel: "Boda Demo", admin: false, token: null };
   }
-
-  const ownerContext = getOwnerEventContext();
-  if ((auth?.esOwner || auth?.esSuperAdmin) && ownerContext?.eventId) {
-    return ownerContext.eventId;
-  }
-
-  const accessContext = getAccessEventContext();
-  if (accessContext?.eventId) {
-    return accessContext.eventId;
-  }
-
-  const routeEventId = resolveEventIdFromRoute();
-  if (routeEventId) {
-    return routeEventId;
-  }
-
-  return DEFAULT_EVENT_ID;
+  throw new Error("La boda no está cargada o ha cambiado. Vuelve a abrirla.");
 }
-
-export function scopedStorageKey(baseKey: string): string {
-  return `${baseKey}::${getActiveEventId()}`;
-}
-
+export function getActiveEventId(): string { return getEventScope().eventId; }
+export function scopedStorageKey(baseKey: string): string { return `${baseKey}::${getActiveEventId()}`; }
 export function clearEventScopedStorage(eventId: string) {
-  if (typeof window === "undefined") return;
-  const suffix = `::${eventId}`;
-  const keysToDelete: string[] = [];
-
-  for (let index = 0; index < localStorage.length; index += 1) {
-    const key = localStorage.key(index);
-    if (!key) continue;
-    if (key.endsWith(suffix)) {
-      keysToDelete.push(key);
-    }
-  }
-
-  for (const key of keysToDelete) {
-    localStorage.removeItem(key);
-  }
+  const keys = Array.from({ length: localStorage.length }, (_, index) => localStorage.key(index));
+  for (const key of keys) if (key?.endsWith(`::${eventId}`)) localStorage.removeItem(key);
 }

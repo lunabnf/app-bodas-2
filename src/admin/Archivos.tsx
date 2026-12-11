@@ -1,16 +1,13 @@
+import { persistentAction } from "../services/eventPersistenceService";
 import { useEffect, useRef, useState } from "react";
 import type { GuestPhoto } from "../domain/photo";
-import { borrarFotoInvitado, obtenerFotosInvitados } from "../services/fotosService";
+import { borrarFotoInvitado as borrarFotoInvitadoUnpersisted, obtenerFotosInvitados } from "../services/fotosService";
+const borrarFotoInvitado = persistentAction(borrarFotoInvitadoUnpersisted);
 
-type Archivo = {
-  id: string;
-  nombre: string;
-  tipo: string;
-  tamaño: number;
-  url: string;
-  carpeta: string;
-  fecha: string;
-};
+
+import { obtenerArchivos, guardarArchivo, eliminarArchivo, type Archivo } from "../services/archivosService";
+const saveFile = persistentAction(guardarArchivo);
+const deleteFile = persistentAction(eliminarArchivo);
 
 const GUEST_PHOTOS_FOLDER = "Fotos invitados";
 
@@ -41,31 +38,20 @@ export default function Archivos() {
   const inputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
-    void obtenerFotosInvitados().then(setGuestPhotos);
+    void obtenerFotosInvitados().then(setGuestPhotos).catch((e: Error) => setNotice(e.message));
+    void obtenerArchivos().then(setArchivos).catch((e: Error) => setNotice(e.message));
   }, []);
 
-  const subirArchivo = (file: File) => {
-    const nuevo: Archivo = {
-      id: crypto.randomUUID(),
-      nombre: file.name,
-      tipo: file.type,
-      tamaño: file.size,
-      url: URL.createObjectURL(file),
-      carpeta: carpetaActiva,
-      fecha: new Date().toLocaleDateString(),
-    };
-
-    setArchivos((prev) => [...prev, nuevo]);
+  const handleInput = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    try { await saveFile(file, carpetaActiva); setArchivos(await obtenerArchivos()); setNotice("Archivo guardado."); }
+    catch (error) { setNotice(error instanceof Error ? error.message : "No se pudo guardar."); }
   };
 
-  const handleInput = (event: React.ChangeEvent<HTMLInputElement>) => {
-    if (event.target.files && event.target.files[0]) {
-      subirArchivo(event.target.files[0]);
-    }
-  };
-
-  const borrarArchivo = (id: string) => {
-    setArchivos((current) => current.filter((archivo) => archivo.id !== id));
+  const borrarArchivo = async (id: string) => {
+    try { await deleteFile(id); setArchivos(await obtenerArchivos()); }
+    catch (error) { setNotice(error instanceof Error ? error.message : "No se pudo eliminar."); }
   };
 
   async function handleDeleteGuestPhoto(photoId: string) {

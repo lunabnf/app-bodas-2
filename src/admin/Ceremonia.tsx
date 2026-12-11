@@ -1,15 +1,20 @@
+import { persistentAction } from "../services/eventPersistenceService";
 import { useEffect, useMemo, useState, type DragEvent } from "react";
 import type { CeremonyGuestFilter, CeremonyLayout } from "../domain/ceremony";
 import type { CeremonySeatAssignment, Guest } from "../domain/guest";
 import {
-  assignGuestToCeremonySeat,
+  assignGuestToCeremonySeat as assignGuestToCeremonySeatUnpersisted,
   buildCeremonySeats,
   getCeremonyGuestCards,
   getCeremonyMetrics,
   loadCeremonyWorkspace,
-  unassignGuestFromCeremony,
-  updateCeremonyLayoutConfig,
+  unassignGuestFromCeremony as unassignGuestFromCeremonyUnpersisted,
+  updateCeremonyLayoutConfig as updateCeremonyLayoutConfigUnpersisted,
 } from "../application/adminCeremonyService";
+const assignGuestToCeremonySeat = persistentAction(assignGuestToCeremonySeatUnpersisted);
+const unassignGuestFromCeremony = persistentAction(unassignGuestFromCeremonyUnpersisted);
+const updateCeremonyLayoutConfig = persistentAction(updateCeremonyLayoutConfigUnpersisted);
+
 
 type Notice = {
   type: "success" | "error" | "warning";

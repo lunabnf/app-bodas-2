@@ -1,10 +1,11 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   createOwnerEvent,
   deleteOwnerEvent,
   duplicateOwnerEvent,
   listOwnerEvents,
+  refreshOwnerEvents,
   updateOwnerEventStatus,
   type OwnerEvent,
   type OwnerEventPlan,
@@ -43,6 +44,7 @@ export default function OwnerDashboard() {
   const [plan, setPlan] = useState<OwnerEventPlan>("free");
   const [adminEmail, setAdminEmail] = useState("");
   const [error, setError] = useState("");
+  useEffect(() => { void refreshOwnerEvents().then(setEvents).catch((e: Error) => setError(e.message)); }, []);
 
   const counts = useMemo(() => {
     const total = events.length;
@@ -51,7 +53,8 @@ export default function OwnerDashboard() {
     return { total, active, paused };
   }, [events]);
 
-  function handleCreateEvent(e: React.FormEvent) {
+  async function handleCreateEvent(e: React.FormEvent) {
+    try {
     e.preventDefault();
     const normalized = coupleLabel.trim();
     if (!normalized) {
@@ -59,23 +62,28 @@ export default function OwnerDashboard() {
       return;
     }
 
-    createOwnerEvent({
+    await createOwnerEvent({
       coupleLabel: normalized,
       slug,
       plan,
       adminEmail,
     });
-    setEvents(listOwnerEvents());
+    setEvents(await refreshOwnerEvents());
     setCoupleLabel("");
     setSlug("");
     setPlan("free");
     setAdminEmail("");
     setError("");
+
+    } catch (reason) { setError(reason instanceof Error ? reason.message : "No se pudo guardar."); }
   }
 
-  function handleToggleStatus(event: OwnerEvent) {
+  async function handleToggleStatus(event: OwnerEvent) {
+    try {
     const status = nextStatus(event.status);
-    setEvents(updateOwnerEventStatus(event.id, status));
+    setEvents(await updateOwnerEventStatus(event.id, status));
+
+    } catch (reason) { setError(reason instanceof Error ? reason.message : "No se pudo guardar."); }
   }
 
   function handleOpenEventAdmin(event: OwnerEvent) {
@@ -87,23 +95,29 @@ export default function OwnerDashboard() {
     navigate(`/w/${event.slug}/admin`);
   }
 
-  function handleDuplicateEvent(event: OwnerEvent) {
-    duplicateOwnerEvent(event.id);
-    setEvents(listOwnerEvents());
+  async function handleDuplicateEvent(event: OwnerEvent) {
+    try {
+    await duplicateOwnerEvent(event.id);
+    setEvents(await refreshOwnerEvents());
+
+    } catch (reason) { setError(reason instanceof Error ? reason.message : "No se pudo guardar."); }
   }
 
-  function handleDeleteEvent(event: OwnerEvent) {
+  async function handleDeleteEvent(event: OwnerEvent) {
+    try {
     const confirmed = window.confirm(
-      `Se eliminará la boda "${event.coupleLabel}" y sus datos locales asociados. ¿Continuar?`
+      `Se eliminará la boda "${event.coupleLabel}" y todos sus datos asociados. ¿Continuar?`
     );
     if (!confirmed) return;
 
     const activeContext = getOwnerEventContext();
-    setEvents(deleteOwnerEvent(event.id));
+    setEvents(await deleteOwnerEvent(event.id));
     clearEventScopedStorage(event.id);
     if (activeContext?.eventId === event.id) {
       clearOwnerEventContext();
     }
+
+    } catch (reason) { setError(reason instanceof Error ? reason.message : "No se pudo guardar."); }
   }
 
   return (

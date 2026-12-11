@@ -2,7 +2,7 @@ import { lazy, Suspense, type ReactElement, useEffect } from "react";
 import { BrowserRouter, Routes, Route, Navigate, useLocation, useParams } from "react-router-dom";
 
 import { useAuth } from "./store/useAuth";
-import { applyAppearanceSettings, getAppearanceSettings } from "./services/appearanceService";
+import EventDataBoundary from "./components/EventDataBoundary";
 import { trackRouteView } from "./services/backofficeAnalyticsService";
 import AdminAccessRoute from "./components/AdminAccessRoute";
 import { evaluateGuestPublicAccessByToken } from "./services/invitationWorkflowService";
@@ -69,14 +69,20 @@ function RouteFallback() {
   );
 }
 
+function LegacyInvitationRedirect() {
+  const { slug = "demo", token = "" } = useParams();
+  return <Navigate to={`/w/${encodeURIComponent(slug)}/rsvp/${encodeURIComponent(token)}`} replace />;
+}
+
 function PublicWeddingRoute({ children }: { children: ReactElement }) {
   const { pathname } = useLocation();
   const { slug } = useParams();
   const invitado = useAuth((state) => state.invitado);
+  const guestSlug = useAuth((state) => state.currentEventSlug);
   const esAdmin = useAuth((state) => state.esAdmin);
   const esSuperAdmin = useAuth((state) => state.esSuperAdmin);
 
-  if (!invitado || esAdmin || esSuperAdmin) return children;
+  if (!invitado || guestSlug !== (slug ?? "demo") || esAdmin || esSuperAdmin) return children;
 
   const access = evaluateGuestPublicAccessByToken(invitado.token);
   const rsvpPath = `/w/${slug ?? "demo"}/rsvp`;
@@ -121,9 +127,9 @@ function Root() {
         {/* 2) Zona pública de boda */}
         <Route
           element={
-            <PublicWeddingRoute>
+            <EventDataBoundary><PublicWeddingRoute>
               <AppLayout />
-            </PublicWeddingRoute>
+            </PublicWeddingRoute></EventDataBoundary>
           }
         >
           <Route path="/w/:slug" element={<Home />} />
@@ -147,7 +153,7 @@ function Root() {
           path="/w/:slug/admin"
           element={
             <AdminAccessRoute>
-              <AdminLayout />
+              <EventDataBoundary admin><AdminLayout /></EventDataBoundary>
             </AdminAccessRoute>
           }
         >
@@ -181,7 +187,7 @@ function Root() {
         <Route path="/evento/demo/participa/chat" element={<Navigate to="/w/demo/chat" replace />} />
         <Route path="/evento/demo/participa/musica" element={<Navigate to="/w/demo/musica" replace />} />
         <Route path="/evento/demo/participa/fotos" element={<Navigate to="/w/demo/fotos" replace />} />
-        <Route path="/evento/demo/rsvp/:token" element={<Navigate to="/w/demo/rsvp/:token" replace />} />
+        <Route path="/evento/demo/rsvp/:token" element={<LegacyInvitationRedirect />} />
         <Route path="/contacto" element={<Navigate to="/w/demo/contacto" replace />} />
         <Route path="/programa" element={<Navigate to="/w/demo/programa" replace />} />
         <Route path="/confirmar-asistencia" element={<Navigate to="/w/demo/rsvp" replace />} />
@@ -194,8 +200,8 @@ function Root() {
         <Route path="/participa/chat" element={<Navigate to="/w/demo/chat" replace />} />
         <Route path="/participa/fotos" element={<Navigate to="/w/demo/fotos" replace />} />
         <Route path="/countdown" element={<Navigate to="/w/demo/countdown" replace />} />
-        <Route path="/rsvp/:token" element={<Navigate to="/w/demo/rsvp/:token" replace />} />
-        <Route path="/rsvp/:slug/:token" element={<IdentificarInvitado />} />
+        <Route path="/rsvp/:token" element={<LegacyInvitationRedirect />} />
+        <Route path="/rsvp/:slug/:token" element={<LegacyInvitationRedirect />} />
 
         {/* Compat temporal panel antiguo */}
         <Route path="/app/eventos/:eventId" element={<Navigate to="/w/demo/admin" replace />} />
@@ -250,9 +256,6 @@ function Root() {
 }
 
 export default function App() {
-  useEffect(() => {
-    applyAppearanceSettings(getAppearanceSettings());
-  }, []);
 
   return (
     <BrowserRouter>

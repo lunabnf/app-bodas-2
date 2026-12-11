@@ -50,7 +50,7 @@ export default function WeddingAccess() {
         return;
       }
 
-      const fallbackWedding = getWeddingBySlug(normalizedSlug);
+      const fallbackWedding = normalizedSlug === "demo" ? getWeddingBySlug(normalizedSlug) : null;
 
       if (!supabaseConfig.enabled) {
         // TODO phase 1.1 remove mock fallback once seeded
@@ -74,9 +74,9 @@ export default function WeddingAccess() {
         setLoading(false);
       } catch (error) {
         // TODO phase 1.1 remove mock fallback once seeded
-        console.warn("[WeddingAccess] Supabase lookup failed, using mock fallback.", error);
+        console.warn("[WeddingAccess] No se pudo consultar la boda.", error);
         if (cancelled) return;
-        setWedding(buildWeddingAccessViewModel(normalizedSlug, null, fallbackWedding));
+        setWedding(null);
         setLoading(false);
       }
     }

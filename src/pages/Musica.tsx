@@ -1,17 +1,25 @@
+import { supabaseConfig } from "../services/supabaseConfig";
+import { persistentAction } from "../services/eventPersistenceService";
 import { useEffect, useMemo, useState } from "react";
 import { useParams } from "react-router-dom";
 import type { MusicSongSummary, SongVote } from "../domain/music";
-import { registrarActividad } from "../services/actividadService";
+import { registrarActividad as registrarActividadUnpersisted } from "../services/actividadService";
 import { DEV_OPEN_PUBLIC_WEDDING, resolvePublicGuestSession } from "../services/devAccessService";
 import { obtenerInvitadoPorTokenSync } from "../services/invitadosService";
 import {
   findExactSongDuplicate,
-  guardarSongProposal,
+  guardarSongProposal as guardarSongProposalUnpersisted,
   obtenerMusicSongSummaries,
   obtenerSongVotes,
-  toggleSongVote,
+  toggleSongVote as toggleSongVoteUnpersisted,
 } from "../services/musicaService";
 import { useAuth } from "../store/useAuth";
+// The RPC records guest activity atomically with the mutation.
+const registrarActividad = (...args: Parameters<typeof registrarActividadUnpersisted>) =>
+  supabaseConfig.enabled ? Promise.resolve() : registrarActividadUnpersisted(...args);
+const guardarSongProposal = persistentAction(guardarSongProposalUnpersisted);
+const toggleSongVote = persistentAction(toggleSongVoteUnpersisted);
+
 
 type Notice = {
   type: "success" | "error";

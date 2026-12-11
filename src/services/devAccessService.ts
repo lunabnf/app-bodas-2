@@ -1,3 +1,4 @@
+import { supabaseConfig } from "./supabaseConfig";
 import type { GuestSession } from "../domain/guest";
 
 // TEMP DEV: abrir módulos públicos de boda sin identificación obligatoria.
@@ -18,7 +19,7 @@ function isEditorOrPreviewHint(pathname: string, search: string) {
 }
 
 function resolveDevPublicAccessFlag() {
-  if (typeof window === "undefined") return false;
+  if (typeof window === "undefined" || supabaseConfig.enabled) return false;
 
   // Entorno local de desarrollo Vite.
   if (import.meta.env.DEV) return true;

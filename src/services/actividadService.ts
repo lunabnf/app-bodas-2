@@ -1,7 +1,6 @@
 import { z } from "zod";
 import { activityEventSchema } from "../domain/schemas";
 import { readStorageWithSchema, writeStorage } from "../lib/storage";
-import { supabaseConfig } from "./supabaseConfig";
 import { scopedStorageKey } from "./eventScopeService";
 
 export interface EventoActividad {
@@ -18,12 +17,7 @@ const activitySchema = z.array(activityEventSchema);
 // Obtener actividad
 export async function obtenerActividad(): Promise<EventoActividad[]> {
   const scopedKey = scopedStorageKey(STORAGE_KEY);
-  if (!supabaseConfig.enabled) {
-    return readStorageWithSchema<EventoActividad[]>(scopedKey, activitySchema, []);
-  }
-
-  // FUTURO Supabase
-  return [];
+  return readStorageWithSchema<EventoActividad[]>(scopedKey, activitySchema, []);
 }
 
 // Registrar evento
@@ -32,23 +26,13 @@ export async function registrarActividad(evento: EventoActividad): Promise<boole
   const lista = await obtenerActividad();
   lista.push(evento);
 
-  if (!supabaseConfig.enabled) {
-    writeStorage(scopedKey, lista);
+  writeStorage(scopedKey, lista);
     return true;
-  }
-
-  // FUTURO Supabase insert
-  return true;
 }
 
 // Borrar actividad completa
 export async function limpiarActividad(): Promise<boolean> {
   const scopedKey = scopedStorageKey(STORAGE_KEY);
-  if (!supabaseConfig.enabled) {
-    localStorage.removeItem(scopedKey);
+  writeStorage(scopedKey, []);
     return true;
-  }
-
-  // FUTURO supabase delete
-  return true;
 }

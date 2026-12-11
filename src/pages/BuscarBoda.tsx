@@ -1,11 +1,23 @@
-import { useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { searchWeddings } from "../data/weddingsMock";
+import { supabaseConfig } from "../services/supabaseConfig";
+import { searchPublicWeddings, type PublicWedding } from "../services/weddingsRepository";
 import BrandMark from "../components/BrandMark";
 
 export default function BuscarBoda() {
   const [query, setQuery] = useState("");
-  const results = useMemo(() => searchWeddings(query), [query]);
+  const [results, setResults] = useState<PublicWedding[]>([]);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      setError("");
+      if (!supabaseConfig.enabled) { setResults(searchWeddings(query).filter((w) => w.slug === "demo")); return; }
+      void searchPublicWeddings(query).then((rows) => { if (!cancelled) setResults(rows); }).catch((e: Error) => { if (!cancelled) { setError(e.message); setResults([]); } });
+    }, 250);
+    return () => { cancelled = true; clearTimeout(timer); };
+  }, [query]);
 
   return (
     <main className="min-h-screen bg-[var(--app-bg)] px-4 py-6 text-[var(--app-ink)] sm:px-6 sm:py-8 lg:px-8">
@@ -31,6 +43,7 @@ export default function BuscarBoda() {
         </div>
 
         <div className="grid gap-4">
+          {error && <p role="alert">{error}</p>}
           {results.map((wedding) => (
             <article key={wedding.id} className="app-surface-soft p-5 sm:p-6">
               <h2 className="text-xl font-semibold">{wedding.nombre}</h2>

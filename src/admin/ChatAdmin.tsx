@@ -1,3 +1,6 @@
+import { getEventScope } from "../services/eventScopeService";
+import { supabaseConfig } from "../services/supabaseConfig";
+import { persistentAction, fetchEventSnapshot, getPersistenceStatus, reportPersistenceError } from "../services/eventPersistenceService";
 import { useEffect, useMemo, useState } from "react";
 import type { ChatAudience, ChatMessage, ChatRoom } from "../domain/chat";
 import type { GuestGroupType } from "../domain/guest";
@@ -5,17 +8,20 @@ import {
   describeRoomAudience,
 } from "../services/chatService";
 import {
-  deleteAdminChatRoom,
+  deleteAdminChatRoom as deleteAdminChatRoomUnpersisted,
   emptyRoomForm,
   formatChatDate,
   loadChatMessages,
   loadChatRooms,
   mapRoomToForm,
   type RoomFormState,
-  saveAdminChatRoom,
-  sendAdminChatMessage,
+  saveAdminChatRoom as saveAdminChatRoomUnpersisted,
+  sendAdminChatMessage as sendAdminChatMessageUnpersisted,
 } from "../application/chatApplicationService";
 import { useAuth } from "../store/useAuth";
+const deleteAdminChatRoom = persistentAction(deleteAdminChatRoomUnpersisted);
+const saveAdminChatRoom = persistentAction(saveAdminChatRoomUnpersisted);
+
 
 const GROUP_OPTIONS: Array<{ value: GuestGroupType; label: string }> = [
   { value: "familia_novia", label: "Familia de la novia" },
@@ -29,6 +35,8 @@ const GROUP_OPTIONS: Array<{ value: GuestGroupType; label: string }> = [
   { value: "otros", label: "Otros" },
 ];
 
+const sendAdminChatMessage = persistentAction(sendAdminChatMessageUnpersisted);
+
 export default function ChatAdmin() {
   const [rooms, setRooms] = useState<ChatRoom[]>([]);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -41,6 +49,24 @@ export default function ChatAdmin() {
     () => rooms.find((room) => room.id === selectedRoomId) ?? null,
     [rooms, selectedRoomId]
   );
+
+  useEffect(() => {
+    let disposed = false;
+    let updating = false;
+    const timer = setInterval(() => {
+      if (!supabaseConfig.enabled || disposed || updating || getPersistenceStatus().busy || document.hidden) return;
+      updating = true;
+      void (async () => {
+        const scope = getEventScope();
+        const snapshot = await fetchEventSnapshot(scope.slug, scope.admin, scope.token);
+        if (disposed || getPersistenceStatus().busy) return;
+        const allMessages = (snapshot.documents["wedding.chat.messages"] ?? []) as ChatMessage[];
+        const nextMessages = allMessages.filter((message) => message.roomId === selectedRoomId);
+        if (!disposed) setMessages(nextMessages);
+      })().catch((error: unknown) => { if (!disposed) reportPersistenceError(error); }).finally(() => { updating = false; });
+    }, 5000);
+    return () => { disposed = true; clearInterval(timer); };
+  }, [selectedRoomId]);
 
   async function loadRooms() {
     const storedRooms = await loadChatRooms();

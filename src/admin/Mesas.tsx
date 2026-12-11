@@ -1,10 +1,11 @@
+import { persistentAction } from "../services/eventPersistenceService";
 import { useEffect, useMemo, useState, type DragEvent } from "react";
 import type { Guest } from "../domain/guest";
 import type { Table } from "../domain/table";
 import {
-  assignGuestToTable,
-  createTable,
-  deleteTable,
+  assignGuestToTable as assignGuestToTableUnpersisted,
+  createTable as createTableUnpersisted,
+  deleteTable as deleteTableUnpersisted,
   getFilteredGuests,
   getSeatingNameTemplateCatalog,
   getTableStatus,
@@ -14,13 +15,19 @@ import {
   type SeatingTableDraft,
   type SeatingTemplateCategory,
   type SeatingVisibilityMode,
-  updateSeatingVisibility,
-  updateTable,
+  updateSeatingVisibility as updateSeatingVisibilityUnpersisted,
+  updateTable as updateTableUnpersisted,
 } from "../application/adminSeatingService";
 import {
   defaultWeddingSettings,
   isMesasPublishedForGuests,
 } from "../services/weddingSettingsService";
+const assignGuestToTable = persistentAction(assignGuestToTableUnpersisted);
+const createTable = persistentAction(createTableUnpersisted);
+const deleteTable = persistentAction(deleteTableUnpersisted);
+const updateSeatingVisibility = persistentAction(updateSeatingVisibilityUnpersisted);
+const updateTable = persistentAction(updateTableUnpersisted);
+
 
 const EMPTY_TABLE_DRAFT: SeatingTableDraft = {
   nombre: "",
@@ -198,8 +205,8 @@ export default function MesasAdmin() {
     await handleAssignGuest(guestToken, tableId);
   }
 
-  function handleVisibilitySave() {
-    const nextSettings = updateSeatingVisibility({
+  async function handleVisibilitySave() {
+    const nextSettings = await updateSeatingVisibility({
       mode: visibilityMode,
       publishAt: visibilityMode === "scheduled" ? publishAt || null : null,
     });

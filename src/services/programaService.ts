@@ -8,7 +8,7 @@ import type {
   WeddingProgramDocument,
   WeddingProgramItem,
 } from "../domain/program";
-import { readStorageWithSchema, writeStorage } from "../lib/storage";
+import { cacheStorage, readStorageWithSchema, writeStorage } from "../lib/storage";
 import { scopedStorageKey } from "./eventScopeService";
 
 const PROGRAM_KEY = "wedding.programa";
@@ -122,7 +122,7 @@ export function getWeddingProgramDocument(): WeddingProgramDocument {
   }
 
   const normalized = normalizeDocument(parsed);
-  writeStorage(scopedKey, normalized);
+  cacheStorage(scopedKey, normalized);
   return normalized;
 }
 

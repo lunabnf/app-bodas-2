@@ -1,3 +1,4 @@
+import { getActiveEventId } from "../services/eventScopeService";
 import type { Guest } from "../domain/guest";
 import type { Table } from "../domain/table";
 import { invitadosDemo, mesasDemo } from "../admin/data/mesasDemo";
@@ -44,8 +45,8 @@ export async function loadGuestsAdminData(): Promise<{ invitados: Guest[]; mesas
     obtenerMesas(),
   ]);
 
-  const invitados = storedInvitados.length > 0 ? storedInvitados : invitadosDemo;
-  const mesas = storedMesas.length > 0 ? storedMesas : mesasDemo;
+  const invitados = storedInvitados.length > 0 ? storedInvitados : (getActiveEventId() === "evt-demo" ? invitadosDemo : []);
+  const mesas = storedMesas.length > 0 ? storedMesas : (getActiveEventId() === "evt-demo" ? mesasDemo : []);
 
   if (storedInvitados.length === 0) {
     await guardarInvitados(invitados);

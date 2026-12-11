@@ -1,11 +1,7 @@
 import { z } from "zod";
-import {
-  transportNoticeSchema,
-} from "../domain/schemas";
 import type { TransportNotice, TransportOption, TransportRequest, TransportTrip, TransportType } from "../domain/transport";
-import { readStorageWithSchema, writeStorage } from "../lib/storage";
-import { supabaseConfig } from "./supabaseConfig";
-import { scopedStorageKey } from "./eventScopeService";
+import { cacheStorage, readStorageWithSchema, writeStorage } from "../lib/storage";
+import { scopedStorageKey, getActiveEventId } from "./eventScopeService";
 import {
   transportNoticesMock,
   transportRequestsMock,
@@ -98,34 +94,26 @@ function ensureSeededStore<T>(key: string, seed: T[], normalize: (entry: T, inde
   const existing = readStorageWithSchema<unknown[]>(scopedKey, z.array(z.unknown()), []);
   if (existing.length > 0) {
     const normalizedExisting = existing.map((entry, index) => normalize(entry as T, index));
-    writeStorage(scopedKey, normalizedExisting);
+    cacheStorage(scopedKey, normalizedExisting);
     return normalizedExisting;
   }
 
-  const normalizedSeed = seed.map(normalize);
-  writeStorage(scopedKey, normalizedSeed);
+  const normalizedSeed = getActiveEventId() === "evt-demo" ? seed.map(normalize) : [];
+  cacheStorage(scopedKey, normalizedSeed);
   return normalizedSeed;
 }
 
 export async function obtenerTransportes(): Promise<TransportOption[]> {
-  if (!supabaseConfig.enabled) {
-    return ensureSeededStore(
+  return ensureSeededStore(
       TRANSPORT_OPTIONS_KEY,
       transportTripsMock,
       normalizeTrip
     );
-  }
-
-  return [];
 }
 
 export async function guardarTransportes(lista: TransportOption[]) {
-  if (!supabaseConfig.enabled) {
-    writeStorage(scopedStorageKey(TRANSPORT_OPTIONS_KEY), lista.map(normalizeTrip));
+  writeStorage(scopedStorageKey(TRANSPORT_OPTIONS_KEY), lista.map(normalizeTrip));
     return true;
-  }
-
-  return true;
 }
 
 export async function guardarTransporte(item: TransportTrip) {
@@ -139,26 +127,18 @@ export async function guardarTransporte(item: TransportTrip) {
 }
 
 export async function borrarTransporte(id: string) {
-  if (!supabaseConfig.enabled) {
-    const lista = await obtenerTransportes();
+  const lista = await obtenerTransportes();
     const nueva = lista.filter((t) => t.id !== id);
     writeStorage(scopedStorageKey(TRANSPORT_OPTIONS_KEY), nueva);
     return true;
-  }
-
-  return true;
 }
 
 export async function obtenerSolicitudesTransporte(): Promise<TransportRequest[]> {
-  if (!supabaseConfig.enabled) {
-    return ensureSeededStore(
+  return ensureSeededStore(
       TRANSPORT_REQUESTS_KEY,
       transportRequestsMock,
       normalizeRequest
     ).filter((request) => request.guestToken.length > 0);
-  }
-
-  return [];
 }
 
 export async function obtenerSolicitudesTransportePorInvitado(
@@ -180,12 +160,8 @@ export async function guardarSolicitudTransporte(request: TransportRequest) {
     updated[index] = normalized;
   }
 
-  if (!supabaseConfig.enabled) {
-    writeStorage(scopedStorageKey(TRANSPORT_REQUESTS_KEY), updated);
+  writeStorage(scopedStorageKey(TRANSPORT_REQUESTS_KEY), updated);
     return true;
-  }
-
-  return true;
 }
 
 export async function borrarSolicitudTransporte(guestToken: string, transportId?: string) {
@@ -196,33 +172,21 @@ export async function borrarSolicitudTransporte(guestToken: string, transportId?
       : item.guestToken !== guestToken
   );
 
-  if (!supabaseConfig.enabled) {
-    writeStorage(scopedStorageKey(TRANSPORT_REQUESTS_KEY), updated);
+  writeStorage(scopedStorageKey(TRANSPORT_REQUESTS_KEY), updated);
     return true;
-  }
-
-  return true;
 }
 
 export async function obtenerAvisosTransporte(): Promise<TransportNotice[]> {
-  if (!supabaseConfig.enabled) {
-    return ensureSeededStore(
+  return ensureSeededStore(
       TRANSPORT_NOTICES_KEY,
       transportNoticesMock,
       normalizeNotice
     );
-  }
-
-  return [];
 }
 
 export async function guardarAvisosTransporte(lista: TransportNotice[]) {
-  if (!supabaseConfig.enabled) {
-    writeStorage(scopedStorageKey(TRANSPORT_NOTICES_KEY), lista.map(normalizeNotice));
+  writeStorage(scopedStorageKey(TRANSPORT_NOTICES_KEY), lista.map(normalizeNotice));
     return true;
-  }
-
-  return true;
 }
 
 export async function guardarAvisoTransporte(item: TransportNotice) {

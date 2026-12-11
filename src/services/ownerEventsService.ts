@@ -1,3 +1,4 @@
+import { supabaseConfig } from "./supabaseConfig";
 import { z } from "zod";
 import { readStorageWithSchema, writeStorage } from "../lib/storage";
 
@@ -43,6 +44,20 @@ const defaultEvents: OwnerEvent[] = [
   },
 ];
 
+let remoteEvents: OwnerEvent[] = [];
+async function remote(action: string, id: string | null = null, input: unknown = {}) {
+  const { data, error } = await supabaseConfig.client!.rpc("manage_wedding", { p_action: action, p_id: id, p_input: input });
+  if (error) throw new Error(error.message);
+  return data;
+}
+export async function refreshOwnerEvents(): Promise<OwnerEvent[]> {
+  if (!supabaseConfig.enabled) return listOwnerEvents();
+  remoteEvents = [];
+  const data = await remote("list");
+  remoteEvents = ownerEventsSchema.parse(data) as OwnerEvent[];
+  return remoteEvents;
+}
+
 function slugify(input: string): string {
   return input
     .toLowerCase()
@@ -67,6 +82,7 @@ function withDefaultEvents(events: OwnerEvent[]): OwnerEvent[] {
 }
 
 export function listOwnerEvents(): OwnerEvent[] {
+  if (supabaseConfig.enabled) return remoteEvents;
   const events = readStorageWithSchema<OwnerEvent[]>(
     OWNER_EVENTS_KEY,
     ownerEventsSchema,
@@ -80,40 +96,18 @@ export function getOwnerEventById(eventId: string): OwnerEvent | null {
   return events.find((event) => event.id === eventId) ?? null;
 }
 
-export function createOwnerEvent(input: {
+export async function createOwnerEvent(input: {
   coupleLabel: string;
   plan: OwnerEventPlan;
   slug?: string;
   adminEmail?: string;
-}): OwnerEvent {
-  const now = Date.now();
-  const current = listOwnerEvents();
-  const baseSlug = slugify(input.slug ?? input.coupleLabel) || "nueva-boda";
-
-  let slug = baseSlug;
-  let counter = 2;
-  while (current.some((event) => event.slug === slug)) {
-    slug = `${baseSlug}-${counter}`;
-    counter += 1;
-  }
-
-  const nextEvent: OwnerEvent = {
-    id: crypto.randomUUID(),
-    coupleLabel: input.coupleLabel.trim(),
-    slug,
-    plan: input.plan,
-    status: "draft",
-    adminEmail: input.adminEmail?.trim().toLowerCase() || `novios@${slug}.com`,
-    createdAt: now,
-    updatedAt: now,
-  };
-
-  const next = [nextEvent, ...current];
-  writeStorage(OWNER_EVENTS_KEY, next);
-  return nextEvent;
+}): Promise<OwnerEvent> {
+  if (!supabaseConfig.enabled) throw new Error("Configura Supabase para crear una boda real.");
+  return await remote("create", null, { ...input, slug: slugify(input.slug || input.coupleLabel) }) as OwnerEvent;
 }
 
-export function updateOwnerEventStatus(eventId: string, status: OwnerEventStatus): OwnerEvent[] {
+export async function updateOwnerEventStatus(eventId: string, status: OwnerEventStatus): Promise<OwnerEvent[]> {
+  if (supabaseConfig.enabled) { await remote("status", eventId, { status }); return refreshOwnerEvents(); }
   const current = listOwnerEvents();
   const next = current.map((event) =>
     event.id === eventId ? { ...event, status, updatedAt: Date.now() } : event
@@ -122,7 +116,8 @@ export function updateOwnerEventStatus(eventId: string, status: OwnerEventStatus
   return next;
 }
 
-export function duplicateOwnerEvent(eventId: string): OwnerEvent | null {
+export async function duplicateOwnerEvent(eventId: string): Promise<OwnerEvent | null> {
+  if (supabaseConfig.enabled) return await remote("duplicate", eventId) as OwnerEvent;
   const current = listOwnerEvents();
   const source = current.find((event) => event.id === eventId);
   if (!source) return null;
@@ -151,7 +146,8 @@ export function duplicateOwnerEvent(eventId: string): OwnerEvent | null {
   return duplicated;
 }
 
-export function deleteOwnerEvent(eventId: string): OwnerEvent[] {
+export async function deleteOwnerEvent(eventId: string): Promise<OwnerEvent[]> {
+  if (supabaseConfig.enabled) { await remote("delete", eventId); return refreshOwnerEvents(); }
   const current = listOwnerEvents();
   const filtered = current.filter((event) => event.id !== eventId);
   const next = withDefaultEvents(filtered);

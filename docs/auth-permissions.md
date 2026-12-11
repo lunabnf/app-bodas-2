@@ -89,6 +89,10 @@ de las dependencias del repositorio), con `auth.uid()`/roles de prueba. Esto
 valida sintaxis y políticas pero no sustituye la comprobación de Auth, PostgREST,
 configuración y asignaciones en el proyecto real de Supabase.
 
+## Continuación de persistencia
+
+La fase siguiente está documentada en [persistence-isolation.md](persistence-isolation.md). Al aplicar la migración 002, utilizar su suite de pruebas conjunta y su procedimiento de staging. Los límites siguientes describen únicamente la fase de autenticación 001.
+
 ## Límites de esta entrega
 
 La migración no está aplicada a ningún entorno remoto y no se han creado cuentas.
