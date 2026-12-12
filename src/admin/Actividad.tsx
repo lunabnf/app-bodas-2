@@ -1,5 +1,8 @@
 import { persistentAction } from "../services/eventPersistenceService";
 import { useEffect, useMemo, useState } from "react";
+import { z } from "zod";
+import { confirmDialog } from "../lib/browser";
+import { readStorageWithSchema, writeStorage } from "../lib/storage";
 import {
   clearAdminActivityHistory as clearAdminActivityHistoryUnpersisted,
   filterTimelineItems,
@@ -19,6 +22,7 @@ type Notice = {
 } | null;
 
 const COLLAPSE_STORAGE_KEY = "wedding.admin.activity.collapsed";
+const localCollapsedStateSchema = z.record(z.string(), z.boolean());
 
 const categoryOptions: Array<{ value: "todas" | ActivityCategory; label: string }> = [
   { value: "todas", label: "Todas" },
@@ -34,18 +38,15 @@ const categoryOptions: Array<{ value: "todas" | ActivityCategory; label: string 
 ];
 
 function loadCollapsedState(): Record<string, boolean> {
-  if (typeof window === "undefined") return {};
-  try {
-    const raw = localStorage.getItem(COLLAPSE_STORAGE_KEY);
-    return raw ? (JSON.parse(raw) as Record<string, boolean>) : {};
-  } catch {
-    return {};
-  }
+  return readStorageWithSchema<Record<string, boolean>>(
+    COLLAPSE_STORAGE_KEY,
+    localCollapsedStateSchema,
+    {}
+  );
 }
 
 function saveCollapsedState(next: Record<string, boolean>) {
-  if (typeof window === "undefined") return;
-  localStorage.setItem(COLLAPSE_STORAGE_KEY, JSON.stringify(next));
+  writeStorage(COLLAPSE_STORAGE_KEY, next);
 }
 
 function getBlockTone(block: ActivityCategory) {
@@ -91,7 +92,6 @@ function renderTimelineTable(items: TimelineItem[]) {
 
 export default function ActividadAdmin() {
   const [loading, setLoading] = useState(true);
-  const [timeline, setTimeline] = useState<TimelineItem[]>([]);
   const [blocks, setBlocks] = useState<ActivityBlockSummary[]>([]);
   const [notice, setNotice] = useState<Notice>(null);
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>(() => loadCollapsedState());
@@ -108,7 +108,6 @@ export default function ActividadAdmin() {
   async function loadData() {
     setLoading(true);
     const data = await loadActivityDashboardData();
-    setTimeline(data.timeline);
     setBlocks(data.blocks);
     setMetrics(data.metrics);
     setLoading(false);
@@ -161,7 +160,7 @@ export default function ActividadAdmin() {
   }, [blocks, categoryFilter, onlyImportant, periodFilter]);
 
   async function handleLimpiar() {
-    const confirmar = window.confirm(
+    const confirmar = confirmDialog(
       "Se borrará el historial de eventos y logs, pero no las respuestas ni solicitudes de invitados. ¿Continuar?"
     );
     if (!confirmar) return;

@@ -1,5 +1,6 @@
 import { supabaseConfig } from "./supabaseConfig";
 import { z } from "zod";
+import { createId } from "../lib/id";
 import { readStorageWithSchema, writeStorage } from "../lib/storage";
 
 export type OwnerEventPlan = "free" | "pro" | "premium";
@@ -133,7 +134,7 @@ export async function duplicateOwnerEvent(eventId: string): Promise<OwnerEvent |
 
   const duplicated: OwnerEvent = {
     ...source,
-    id: crypto.randomUUID(),
+    id: createId(),
     coupleLabel: `${source.coupleLabel} (Copia)`,
     slug,
     status: "draft",

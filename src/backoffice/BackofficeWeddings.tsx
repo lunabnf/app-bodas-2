@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { confirmDialog } from "../lib/browser";
 import {
   createOwnerEvent,
   deleteOwnerEvent,
@@ -105,7 +106,7 @@ export default function BackofficeWeddings() {
 
   async function handleDeleteEvent(event: OwnerEvent) {
     try {
-    const confirmed = window.confirm(
+    const confirmed = confirmDialog(
       `Se eliminará la boda "${event.coupleLabel}" y todos sus datos asociados. ¿Continuar?`
     );
     if (!confirmed) return;

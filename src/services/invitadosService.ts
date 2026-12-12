@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { ceremonySeatAssignmentSchema, guestSchema } from "../domain/schemas";
+import { createId } from "../lib/id";
 import { readStorageWithSchema, writeStorage } from "../lib/storage";
 import type { Guest } from "../domain/guest";
 import { scopedStorageKey } from "./eventScopeService";
@@ -18,7 +19,7 @@ function normalizeGuest(raw: unknown, index: number): Guest {
   return {
     ...source,
     id: String(source.id ?? source.token ?? index + 1),
-    token: source.token ?? crypto.randomUUID(),
+    token: source.token ?? createId(),
     nombre: source.nombre?.trim() || `Invitado ${index + 1}`,
     tipo: source.tipo === "Niño" ? "Niño" : "Adulto",
     grupo: source.grupo?.trim() || "",

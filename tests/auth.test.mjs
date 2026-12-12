@@ -26,6 +26,8 @@ class Storage {
 globalThis.localStorage = new Storage();
 globalThis.sessionStorage = new Storage();
 globalThis.window = {
+  localStorage: globalThis.localStorage,
+  sessionStorage: globalThis.sessionStorage,
   location: { hostname: "localhost", pathname: "/w/boda-a/admin", search: "" },
 };
 localStorage.setItem(
@@ -263,4 +265,58 @@ test("logout during sign-in cannot be undone by the late authentication response
   finish({ error: null });
   await assert.rejects(pending, /cancelado/);
   assert.equal(useAuth.getState().esAdmin, false);
+});
+
+
+test("demo access stays local and cannot grant real-wedding or production access", async () => {
+  const previousLocation = window.location;
+  try {
+    for (const [environment, dev, hostname, remote, allowed] of [
+      ["local", true, "localhost", false, true],
+      ["local", true, "localhost", true, false],
+      ["staging", true, "localhost", false, false],
+      ["production", true, "localhost", false, false],
+      ["demo", true, "localhost", false, false],
+      ["local", false, "localhost", false, false],
+      ["local", true, "example.test", false, false],
+    ]) {
+      window.location = { hostname, pathname: "/w/demo/admin", search: "?preview=1" };
+      const isolated = await createServer({
+        configFile: false, envFile: false,
+        define: {
+          "import.meta.env.VITE_APP_ENV": JSON.stringify(environment),
+          "import.meta.env.VITE_ENABLE_DEV_ADMIN_BYPASS": JSON.stringify("true"),
+          "import.meta.env.DEV": JSON.stringify(dev),
+        },
+        server: { middlewareMode: true, hmr: false, ws: false, watch: null },
+        appType: "custom", optimizeDeps: { noDiscovery: true },
+      });
+      try {
+        const { supabaseConfig: config } = await isolated.ssrLoadModule("/src/services/supabaseConfig.ts");
+        config.enabled = remote;
+        const access = await isolated.ssrLoadModule("/src/services/devAccessService.ts");
+        assert.equal(access.canOpenWeddingAdminInDev("demo"), allowed, `${environment}/${dev}/${hostname}/${remote}`);
+        assert.equal(access.canOpenWeddingAdminInDev("boda-a"), false);
+        assert.equal(access.canOpenWeddingAdminInDev(), false);
+        assert.equal(access.resolvePublicGuestSession(null, "boda-a"), null);
+        assert.equal(Boolean(access.resolvePublicGuestSession(null, "demo")), allowed);
+      } finally { await isolated.close(); }
+    }
+  } finally { window.location = previousLocation; }
+});
+
+test("invitation IDs remain cryptographic UUIDs when randomUUID is unavailable", async () => {
+  const { createId } = await server.ssrLoadModule("/src/lib/id.ts");
+  const descriptor = Object.getOwnPropertyDescriptor(globalThis, "crypto");
+  const secureCrypto = globalThis.crypto;
+  try {
+    Object.defineProperty(globalThis, "crypto", { configurable: true, value: {
+      getRandomValues: secureCrypto.getRandomValues.bind(secureCrypto),
+    } });
+    const ids = Array.from({ length: 100 }, createId);
+    assert.equal(new Set(ids).size, ids.length);
+    for (const id of ids) assert.match(id, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+    Object.defineProperty(globalThis, "crypto", { configurable: true, value: undefined });
+    assert.throws(createId, /identificadores seguros/);
+  } finally { Object.defineProperty(globalThis, "crypto", descriptor); }
 });

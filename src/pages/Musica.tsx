@@ -3,6 +3,7 @@ import { persistentAction } from "../services/eventPersistenceService";
 import { useEffect, useMemo, useState } from "react";
 import { useParams } from "react-router-dom";
 import type { MusicSongSummary, SongVote } from "../domain/music";
+import { createId } from "../lib/id";
 import { registrarActividad as registrarActividadUnpersisted } from "../services/actividadService";
 import { DEV_OPEN_PUBLIC_WEDDING, resolvePublicGuestSession } from "../services/devAccessService";
 import { obtenerInvitadoPorTokenSync } from "../services/invitadosService";
@@ -14,6 +15,7 @@ import {
   toggleSongVote as toggleSongVoteUnpersisted,
 } from "../services/musicaService";
 import { useAuth } from "../store/useAuth";
+import EmptyState from "../components/EmptyState";
 // The RPC records guest activity atomically with the mutation.
 const registrarActividad = (...args: Parameters<typeof registrarActividadUnpersisted>) =>
   supabaseConfig.enabled ? Promise.resolve() : registrarActividadUnpersisted(...args);
@@ -135,7 +137,7 @@ export default function Musica() {
 
     try {
       await guardarSongProposal({
-        id: crypto.randomUUID(),
+        id: createId(),
         title: title.trim(),
         artist: artist.trim(),
         ...(url.trim() ? { url: url.trim() } : {}),
@@ -145,7 +147,7 @@ export default function Musica() {
       });
 
       await registrarActividad({
-        id: crypto.randomUUID(),
+        id: createId(),
         timestamp: Date.now(),
         tipo: "musica_propuesta",
         mensaje: `${effectiveGuest.nombre} ha propuesto: ${title.trim()} - ${artist.trim()}`,
@@ -185,7 +187,7 @@ export default function Musica() {
     }
 
     await registrarActividad({
-      id: crypto.randomUUID(),
+      id: createId(),
       timestamp: Date.now(),
       tipo: result.voted ? "musica_voto" : "musica_retirada_voto",
       mensaje: result.voted
@@ -302,7 +304,14 @@ export default function Musica() {
         </div>
 
         {songs.length === 0 ? (
-          <p className="mt-4 text-sm text-[var(--app-muted)]">Todavía no hay canciones visibles.</p>
+          <div className="mt-5">
+            <EmptyState
+              eyebrow="La playlist empieza aquí"
+              title="Todavía no hay canciones propuestas"
+              description="Sé la primera persona en proponer una canción para la fiesta. Cada invitado adulto puede añadir hasta dos."
+              compact
+            />
+          </div>
         ) : (
           <div className="mt-5 space-y-3">
             {songs.map((song, index) => {
@@ -350,7 +359,7 @@ export default function Musica() {
                         disabled={!canParticipate || isOwnProposal}
                         className={`rounded-full px-4 py-2 text-sm font-medium transition ${
                           hasVoted
-                            ? "bg-[var(--app-ink)] text-white"
+                            ? "bg-[var(--app-ink)] text-[#f8f7f3]"
                             : "border border-[var(--app-line)] bg-white/80 text-[var(--app-ink)]"
                         } disabled:cursor-not-allowed disabled:opacity-50`}
                       >

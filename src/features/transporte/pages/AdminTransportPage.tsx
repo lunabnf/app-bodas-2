@@ -1,6 +1,7 @@
 import { persistentAction } from "../../../services/eventPersistenceService";
 import { useEffect, useMemo, useState } from "react";
 import type { GuestTransportRequest, TransportNotice, TransportTrip } from "../types";
+import { createId } from "../../../lib/id";
 import {
   guardarAvisoTransporte as guardarAvisoTransporteUnpersisted,
   guardarSolicitudTransporte as guardarSolicitudTransporteUnpersisted,
@@ -19,7 +20,7 @@ const guardarTransporte = persistentAction(guardarTransporteUnpersisted);
 
 function createEmptyTrip(): TransportTrip {
   return {
-    id: crypto.randomUUID(),
+    id: createId(),
     titulo: "",
     nombre: "",
     origen: "",
@@ -44,7 +45,7 @@ function createEmptyTrip(): TransportTrip {
 
 function createEmptyNotice(): TransportNotice {
   return {
-    id: crypto.randomUUID(),
+    id: createId(),
     titulo: "",
     mensaje: "",
     tipo: "info",
@@ -58,8 +59,9 @@ function updateTripOptionalNumber(
 ): TransportTrip {
   const parsed = value ? Number(value) : NaN;
   if (!Number.isFinite(parsed)) {
-    const { precioOpcional: _precioOpcional, ...rest } = current;
-    return rest;
+    const next = { ...current };
+    delete next.precioOpcional;
+    return next;
   }
   return {
     ...current,
@@ -72,8 +74,9 @@ function updateNoticeRelatedTrip(
   value: string
 ): TransportNotice {
   if (!value) {
-    const { trayectoRelacionado: _trayectoRelacionado, ...rest } = current;
-    return rest;
+    const next = { ...current };
+    delete next.trayectoRelacionado;
+    return next;
   }
   return {
     ...current,

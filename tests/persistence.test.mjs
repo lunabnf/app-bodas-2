@@ -144,6 +144,8 @@ class Storage {
 globalThis.localStorage = new Storage();
 globalThis.sessionStorage = new Storage();
 globalThis.window = {
+  localStorage: globalThis.localStorage,
+  sessionStorage: globalThis.sessionStorage,
   location: { pathname: "/w/boda-a/admin", hostname: "localhost", search: "" },
 };
 const vite = await createServer({
@@ -731,4 +733,29 @@ test("malformed guest fields cannot corrupt shared documents", async () => {
     },
     /Respuesta inválida/,
   );
+});
+
+test("admin guest creation and cancellation survive reload without changing the other wedding", async () => {
+  user = V;
+  const otherBefore = await state("boda-b");
+  user = U;
+  await open();
+  const guestsService = await load("application/adminGuestsService");
+  const guests = await load("services/invitadosService");
+  const created = await persistence.persistEventAction(() => guestsService.createGuest(
+    guests.obtenerInvitadosSync(),
+    { ...guestsService.createEmptyGuestDraft(), nombre: "Invitado de prueba", grupo: "Familia" },
+  ));
+  assert.ok(created);
+  await open();
+  assert.equal(guests.obtenerInvitadosSync().find((item) => item.token === created.token)?.nombre, created.nombre);
+  await persistence.persistEventAction(() => guestsService.removeGuest(created.token, created.nombre));
+  await open();
+  const cancelled = guests.obtenerInvitadosSync().find((item) => item.token === created.token);
+  assert.equal(cancelled?.estado, "rechazado");
+  assert.equal(cancelled?.accessState, "bloqueado");
+  await denied("get_wedding_state", { p_slug: "boda-a", p_admin: false, p_token: created.token });
+  user = V;
+  assert.deepEqual(await state("boda-b"), otherBefore);
+  user = U;
 });

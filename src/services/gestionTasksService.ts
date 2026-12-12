@@ -7,6 +7,7 @@ import type {
   GestionTaskPriority,
 } from "../domain/gestion";
 import { gestionDocumentSchema } from "../domain/schemas";
+import { createId } from "../lib/id";
 import { cacheStorage, readStorageWithSchema, writeStorage } from "../lib/storage";
 import { scopedStorageKey, getEventScope } from "./eventScopeService";
 import { getWeddingSettings } from "./weddingSettingsService";
@@ -64,12 +65,7 @@ const moduleLabels: Record<GestionRelatedModule, string> = {
 };
 
 function generateId() {
-  const c: Crypto | undefined = (globalThis as { crypto?: Crypto }).crypto;
-  if (c && "randomUUID" in c) {
-    const maybe = c as Crypto & { randomUUID?: () => string };
-    if (typeof maybe.randomUUID === "function") return maybe.randomUUID();
-  }
-  return Math.random().toString(36).slice(2) + Date.now().toString(36);
+  return createId();
 }
 
 function normalizeDate(value?: string): string | undefined {

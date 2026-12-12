@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { LodgingOption, LodgingRequest, LodgingType } from "../domain/lodging";
+import { createId } from "../lib/id";
 import { cacheStorage, readStorageWithSchema, writeStorage } from "../lib/storage";
 import { scopedStorageKey } from "./eventScopeService";
 
@@ -85,7 +86,7 @@ function readLocalRequests(): LodgingRequest[] {
 
 export function createEmptyLodgingOptionDraft(): LodgingOption {
   return {
-    id: crypto.randomUUID(),
+    id: createId(),
     nombre: "",
     tipo: "hotel",
     descripcion: "",

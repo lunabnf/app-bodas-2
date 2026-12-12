@@ -1,3 +1,4 @@
+import { canOpenWeddingAdminInDev } from "../services/devAccessService";
 import { useEffect, useState, type ReactElement } from "react";
 import { Navigate, useLocation, useParams } from "react-router-dom";
 import { useAuth } from "../store/useAuth";
@@ -17,6 +18,7 @@ export default function AdminAccessRoute({
   const esSuperAdmin = useAuth((state) => state.esSuperAdmin);
   const currentSlug = useAuth((state) => state.currentEventSlug);
   const targetSlug = backoffice ? undefined : slug?.trim().toLowerCase();
+  const localDemo = !backoffice && canOpenWeddingAdminInDev(targetSlug);
   const key = `${location.key}:${revision}:${backoffice}:${targetSlug ?? ""}`;
   const [checked, setChecked] = useState<{
     key: string;
@@ -25,6 +27,7 @@ export default function AdminAccessRoute({
 
   useEffect(() => {
     let cancelled = false;
+    if (localDemo) return;
     if (!backoffice && !targetSlug) {
       setChecked({ key, allowed: false });
       return;
@@ -40,8 +43,9 @@ export default function AdminAccessRoute({
     return () => {
       cancelled = true;
     };
-  }, [authorize, backoffice, key, targetSlug]);
+  }, [authorize, backoffice, key, targetSlug, localDemo]);
 
+  if (localDemo) return children;
   if (checked?.key !== key) {
     return (
       <p className="p-8" role="status">

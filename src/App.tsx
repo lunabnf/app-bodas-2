@@ -2,6 +2,7 @@ import { lazy, Suspense, type ReactElement, useEffect } from "react";
 import { BrowserRouter, Routes, Route, Navigate, useLocation, useParams } from "react-router-dom";
 
 import { useAuth } from "./store/useAuth";
+import { scrollWindowToTop } from "./lib/browser";
 import EventDataBoundary from "./components/EventDataBoundary";
 import { trackRouteView } from "./services/backofficeAnalyticsService";
 import AdminAccessRoute from "./components/AdminAccessRoute";
@@ -33,7 +34,7 @@ const IdentificarInvitado = lazy(() => import("./pages/IdentificarInvitado"));
 const AdminLayout = lazy(() => import("./admin/AdminLayout"));
 const GestionAdmin = lazy(() => import("./admin/Gestion"));
 const Resumen = lazy(() => import("./admin/Resumen"));
-const InvitadosAdmin = lazy(() => import("./admin/Invitados"));
+const InvitadosAdmin = lazy(() => import("./admin/InvitadosAdminPage"));
 const MesasAdmin = lazy(() => import("./admin/Mesas"));
 const CeremoniaAdmin = lazy(() => import("./admin/Ceremonia"));
 const PresupuestoAdmin = lazy(() => import("./admin/Presupuesto"));
@@ -99,7 +100,7 @@ function ScrollToTopOnRouteChange() {
   const { pathname, search } = useLocation();
 
   useEffect(() => {
-    window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+    scrollWindowToTop();
     trackRouteView(`${pathname}${search}`);
   }, [pathname, search]);
 

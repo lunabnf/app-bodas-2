@@ -16,7 +16,7 @@ Esta fase se apoya en `20261211_001_admin_auth_permissions.sql`. Conecta los mó
 
 1. Respaldar el esquema y los datos del entorno de pruebas. Confirmar que las migraciones anteriores están aplicadas y revisar las políticas existentes según `auth-permissions.md`.
 2. Aplicar `supabase/migrations/20261211_002_event_persistence.sql` desde una conexión administrativa. Copia ajustes/programa existentes a documentos y conserva las tablas anteriores como archivo sin acceso de clientes. No vuelve a importar esas tablas después del cambio.
-3. Desplegar este frontend con `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` del mismo entorno. No poner claves de servicio en Vite. Publicar frontend y migración de forma coordinada: los clientes anteriores dejan de escribir en las tablas antiguas.
+3. Desplegar este frontend con `VITE_APP_ENV=staging`, `VITE_ENABLE_SUPABASE_DATA=true`, `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` del mismo entorno. No poner claves de servicio en Vite. Publicar frontend y migración de forma coordinada: los clientes anteriores dejan de escribir en las tablas antiguas.
 4. Provisionar dos cuentas administradoras, cada una en una boda distinta, y una cuenta de plataforma. Crear invitados desde cada panel y utilizar los enlaces generados en perfiles de navegador diferentes.
 5. Guardar y recargar cada módulo; confirmar desde otro navegador. Probar también ediciones simultáneas, cambio de boda durante una subida, token de A usado en B, acompañantes, RSVP negativo, sala restringida, programa/mesas ocultos y descarga de archivos privados. Verificar límites de payload de PostgREST/proxy para archivos de 8 MB.
 
@@ -29,9 +29,9 @@ No se borran ni importan automáticamente los datos antiguos de `localStorage`. 
 ## Pruebas y límites
 
 - `npm run test:persistence`: PostgreSQL embebido PGlite, migraciones reales, roles anon/authenticated y servicios TypeScript reales. Cubre separación entre bodas e invitados, persistencia al recargar, CAS/rollback, cambios de ruta, RSVP y cancelación, chat, música/votos, solicitudes, fotos/archivos, altas, migración de datos previos y rechazo de valores malformados.
-- `npm run test:auth`: 13 regresiones de autenticación.
+- `npm run test:auth`: 15 regresiones de autenticación, aislamiento del acceso demo e identificadores seguros.
 - `npm run build`: TypeScript y bundle de producción.
-- `npm run lint`: sigue señalando deuda previa; los nuevos archivos se verifican por separado.
+- `npm run lint`: análisis estático de todo el proyecto, sin errores en la integración.
 
 PGlite es una dependencia exclusivamente de desarrollo. El stub `auth.uid()` en las pruebas representa el usuario validado por Supabase; no simula el transporte HTTP, JWT ni su configuración desplegada. El antiguo SQL `supabase/tests/admin_permissions.sql` comprueba exclusivamente la fase 001; la suite nueva comprueba el esquema combinado.
 

@@ -7,6 +7,7 @@ import type {
 import { z } from "zod";
 import { chatMessageSchema, chatRoomSchema } from "../domain/schemas";
 import type { GuestGroupType } from "../domain/guest";
+import { createId } from "../lib/id";
 import { cacheStorage, readStorageWithSchema, writeStorage } from "../lib/storage";
 import { scopedStorageKey } from "./eventScopeService";
 
@@ -166,7 +167,7 @@ export async function sendChatMessage(
     authorName: input.authorName,
     body: input.body,
     ...(input.authorToken ? { authorToken: input.authorToken } : {}),
-    id: crypto.randomUUID(),
+    id: createId(),
     createdAt: Date.now(),
   };
 
