@@ -1,3 +1,4 @@
+import AdminDisclosure from "../components/AdminDisclosure";
 import { persistentAction } from "../services/eventPersistenceService";
 import { useEffect, useMemo, useState } from "react";
 import type { Guest } from "../domain/guest";
@@ -117,15 +118,15 @@ export default function MusicaAdmin() {
   }
 
   return (
-    <section className="space-y-6 text-[var(--app-ink)]">
-      <div className="app-surface p-6 sm:p-8">
+    <section className="space-y-3 text-[var(--app-ink)]">
+      <div className="app-surface p-4">
         <p className="app-kicker">Música</p>
-        <h1 className="app-page-title mt-4">Ranking y moderación musical</h1>
-        <p className="mt-3 max-w-3xl text-[var(--app-muted)]">
-          Los invitados proponen y votan desde su panel. Aquí veis ese mismo dataset ordenado, moderable y listo para compartir luego con el DJ.
+        <h1 className="app-page-title mt-1">Ranking y moderación musical</h1>
+        <p className="mt-2 text-sm max-w-3xl text-[var(--app-muted)]">
+          Consulta las canciones más votadas y decide cuáles compartir con el DJ.
         </p>
 
-        <div className="mt-6 grid gap-3 sm:grid-cols-4">
+        <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
           <article className="app-surface-soft p-4">
             <p className="text-xs uppercase tracking-[0.14em] text-[var(--app-muted)]">Propuestas</p>
             <p className="mt-2 text-2xl font-semibold">{songs.length}</p>
@@ -155,7 +156,8 @@ export default function MusicaAdmin() {
         </div>
       ) : null}
 
-      <section className="app-panel space-y-4 p-5 sm:p-6">
+      <AdminDisclosure title="Filtros del ranking" >
+<section className="app-panel space-y-4 p-4">
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
@@ -202,10 +204,11 @@ export default function MusicaAdmin() {
           </select>
         ) : null}
       </section>
+</AdminDisclosure>
 
       <section className="space-y-4">
         {filteredSongs.length === 0 ? (
-          <div className="app-surface-soft p-5 sm:p-6">
+          <div className="app-surface-soft p-4">
             <EmptyState
               eyebrow={songs.length === 0 ? "Participación pendiente" : "Sin resultados"}
               title={songs.length === 0 ? "Todavía no hay canciones propuestas" : "No hay propuestas en este filtro"}
@@ -221,7 +224,7 @@ export default function MusicaAdmin() {
             const proposerName = guestNameMap.get(song.proposerGuestToken) ?? song.proposerGuestToken;
 
             return (
-              <article key={song.id} className="app-panel p-5 sm:p-6">
+              <article key={song.id} className="app-panel p-4">
                 <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
                   <div className="flex items-start gap-4">
                     <div className="flex h-12 w-12 items-center justify-center rounded-[18px] border border-[var(--app-line)] bg-[rgba(255,255,255,0.86)] text-lg font-semibold">

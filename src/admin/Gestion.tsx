@@ -402,7 +402,7 @@ export default function Gestion({ initialTab = "general" }: GestionProps) {
   ];
 
   return (
-    <div className="space-y-6 text-[var(--app-ink)]">
+    <div className="space-y-3 text-[var(--app-ink)]">
       <section className="app-surface overflow-hidden p-4 sm:p-5">
         <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-3xl">
@@ -525,7 +525,7 @@ export default function Gestion({ initialTab = "general" }: GestionProps) {
               </div>
             </div>
 
-            <div className="space-y-6">
+            <div className="space-y-3">
               <div className="app-surface-soft p-6">
                 <p className="app-kicker">Próximas tareas</p>
                 <h2 className="mt-3 text-2xl font-semibold tracking-[-0.04em]">Siguiente foco</h2>
@@ -602,7 +602,7 @@ export default function Gestion({ initialTab = "general" }: GestionProps) {
       ) : null}
 
       {tab === "agenda" ? (
-        <div className="space-y-6">
+        <div className="space-y-3">
           <section className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_20rem]">
             <div className="app-surface-soft p-6">
               <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
@@ -716,6 +716,7 @@ export default function Gestion({ initialTab = "general" }: GestionProps) {
                   ) : null}
                 </div>
 
+<AdminDisclosure title="Ver y editar tareas de esta fase">
                 <div className="mt-5 grid gap-3">
                   {phase.items.length > 0 ? phase.items.map((task) => (
                     <article key={task.id} className={`rounded-[22px] border p-4 ${toneClasses(getTaskTone(task))}`}>
@@ -838,6 +839,8 @@ export default function Gestion({ initialTab = "general" }: GestionProps) {
                     </div>
                   )}
                 </div>
+
+</AdminDisclosure>
               </div>
             ))}
           </section>
@@ -845,7 +848,7 @@ export default function Gestion({ initialTab = "general" }: GestionProps) {
       ) : null}
 
       {tab === "checklist" ? (
-        <div className="space-y-6">
+        <div className="space-y-3">
           <section className="grid gap-4 md:grid-cols-4">
             <article className="app-surface-soft p-5">
               <p className="text-sm text-[var(--app-muted)]">Progreso</p>

@@ -1,3 +1,4 @@
+import AdminDisclosure from "../components/AdminDisclosure";
 import { persistentAction } from "../services/eventPersistenceService";
 import { useEffect, useRef, useState } from "react";
 import type { GuestPhoto } from "../domain/photo";
@@ -65,8 +66,8 @@ export default function Archivos() {
   const isGuestPhotoFolder = carpetaActiva === GUEST_PHOTOS_FOLDER;
 
   return (
-    <div className="space-y-6 px-4 py-6 text-[var(--app-ink)] sm:px-6">
-      <div className="app-surface p-8">
+    <div className="space-y-3 px-0 py-0 text-[var(--app-ink)] sm:px-0">
+      <div className="app-surface p-4">
         <h1 className="app-page-title">Gestión de archivos</h1>
         <p className="mt-3 text-[var(--app-muted)]">
           Centraliza documentos internos y revisa también las fotos reales subidas por invitados desde la zona pública.
@@ -148,7 +149,7 @@ export default function Archivos() {
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {guestPhotos.map((photo) => (
             <article key={photo.id} className="app-panel overflow-hidden">
-              <img src={photo.dataUrl} alt={photo.name} className="h-52 w-full object-cover" />
+              <img src={photo.dataUrl} alt={photo.name} className="h-32 w-full object-cover" />
               <div className="space-y-3 p-4">
                 <div>
                   <p className="font-semibold break-words">{photo.name}</p>
@@ -187,6 +188,7 @@ export default function Archivos() {
           {internalFiles.map((archivo) => (
             <div key={archivo.id} className="app-panel flex flex-col gap-3 p-4">
               <div className="break-words text-lg font-semibold">{archivo.nombre}</div>
+<AdminDisclosure title="Detalles y acciones">
               <div className="text-sm text-[var(--app-muted)]">Tipo: {archivo.tipo || "Desconocido"}</div>
               <div className="text-sm text-[var(--app-muted)]">Tamaño: {(archivo.tamaño / 1024).toFixed(1)} KB</div>
               <div className="text-sm text-[var(--app-muted)]">Fecha: {archivo.fecha}</div>
@@ -198,6 +200,8 @@ export default function Archivos() {
               <button onClick={() => borrarArchivo(archivo.id)} className="app-button-secondary mt-2 text-sm">
                 Borrar
               </button>
+
+</AdminDisclosure>
             </div>
           ))}
 

@@ -1,3 +1,4 @@
+import AdminDisclosure from "../components/AdminDisclosure";
 import { persistentAction } from "../services/eventPersistenceService";
 import { useMemo, useState } from "react";
 import type { WeddingProgramDocument, WeddingProgramItem } from "../domain/program";
@@ -97,15 +98,15 @@ export default function ProgramaAdmin() {
   }
 
   return (
-    <section className="space-y-6 text-[var(--app-ink)]">
-      <div className="app-surface p-6 sm:p-8">
+    <section className="space-y-3 text-[var(--app-ink)]">
+      <div className="app-surface p-4">
         <p className="app-kicker">Programa</p>
-        <h1 className="app-page-title mt-4">Editor del programa del día</h1>
-        <p className="mt-3 max-w-3xl text-[var(--app-muted)]">
-          Esta es la única fuente de verdad del programa. Todo lo que guardéis aquí será lo que vean los invitados en su timeline.
+        <h1 className="app-page-title mt-1">Programa del día</h1>
+        <p className="mt-2 text-sm max-w-3xl text-[var(--app-muted)]">
+          Organiza los momentos del día. Abre cada evento para editar sus detalles.
         </p>
 
-        <div className="mt-6 grid gap-3 sm:grid-cols-3">
+        <div className="mt-3 grid grid-cols-3 gap-3">
           <article className="app-surface-soft p-4">
             <p className="text-xs uppercase tracking-[0.14em] text-[var(--app-muted)]">Bloques totales</p>
             <p className="mt-2 text-2xl font-semibold">{document.items.length}</p>
@@ -131,8 +132,9 @@ export default function ProgramaAdmin() {
         </div>
       ) : null}
 
-      <section className="app-panel space-y-4 p-5 sm:p-6">
-        <div className="grid gap-4 lg:grid-cols-2">
+      <section className="app-panel space-y-4 p-4">
+        <AdminDisclosure title="Título y presentación del programa" >
+<div className="grid gap-4 lg:grid-cols-2">
           <label className="space-y-1">
             <span className="text-xs uppercase tracking-[0.14em] text-[var(--app-muted)]">Título de sección</span>
             <input
@@ -161,6 +163,7 @@ export default function ProgramaAdmin() {
             />
           </label>
         </div>
+</AdminDisclosure>
 
         <div className="flex flex-wrap gap-3">
           <button type="button" onClick={handleAddEvent} className="app-button-secondary">
@@ -177,7 +180,7 @@ export default function ProgramaAdmin() {
 
       <div className="space-y-4">
         {document.items.length === 0 ? (
-          <div className="app-surface-soft p-5 sm:p-6">
+          <div className="app-surface-soft p-4">
             <EmptyState
               eyebrow="Empieza por el primer momento"
               title="Programa pendiente de completar"
@@ -191,7 +194,7 @@ export default function ProgramaAdmin() {
           </div>
         ) : (
           document.items.map((item, index) => (
-            <article key={item.id} className="app-panel p-5 sm:p-6">
+            <article key={item.id} className="app-panel p-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="flex items-start gap-4">
                   <div className="rounded-[18px] border border-[var(--app-line)] bg-[rgba(255,255,255,0.84)] px-4 py-3 text-center">
@@ -238,6 +241,7 @@ export default function ProgramaAdmin() {
                 </div>
               </div>
 
+<AdminDisclosure title="Editar este evento">
               <div className="mt-4 rounded-[20px] border border-[var(--app-line)] bg-[rgba(255,255,255,0.52)] px-4 py-3 text-sm text-[var(--app-muted)]">
                 Timeline: <strong className="text-[var(--app-ink)]">{item.hora || "--:--"}</strong>
                 {" · "}
@@ -321,6 +325,8 @@ export default function ProgramaAdmin() {
                   <span className="text-sm text-[var(--app-ink)]">Visible para invitados</span>
                 </label>
               </div>
+
+</AdminDisclosure>
             </article>
           ))
         )}

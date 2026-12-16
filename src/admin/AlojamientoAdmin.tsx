@@ -1,3 +1,4 @@
+import AdminDisclosure from "../components/AdminDisclosure";
 import { persistentAction } from "../services/eventPersistenceService";
 import { useEffect, useMemo, useState } from "react";
 import type { LodgingOption, LodgingRequest } from "../domain/lodging";
@@ -51,6 +52,7 @@ export default function AlojamientoAdmin() {
   const [alojamientos, setAlojamientos] = useState<LodgingOption[]>([]);
   const [solicitudes, setSolicitudes] = useState<LodgingRequest[]>([]);
   const [draft, setDraft] = useState<LodgingOption>(createEmptyLodgingDraft());
+  const [editorOpen, setEditorOpen] = useState(false);
   const [sourceUrl, setSourceUrl] = useState("");
   const [notice, setNotice] = useState<Notice>(null);
   const [query, setQuery] = useState("");
@@ -133,6 +135,7 @@ export default function AlojamientoAdmin() {
       return;
     }
 
+    setEditorOpen(true);
     setDraft((current) => ({
       ...current,
       ...createLodgingDraftFromUrl(sourceUrl),
@@ -141,15 +144,15 @@ export default function AlojamientoAdmin() {
   }
 
   return (
-    <section className="space-y-6 text-[var(--app-ink)]">
-      <div className="app-surface p-6 sm:p-8">
+    <section className="space-y-3 text-[var(--app-ink)]">
+      <div className="app-surface p-4">
         <p className="app-kicker">Alojamientos</p>
-        <h1 className="app-page-title mt-4">Catálogo recomendado para invitados</h1>
-        <p className="mt-3 max-w-3xl text-[var(--app-muted)]">
+        <h1 className="app-page-title mt-1">Catálogo recomendado para invitados</h1>
+        <p className="mt-2 text-sm max-w-3xl text-[var(--app-muted)]">
           Crea alojamientos recomendados y sigue el interés real de invitados para negociar bloqueos o precios de grupo.
         </p>
 
-        <div className="mt-6 grid gap-3 sm:grid-cols-3">
+        <div className="mt-3 grid grid-cols-3 gap-3">
           <article className="app-surface-soft p-4">
             <p className="text-xs uppercase tracking-[0.14em] text-[var(--app-muted)]">Alojamientos</p>
             <p className="mt-2 text-2xl font-semibold">{alojamientos.length}</p>
@@ -171,7 +174,8 @@ export default function AlojamientoAdmin() {
         </div>
       ) : null}
 
-      <section className="app-panel space-y-4 p-5 sm:p-6">
+      <AdminDisclosure title="Crear alojamiento desde un enlace" >
+<section className="app-panel space-y-4 p-4">
         <div>
           <h2 className="app-section-heading">Crear desde enlace</h2>
           <p className="mt-1 text-sm text-[var(--app-muted)]">
@@ -190,8 +194,10 @@ export default function AlojamientoAdmin() {
           </button>
         </div>
       </section>
+</AdminDisclosure>
 
-      <section className="app-panel space-y-4 p-5 sm:p-6">
+      <AdminDisclosure title="Añadir o editar alojamiento" open={editorOpen} onOpenChange={setEditorOpen}>
+<section className="app-panel space-y-4 p-4">
         <div>
           <h2 className="app-section-heading">Editor de alojamiento</h2>
           <p className="mt-1 text-sm text-[var(--app-muted)]">
@@ -235,6 +241,7 @@ export default function AlojamientoAdmin() {
           Guardar alojamiento
         </button>
       </section>
+</AdminDisclosure>
 
       <section className="space-y-4">
         <div className="flex flex-wrap items-end gap-3">
@@ -307,7 +314,7 @@ export default function AlojamientoAdmin() {
         </div>
 
         {filteredDemand.map(({ lodging, interests, groups, estimatedPersons }) => (
-          <article key={lodging.id} className="app-panel p-5 sm:p-6">
+          <article key={lodging.id} className="app-panel p-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <h3 className="text-xl font-semibold">{lodging.nombre}</h3>
@@ -338,7 +345,8 @@ export default function AlojamientoAdmin() {
               </div>
             </div>
 
-            <div className="mt-4 grid gap-4 xl:grid-cols-[minmax(0,1fr)_20rem_auto]">
+            <AdminDisclosure title="Interesados y acciones" >
+<div className="mt-4 grid gap-4 xl:grid-cols-[minmax(0,1fr)_20rem_auto]">
               <div className="space-y-2">
                 {interests.length === 0 ? (
                   <p className="text-sm text-[var(--app-muted)]">Todavía no hay invitados interesados.</p>
@@ -366,7 +374,7 @@ export default function AlojamientoAdmin() {
                 </ul>
               </div>
               <div className="flex flex-wrap gap-2">
-                <button type="button" className="app-button-secondary" onClick={() => setDraft(lodging)}>
+                <button type="button" className="app-button-secondary" onClick={() => { setDraft(lodging); setEditorOpen(true); }}>
                   Editar
                 </button>
                 <button type="button" className="app-button-secondary" onClick={() => void handleDelete(lodging.id)}>
@@ -374,6 +382,7 @@ export default function AlojamientoAdmin() {
                 </button>
               </div>
             </div>
+</AdminDisclosure>
           </article>
         ))}
       </section>

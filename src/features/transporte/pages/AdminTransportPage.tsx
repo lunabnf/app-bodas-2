@@ -1,3 +1,4 @@
+import AdminDisclosure from "../../../components/AdminDisclosure";
 import { persistentAction } from "../../../services/eventPersistenceService";
 import { useEffect, useMemo, useState } from "react";
 import type { GuestTransportRequest, TransportNotice, TransportTrip } from "../types";
@@ -88,6 +89,7 @@ export default function AdminTransportPage() {
   const [trips, setTrips] = useState<TransportTrip[]>([]);
   const [requests, setRequests] = useState<GuestTransportRequest[]>([]);
   const [notices, setNotices] = useState<TransportNotice[]>([]);
+  const [tripEditorOpen, setTripEditorOpen] = useState(false);
   const [tripDraft, setTripDraft] = useState<TransportTrip>(createEmptyTrip());
   const [noticeDraft, setNoticeDraft] = useState<TransportNotice>(createEmptyNotice());
   const [query, setQuery] = useState("");
@@ -147,16 +149,16 @@ export default function AdminTransportPage() {
   }
 
   return (
-    <section className="space-y-6 text-[var(--app-ink)]">
-      <div className="app-surface p-6 sm:p-8">
+    <section className="space-y-3 text-[var(--app-ink)]">
+      <div className="app-surface p-4">
         <p className="app-kicker">Desplazamientos</p>
-        <h1 className="app-page-title mt-4">Centro de coordinación del transporte</h1>
-        <p className="mt-3 max-w-3xl text-[var(--app-muted)]">
+        <h1 className="app-page-title mt-1">Centro de coordinación del transporte</h1>
+        <p className="mt-2 text-sm max-w-3xl text-[var(--app-muted)]">
           Gestiona trayectos oficiales, detecta demanda real y coordina coches compartidos desde una sola vista.
         </p>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-3">
         <TransportKpiCard label="Invitados que necesitan transporte" value={stats.guestsNeedTransport} />
         <TransportKpiCard label="Transporte resuelto" value={stats.guestsResolved} />
         <TransportKpiCard label="Sin resolver" value={stats.guestsUnresolved} />
@@ -166,18 +168,19 @@ export default function AdminTransportPage() {
       </div>
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
-        <section className="app-panel space-y-4 p-5 sm:p-6">
+        <section className="app-panel space-y-4 p-4">
           <div className="flex items-center justify-between gap-3">
             <div>
               <h2 className="app-section-heading">Trayectos oficiales</h2>
               <p className="mt-1 text-sm text-[var(--app-muted)]">Crea rutas públicas listas para reservar.</p>
             </div>
-            <button type="button" onClick={() => setTripDraft(createEmptyTrip())} className="app-button-secondary">
+            <button type="button" onClick={() => { setTripDraft(createEmptyTrip()); setTripEditorOpen(true); }} className="app-button-secondary">
               Crear trayecto
             </button>
           </div>
 
-          <div className="grid gap-3 md:grid-cols-2">
+          <AdminDisclosure title="Añadir o editar trayecto" open={tripEditorOpen} onOpenChange={setTripEditorOpen}>
+<div className="grid gap-3 md:grid-cols-2">
             <input className="w-full p-3" placeholder="Título" value={tripDraft.titulo} onChange={(e) => setTripDraft({ ...tripDraft, titulo: e.target.value })} />
             <select className="w-full p-3" value={tripDraft.tipoTransporte} onChange={(e) => setTripDraft({ ...tripDraft, tipoTransporte: e.target.value as TransportTrip["tipoTransporte"] })}>
               <option value="bus">Bus</option>
@@ -211,6 +214,7 @@ export default function AdminTransportPage() {
               Guardar trayecto
             </button>
           </div>
+</AdminDisclosure>
 
           <div className="space-y-3">
             {trips.map((trip) => (
@@ -228,12 +232,13 @@ export default function AdminTransportPage() {
           </div>
         </section>
 
-        <section className="space-y-6">
-          <section className="app-panel space-y-4 p-5 sm:p-6">
+        <section className="space-y-3">
+          <section className="app-panel space-y-4 p-4">
             <div>
               <h2 className="app-section-heading">Avisos</h2>
               <p className="mt-1 text-sm text-[var(--app-muted)]">Mensajes visibles para invitados.</p>
             </div>
+<AdminDisclosure title="Publicar un aviso">
             <input className="w-full p-3" placeholder="Título" value={noticeDraft.titulo} onChange={(e) => setNoticeDraft({ ...noticeDraft, titulo: e.target.value })} />
             <textarea className="w-full p-3" rows={3} placeholder="Mensaje" value={noticeDraft.mensaje} onChange={(e) => setNoticeDraft({ ...noticeDraft, mensaje: e.target.value })} />
             <div className="grid gap-3 md:grid-cols-2">
@@ -249,7 +254,9 @@ export default function AdminTransportPage() {
               {trips.map((trip) => <option key={trip.id} value={trip.id}>{trip.titulo}</option>)}
             </select>
             <button type="button" onClick={() => void handleSaveNotice()} className="app-button-primary">Guardar aviso</button>
-            <div className="space-y-3">
+
+</AdminDisclosure>
+<div className="space-y-3">
               {sortNotices(notices).map((notice) => (
                 <article key={notice.id} className="app-surface-soft p-4">
                   <div className="flex items-start justify-between gap-3">
@@ -264,7 +271,7 @@ export default function AdminTransportPage() {
             </div>
           </section>
 
-          <section className="app-panel p-5 sm:p-6">
+          <section className="app-panel p-4">
             <h2 className="app-section-heading">Incidencias</h2>
             <div className="mt-4 space-y-3">
               {incidents.length === 0 ? (
@@ -281,7 +288,7 @@ export default function AdminTransportPage() {
         </section>
       </div>
 
-      <section className="app-panel space-y-4 p-5 sm:p-6">
+      <section className="app-panel space-y-4 p-4">
         <div className="flex flex-wrap items-center gap-3">
           <div className="mr-auto">
             <h2 className="app-section-heading">Solicitudes de invitados</h2>
@@ -339,7 +346,7 @@ export default function AdminTransportPage() {
         </div>
       </section>
 
-      <section className="app-panel space-y-4 p-5 sm:p-6">
+      <section className="app-panel space-y-4 p-4">
         <h2 className="app-section-heading">Coches compartidos</h2>
         <div className="grid gap-4 lg:grid-cols-2">
           {carpoolOffers.map((offer) => (

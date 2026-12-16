@@ -1,12 +1,15 @@
 import type { ReactNode } from "react";
 
-export default function AdminDisclosure({ title, hint, children }: {
+export default function AdminDisclosure({ title, hint, children, open, onOpenChange }: {
   title: string;
   hint?: string;
   children: ReactNode;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }) {
   return (
-    <details className="app-panel admin-disclosure">
+    <details className="app-panel admin-disclosure" open={open}
+      onToggle={onOpenChange ? (event) => onOpenChange(event.currentTarget.open) : undefined}>
       <summary className="flex cursor-pointer items-center justify-between gap-3 p-4">
         <span className="min-w-0">
           <span className="block font-semibold">{title}</span>

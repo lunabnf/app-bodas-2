@@ -1,3 +1,4 @@
+import AdminDisclosure from "../components/AdminDisclosure";
 import { persistentAction } from "../services/eventPersistenceService";
 import { useEffect, useMemo, useState } from "react";
 import { QRCodeCanvas } from "qrcode.react";
@@ -77,13 +78,13 @@ export default function Invitados() {
   };
 
   return (
-    <div className="space-y-6 text-[var(--app-ink)]">
-      <section className="app-surface p-6 sm:p-8 lg:p-10">
+    <div className="space-y-3 text-[var(--app-ink)]">
+      <section className="app-surface p-4">
         <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-3xl">
             <p className="app-kicker">Invitados y RSVP</p>
-            <h1 className="app-page-title mt-4">Las personas que forman parte del día.</h1>
-            <p className="mt-4 max-w-2xl text-base leading-7 text-[var(--app-muted)]">
+            <h1 className="app-page-title mt-1">Invitados y confirmaciones</h1>
+            <p className="mt-2 max-w-2xl text-sm leading-5 text-[var(--app-muted)]">
               Gestiona la lista, revisa confirmaciones y abre cada invitación personal desde un único lugar.
             </p>
           </div>
@@ -93,23 +94,24 @@ export default function Invitados() {
         </div>
       </section>
 
-      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <section className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         {[
           { label: "Invitados", value: invitados.length, detail: "personas en la lista" },
           { label: "Confirmados", value: confirmedCount, detail: "asistirán a la boda" },
           { label: "Pendientes", value: pendingCount, detail: "respuestas por recibir" },
           { label: "RSVP recibido", value: `${responseRate}%`, detail: `${rejectedCount} no asistirán` },
         ].map((item) => (
-          <article key={item.label} className="app-surface-soft p-5 sm:p-6">
+          <article key={item.label} className="app-surface-soft p-4">
             <p className="text-sm text-[var(--app-muted)]">{item.label}</p>
-            <p className="mt-4 text-4xl font-semibold tracking-[-0.05em]">{item.value}</p>
+            <p className="mt-1 text-2xl font-semibold tracking-[-0.05em]">{item.value}</p>
             <p className="mt-2 text-sm text-[var(--app-muted)]">{item.detail}</p>
           </article>
         ))}
       </section>
 
       {Object.keys(resumenGrupos).length > 0 ? (
-        <section className="app-surface-soft p-5 sm:p-6">
+        <AdminDisclosure title="Distribución por grupos" >
+<section className="app-surface-soft p-4">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
               <p className="app-kicker">Grupos</p>
@@ -126,6 +128,7 @@ export default function Invitados() {
             ))}
           </div>
         </section>
+</AdminDisclosure>
       ) : null}
 
       <section className="app-surface-soft overflow-hidden">
@@ -299,7 +302,7 @@ export default function Invitados() {
 
       {mostrarModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(24,24,23,0.28)] p-4 backdrop-blur-sm">
-          <div className="app-surface max-h-[90vh] w-full max-w-xl overflow-y-auto p-6 sm:p-8">
+          <div className="app-surface max-h-[90vh] w-full max-w-xl overflow-y-auto p-4">
             <p className="app-kicker">Nueva invitación</p>
             <h2 className="mt-3 text-2xl font-semibold tracking-[-0.04em]">Añadir invitado</h2>
             <p className="mt-2 text-sm text-[var(--app-muted)]">

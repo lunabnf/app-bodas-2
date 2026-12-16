@@ -34,7 +34,7 @@ const guestHomeTargetOptions: Array<{ value: GuestHomeButtonTarget; label: strin
   { value: "buscar_boda", label: "Buscar boda" },
 ] as const;
 
-const COLLAPSED_STORAGE_KEY = "wedding.admin.settings.collapsed";
+const COLLAPSED_STORAGE_KEY = "wedding.admin.settings.compact.collapsed";
 
 type SettingsSectionId =
   | "identidad"
@@ -131,7 +131,7 @@ const sectionDefinitions: SettingsSection[] = [
 
 function buildInitialCollapsedState() {
   return Object.fromEntries(
-    sectionDefinitions.map((section, index) => [section.id, index !== 0])
+    sectionDefinitions.map((section) => [section.id, true])
   ) as Record<SettingsSectionId, boolean>;
 }
 
@@ -802,14 +802,14 @@ export default function Ajustes() {
   }
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6 px-4 py-6 text-[var(--app-ink)] sm:px-6">
-      <div className="app-surface p-8">
+    <div className="mx-auto max-w-6xl space-y-3 px-0 py-0 text-[var(--app-ink)] sm:px-0">
+      <div className="app-surface p-4">
         <div className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
           <div className="max-w-3xl">
             <p className="app-kicker">Configuración</p>
-            <h1 className="app-page-title mt-4">Ajustes y configuración</h1>
+            <h1 className="app-page-title mt-1">Ajustes y configuración</h1>
             <p className="mt-3 text-[var(--app-muted)]">
-              Centro de configuración del evento organizado por bloques plegables, con menos scroll y una lectura mucho más clara.
+              Abre solo el bloque que quieras configurar.
             </p>
           </div>
           <div className="flex flex-wrap gap-3">
@@ -825,7 +825,7 @@ export default function Ajustes() {
           </div>
         </div>
 
-        <div className="mt-6 grid gap-4 lg:grid-cols-[minmax(0,1fr)_18rem]">
+        <div className="mt-3 grid gap-4 lg:grid-cols-[minmax(0,1fr)_18rem]">
           <input
             type="text"
             value={search}
@@ -834,7 +834,7 @@ export default function Ajustes() {
             className="w-full p-3"
           />
           <div className="rounded-[22px] border border-[var(--app-line)] bg-[rgba(255,255,255,0.72)] px-4 py-3 text-sm text-[var(--app-muted)]">
-            {filteredSections.length} bloque(s) visibles · Persistencia real por evento
+            {filteredSections.length} bloque(s) disponibles
           </div>
         </div>
 
@@ -853,11 +853,13 @@ export default function Ajustes() {
               <button
                 type="button"
                 onClick={() => toggleSection(section.id)}
-                className="flex w-full flex-col gap-3 p-6 text-left sm:flex-row sm:items-start sm:justify-between"
+                aria-expanded={!isCollapsed}
+                aria-controls={`settings-${section.id}`}
+                className="flex w-full flex-col gap-2 p-3 text-left sm:flex-row sm:items-start sm:justify-between"
               >
                 <div>
-                  <p className="app-kicker">{section.title}</p>
-                  <h2 className="mt-3 text-2xl font-semibold tracking-[-0.04em]">{section.title}</h2>
+
+                  <h2 className="text-base font-semibold">{section.title}</h2>
                   <p className="mt-2 text-sm text-[var(--app-muted)]">
                     {isCollapsed ? section.summary : section.description}
                   </p>
@@ -868,7 +870,7 @@ export default function Ajustes() {
               </button>
 
               {!isCollapsed ? (
-                <div className="border-t border-[var(--app-line)] px-6 pb-6 pt-2">
+                <div id={`settings-${section.id}`} className="border-t border-[var(--app-line)] p-4">
                   {renderSection(section)}
                 </div>
               ) : null}

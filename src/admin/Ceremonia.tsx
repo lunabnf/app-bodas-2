@@ -1,3 +1,4 @@
+import AdminDisclosure from "../components/AdminDisclosure";
 import { persistentAction } from "../services/eventPersistenceService";
 import { useEffect, useMemo, useState, type DragEvent } from "react";
 import type { CeremonyGuestFilter, CeremonyLayout } from "../domain/ceremony";
@@ -53,7 +54,7 @@ export default function Ceremonia() {
 
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<CeremonyGuestFilter>("sin_asignar");
-  const [trayCollapsed, setTrayCollapsed] = useState(false);
+  const [trayCollapsed, setTrayCollapsed] = useState(true);
   const [selectedGuestToken, setSelectedGuestToken] = useState<string | null>(null);
 
   useEffect(() => {
@@ -195,7 +196,7 @@ export default function Ceremonia() {
                   <p className="text-xs uppercase tracking-[0.14em] text-[var(--app-muted)]">Fila {row}</p>
                   <p className="text-xs text-[var(--app-muted)]">{rowSeats.filter((seat) => seat.guestToken).length}/{layout.seatsPerRow}</p>
                 </div>
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-2 2xl:grid-cols-4">
+                <div className="grid grid-cols-4 gap-1">
                   {rowSeats.map((seat) => {
                     const occupant = seat.guestToken
                       ? guests.find((guest) => guest.token === seat.guestToken) ?? null
@@ -208,7 +209,7 @@ export default function Ceremonia() {
                         onDragOver={(event) => event.preventDefault()}
                         onDrop={(event) => void handleSeatDrop(event, seat)}
                         onClick={() => handleSeatClick(seat, occupant?.token ?? null)}
-                        className={`min-h-[5.5rem] rounded-[18px] border px-3 py-3 text-left transition ${
+                        className={`min-h-12 min-w-0 rounded-lg border px-1.5 py-2 text-left transition ${
                           occupant
                             ? "border-emerald-300/70 bg-emerald-50 text-emerald-900"
                             : selectedGuestToken
@@ -222,13 +223,13 @@ export default function Ceremonia() {
                         </p>
                         {occupant ? (
                           <>
-                            <p className="mt-2 text-sm font-semibold leading-tight">{occupant.nombre}</p>
+                            <p className="mt-1 truncate text-xs font-semibold leading-tight">{occupant.nombre}</p>
                             <p className="mt-1 text-xs text-[var(--app-muted)]">
                               {getGuestTypeLabel(occupant)}
                             </p>
                           </>
                         ) : (
-                          <p className="mt-3 text-sm text-[var(--app-muted)]">
+                          <p className="mt-1 text-xs text-[var(--app-muted)]">
                             {selectedGuestToken ? "Tocar para asignar" : "Libre"}
                           </p>
                         )}
@@ -246,25 +247,25 @@ export default function Ceremonia() {
 
   if (loading) {
     return (
-      <section className="app-surface p-8 text-[var(--app-ink)]">
+      <section className="app-surface p-4 text-[var(--app-ink)]">
         <p className="app-kicker">Ceremonia</p>
-        <h1 className="app-page-title mt-4">Organizador visual</h1>
+        <h1 className="app-page-title mt-1">Organizador visual</h1>
         <p className="mt-3 text-[var(--app-muted)]">Cargando invitados reales y layout de ceremonia...</p>
       </section>
     );
   }
 
   return (
-    <section className="space-y-6 text-[var(--app-ink)]">
-      <div className="app-surface p-6 sm:p-8">
+    <section className="space-y-3 text-[var(--app-ink)]">
+      <div className="app-surface p-4">
         <p className="app-kicker">Ceremonia</p>
-        <h1 className="app-page-title mt-4">Organizador visual de ceremonia</h1>
-        <p className="mt-3 max-w-3xl text-[var(--app-muted)]">
+        <h1 className="app-page-title mt-1">Ceremonia y asientos</h1>
+        <p className="mt-2 text-sm max-w-3xl text-[var(--app-muted)]">
           Usa los mismos invitados confirmados del sistema que ya alimentan RSVP, invitados y mesas.
           Aquí solo decidimos su posición en el croquis de ceremonia.
         </p>
 
-        <div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+        <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-2 xl:grid-cols-5">
           <article className="app-surface-soft p-4">
             <p className="text-xs uppercase tracking-[0.14em] text-[var(--app-muted)]">Confirmados activos</p>
             <p className="mt-2 text-2xl font-semibold">{metrics.totalConfirmados}</p>
@@ -310,7 +311,8 @@ export default function Ceremonia() {
         </div>
       ) : null}
 
-      <div className="app-panel grid gap-4 p-5 lg:grid-cols-[repeat(3,minmax(0,1fr))_auto] lg:items-end">
+      <AdminDisclosure title="Configurar filas y asientos" hint={`${layout.leftRows} filas a la izquierda · ${layout.rightRows} a la derecha · ${layout.seatsPerRow} asientos por fila`}>
+<div className="app-panel grid gap-4 p-5 lg:grid-cols-[repeat(3,minmax(0,1fr))_auto] lg:items-end">
         <label className="space-y-1">
           <span className="text-xs uppercase tracking-[0.14em] text-[var(--app-muted)]">Filas izquierda</span>
           <input
@@ -345,8 +347,9 @@ export default function Ceremonia() {
           Guardar layout
         </button>
       </div>
+</AdminDisclosure>
 
-      <div className="grid gap-6 xl:grid-cols-[22rem_minmax(0,1fr)]">
+      <div className="grid gap-3 2xl:grid-cols-[16rem_minmax(0,1fr)]">
         <aside
           className="space-y-4"
           onDragOver={(event) => event.preventDefault()}
@@ -363,6 +366,7 @@ export default function Ceremonia() {
               <button
                 type="button"
                 onClick={() => setTrayCollapsed((current) => !current)}
+                aria-expanded={!trayCollapsed}
                 className="rounded-full border border-[var(--app-line)] px-3 py-1 text-xs"
               >
                 {trayCollapsed ? "Expandir" : "Plegar"}
@@ -413,7 +417,7 @@ export default function Ceremonia() {
                   </div>
                 ) : null}
 
-                <div className="space-y-3">
+                <div className="max-h-80 space-y-2 overflow-y-auto">
                   {guestCards.length === 0 ? (
                     <div className="rounded-[18px] border border-dashed border-[var(--app-line)] bg-white/50 px-4 py-6 text-sm text-[var(--app-muted)]">
                       No hay invitados para ese filtro.
@@ -478,12 +482,12 @@ export default function Ceremonia() {
           </section>
         </aside>
 
-        <section className="app-panel p-5 sm:p-6">
+        <section className="app-panel p-4">
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="app-section-heading">Croquis de ceremonia</h2>
               <p className="mt-1 text-sm text-[var(--app-muted)]">
-                Estructura base con bancada izquierda, pasillo central y bancada derecha.
+                Selecciona un invitado y pulsa un asiento libre, o arrástralo al plano.
               </p>
             </div>
             <div className="rounded-full border border-[var(--app-line)] bg-white/70 px-4 py-2 text-xs uppercase tracking-[0.14em] text-[var(--app-muted)]">
@@ -491,17 +495,15 @@ export default function Ceremonia() {
             </div>
           </div>
 
-          <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_9rem_minmax(0,1fr)] xl:items-start">
+          <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_2rem_minmax(0,1fr)] sm:items-start">
             {renderSeatBlock("left")}
 
-            <div className="flex min-h-[16rem] items-center justify-center rounded-[26px] border border-dashed border-[var(--app-line)] bg-[linear-gradient(180deg,rgba(255,255,255,0.74),rgba(248,247,243,0.92))] p-4">
+            <div className="flex min-h-10 sm:min-h-64 items-center justify-center rounded-lg border border-dashed border-[var(--app-line)] bg-[linear-gradient(180deg,rgba(255,255,255,0.74),rgba(248,247,243,0.92))] p-1">
               <div className="text-center">
-                <p className="text-xs uppercase tracking-[0.18em] text-[var(--app-muted)]">
+                <p className="text-xs text-[var(--app-muted)] sm:[writing-mode:vertical-rl]">
                   Pasillo
                 </p>
-                <p className="mt-3 text-sm text-[var(--app-muted)]">
-                  Selecciona un invitado y toca un asiento libre.
-                </p>
+
               </div>
             </div>
 

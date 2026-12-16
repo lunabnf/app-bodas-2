@@ -1,3 +1,4 @@
+import AdminDisclosure from "../components/AdminDisclosure";
 import { persistentAction } from "../services/eventPersistenceService";
 import { useEffect, useMemo, useState, type DragEvent } from "react";
 import type { Guest } from "../domain/guest";
@@ -79,14 +80,15 @@ export default function MesasAdmin() {
   const [filter, setFilter] = useState<SeatingGuestFilter>("sin_asignar");
 
   const [tableDraft, setTableDraft] = useState<SeatingTableDraft>(EMPTY_TABLE_DRAFT);
+  const [expandedTables, setExpandedTables] = useState<Record<string, boolean>>({});
   const [tableEditors, setTableEditors] = useState<TableEditorState>({});
 
   const [visibilityMode, setVisibilityMode] = useState<SeatingVisibilityMode>("visible");
   const [publishAt, setPublishAt] = useState<string>("");
 
-  const [trayCollapsed, setTrayCollapsed] = useState(false);
+  const [trayCollapsed, setTrayCollapsed] = useState(true);
   const [compactGuestCards, setCompactGuestCards] = useState(true);
-  const [compactTables, setCompactTables] = useState(false);
+  const [compactTables, setCompactTables] = useState(true);
 
   const nameTemplates = useMemo(() => getSeatingNameTemplateCatalog(), []);
 
@@ -162,15 +164,8 @@ export default function MesasAdmin() {
     }
   }
 
-  async function handleToggleTableCollapsed(table: Table) {
-    try {
-      const updated = await updateTable(invitados, mesas, table.id, {
-        collapsed: !table.collapsed,
-      });
-      await refreshAfterMutation(updated.invitados, updated.mesas);
-    } catch {
-      setNotice({ type: "error", text: "No se pudo minimizar/expandir la mesa." });
-    }
+  function handleToggleTableCollapsed(table: Table) {
+    setExpandedTables((current) => ({ ...current, [table.id]: !current[table.id] }));
   }
 
   async function handleDeleteTable(tableId: string) {
@@ -223,24 +218,24 @@ export default function MesasAdmin() {
 
   if (loading) {
     return (
-      <section className="app-surface p-8 text-[var(--app-ink)]">
+      <section className="app-surface p-4 text-[var(--app-ink)]">
         <p className="app-kicker">Mesas</p>
-        <h1 className="app-page-title mt-4">Organizador de seating</h1>
+        <h1 className="app-page-title mt-1">Organizador de seating</h1>
         <p className="mt-3 text-[var(--app-muted)]">Cargando invitados y mesas...</p>
       </section>
     );
   }
 
   return (
-    <section className="space-y-6 text-[var(--app-ink)]">
-      <div className="app-surface p-6 sm:p-8">
+    <section className="space-y-3 text-[var(--app-ink)]">
+      <div className="app-surface p-4">
         <p className="app-kicker">Mesas</p>
-        <h1 className="app-page-title mt-4">Organizador de seating plan</h1>
-        <p className="mt-3 max-w-3xl text-[var(--app-muted)]">
+        <h1 className="app-page-title mt-1">Mesas y distribución</h1>
+        <p className="mt-2 text-sm max-w-3xl text-[var(--app-muted)]">
           Gestiona invitados confirmados, crea mesas por plantilla y organiza el plano de forma compacta para bodas grandes.
         </p>
 
-        <div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <article className="app-surface-soft p-4">
             <p className="text-xs uppercase tracking-[0.14em] text-[var(--app-muted)]">Invitados totales</p>
             <p className="mt-2 text-2xl font-semibold">{metrics.total}</p>
@@ -270,7 +265,8 @@ export default function MesasAdmin() {
         </div>
       ) : null}
 
-      <div className="app-panel grid gap-4 p-5 lg:grid-cols-[minmax(0,1fr)_auto_auto] lg:items-end">
+      <AdminDisclosure title="Publicación para invitados" hint={publicationPreview ? "Mesas publicadas" : "Mesas ocultas"}>
+<div className="app-panel grid gap-4 p-5 lg:grid-cols-[minmax(0,1fr)_auto_auto] lg:items-end">
         <div>
           <h2 className="app-section-heading">Publicación para invitados</h2>
           <p className="mt-1 text-sm text-[var(--app-muted)]">
@@ -306,8 +302,9 @@ export default function MesasAdmin() {
           Estado actual: {publicationPreview ? "publicado" : "oculto"}
         </p>
       </div>
+</AdminDisclosure>
 
-      <div className="grid gap-6 xl:grid-cols-[20rem_minmax(0,1fr)]">
+      <div className="grid gap-3 xl:grid-cols-[16rem_minmax(0,1fr)]">
         <aside className="space-y-4">
           <section
             className="app-panel space-y-4 p-5"
@@ -322,6 +319,7 @@ export default function MesasAdmin() {
               <button
                 type="button"
                 onClick={() => setTrayCollapsed((current) => !current)}
+                aria-expanded={!trayCollapsed}
                 className="rounded-full border border-[var(--app-line)] px-3 py-1 text-xs"
               >
                 {trayCollapsed ? "Expandir" : "Plegar"}
@@ -430,7 +428,8 @@ export default function MesasAdmin() {
             )}
           </section>
 
-          <section className="app-panel space-y-3 p-5">
+          <AdminDisclosure title="Crear una mesa" >
+<section className="app-panel space-y-3 p-5">
             <h2 className="app-section-heading">Nueva mesa</h2>
             <select
               value={tableDraft.templateCategory}
@@ -498,6 +497,7 @@ export default function MesasAdmin() {
               Crear mesa
             </button>
           </section>
+</AdminDisclosure>
         </aside>
 
         <section className="space-y-4">
@@ -509,8 +509,9 @@ export default function MesasAdmin() {
               </p>
             </div>
           ) : (
-            <div className={`grid gap-4 ${compactTables ? "md:grid-cols-3" : "md:grid-cols-2"}`}>
+            <div className={`grid items-start gap-3 ${compactTables ? "sm:grid-cols-2 2xl:grid-cols-3" : "md:grid-cols-2"}`}>
               {mesas.map((mesa) => {
+                const isCollapsed = !expandedTables[mesa.id];
                 const editor = tableEditors[mesa.id] ?? {
                   nombre: mesa.nombre,
                   capacidad: mesa.capacidad,
@@ -529,7 +530,8 @@ export default function MesasAdmin() {
                     onDrop={(event) => void handleDrop(event, mesa.id)}
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="font-semibold">{mesa.nombre}</h3>
                         <span
                           className={`rounded-full px-2 py-1 text-xs font-medium ${
                             tableStatus === "completa"
@@ -549,14 +551,15 @@ export default function MesasAdmin() {
                       </div>
                       <button
                         type="button"
-                        onClick={() => void handleToggleTableCollapsed(mesa)}
+                        onClick={() => handleToggleTableCollapsed(mesa)}
+                        aria-expanded={!isCollapsed}
                         className="rounded-full border border-[var(--app-line)] px-3 py-1 text-xs"
                       >
-                        {mesa.collapsed ? "Expandir" : "Minimizar"}
+                        {isCollapsed ? "Expandir" : "Minimizar"}
                       </button>
                     </div>
 
-                    {!mesa.collapsed ? (
+                    {!isCollapsed ? (
                       <>
                         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                           <input

@@ -1,3 +1,4 @@
+import AdminDisclosure from "../components/AdminDisclosure";
 import { getEventScope } from "../services/eventScopeService";
 import { supabaseConfig } from "../services/supabaseConfig";
 import { persistentAction, fetchEventSnapshot, getPersistenceStatus, reportPersistenceError } from "../services/eventPersistenceService";
@@ -38,6 +39,7 @@ const GROUP_OPTIONS: Array<{ value: GuestGroupType; label: string }> = [
 const sendAdminChatMessage = persistentAction(sendAdminChatMessageUnpersisted);
 
 export default function ChatAdmin() {
+  const [editorOpen, setEditorOpen] = useState(false);
   const [rooms, setRooms] = useState<ChatRoom[]>([]);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [selectedRoomId, setSelectedRoomId] = useState("");
@@ -139,17 +141,17 @@ export default function ChatAdmin() {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="app-surface p-8">
+    <div className="space-y-3">
+      <div className="app-surface p-4">
         <p className="app-kicker">Chat</p>
-        <h1 className="app-page-title mt-4">Salas del chat</h1>
+        <h1 className="app-page-title mt-1">Salas del chat</h1>
         <p className="mt-3 app-subtitle">
           Crea salas para todos, para grupos concretos o por rango de edad. Si una sala usa edad,
           el invitado necesita tener ese dato informado en su ficha.
         </p>
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-[360px_minmax(0,1fr)]">
+      <div className="grid gap-3 lg:grid-cols-[15rem_minmax(0,1fr)]">
         <aside className="app-panel p-5">
           <div className="flex items-center justify-between gap-3">
             <div>
@@ -161,6 +163,7 @@ export default function ChatAdmin() {
             <button
               type="button"
               onClick={() => {
+                setEditorOpen(true);
                 setSelectedRoomId("");
                 setForm(emptyRoomForm);
               }}
@@ -207,8 +210,9 @@ export default function ChatAdmin() {
           </div>
         </aside>
 
-        <div className="space-y-6">
-          <section className="app-panel p-5 sm:p-6">
+        <div className="space-y-3">
+          <AdminDisclosure title="Configuración de la sala" open={editorOpen} onOpenChange={setEditorOpen}>
+<section className="app-panel p-4">
             <div className="flex items-center justify-between gap-4">
               <div>
                 <h2 className="app-section-heading">
@@ -321,7 +325,8 @@ export default function ChatAdmin() {
                 <button
                   type="button"
                   onClick={() => {
-                    setSelectedRoomId("");
+                    setEditorOpen(true);
+                setSelectedRoomId("");
                     setForm(emptyRoomForm);
                   }}
                   className="app-button-secondary"
@@ -331,8 +336,9 @@ export default function ChatAdmin() {
               ) : null}
             </div>
           </section>
+</AdminDisclosure>
 
-          <section className="app-panel p-5 sm:p-6">
+          <section className="app-panel p-4">
             <div className="flex items-center justify-between gap-3 border-b border-[var(--app-line)] pb-4">
               <div>
                 <h2 className="app-section-heading">Vista de conversación</h2>

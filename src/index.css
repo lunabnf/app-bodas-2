@@ -655,3 +655,12 @@ canvas {
 }
 .admin-disclosure-arrow { transition: transform 150ms ease; }
 .admin-disclosure[open] > summary .admin-disclosure-arrow { transform: rotate(180deg); }
+
+.app-admin-shell .app-section-heading { font-size: 1.05rem; line-height: 1.35; }
+.app-admin-shell .admin-disclosure > div > .app-panel,
+.app-admin-shell .admin-disclosure > div > .app-surface-soft {
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+}
