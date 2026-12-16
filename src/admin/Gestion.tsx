@@ -1,3 +1,4 @@
+import AdminDisclosure from "../components/AdminDisclosure";
 import { persistentAction } from "../services/eventPersistenceService";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
@@ -402,12 +403,12 @@ export default function Gestion({ initialTab = "general" }: GestionProps) {
 
   return (
     <div className="space-y-6 text-[var(--app-ink)]">
-      <section className="app-surface overflow-hidden p-6 sm:p-8 lg:p-10">
+      <section className="app-surface overflow-hidden p-4 sm:p-5">
         <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-3xl">
             <p className="app-kicker">Panel de novios</p>
-            <h1 className="app-page-title mt-4">Todo lo importante, en calma.</h1>
-            <p className="mt-4 max-w-2xl text-base leading-7 text-[var(--app-muted)] sm:text-lg">
+            <h1 className="app-page-title mt-1">Tu boda, de un vistazo</h1>
+            <p className="mt-2 max-w-2xl text-sm text-[var(--app-muted)]">
               Una vista sencilla para saber cómo avanza la boda y entrar directamente en lo que necesita atención.
             </p>
           </div>
@@ -418,13 +419,13 @@ export default function Gestion({ initialTab = "general" }: GestionProps) {
           </div>
         </div>
 
-        <div className="mt-8 grid gap-2 rounded-[24px] border border-[var(--app-line)] bg-[rgba(255,255,255,0.54)] p-2 md:grid-cols-3">
+        <div className="mt-4 grid gap-2 rounded-[24px] border border-[var(--app-line)] bg-[rgba(255,255,255,0.54)] p-2 md:grid-cols-3">
           {TAB_OPTIONS.map((item) => (
             <button
               key={item.id}
               type="button"
               onClick={() => setTab(item.id)}
-              className={`rounded-[18px] border px-4 py-3 text-left transition sm:px-5 sm:py-4 ${
+              className={`rounded-[18px] border px-3 py-2 text-left transition ${
                 tab === item.id
                   ? "border-[#181817] bg-[#181817] text-[#f8f7f3] shadow-[0_12px_28px_rgba(24,24,23,0.14)]"
                   : "border-transparent bg-transparent hover:bg-[rgba(255,255,255,0.72)]"
@@ -440,7 +441,7 @@ export default function Gestion({ initialTab = "general" }: GestionProps) {
       </section>
 
       {tab === "general" ? (
-        <div className="space-y-8">
+        <div className="space-y-4">
           <section>
             <div className="mb-5 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
               <div>
@@ -452,10 +453,10 @@ export default function Gestion({ initialTab = "general" }: GestionProps) {
               </p>
             </div>
 
-            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            <div className="grid grid-cols-2 gap-3 xl:grid-cols-3">
               {!insights ? (
                 Array.from({ length: 6 }, (_, index) => (
-                  <div key={index} className="app-surface-soft min-h-56 animate-pulse p-6">
+                  <div key={index} className="app-surface-soft min-h-32 animate-pulse p-4">
                     <div className="h-3 w-24 rounded-full bg-[rgba(24,24,23,0.08)]" />
                     <div className="mt-8 h-10 w-20 rounded-xl bg-[rgba(24,24,23,0.08)]" />
                     <div className="mt-5 h-4 w-full rounded-full bg-[rgba(24,24,23,0.06)]" />
@@ -467,30 +468,31 @@ export default function Gestion({ initialTab = "general" }: GestionProps) {
                   <Link
                     key={item.label}
                     to={item.to}
-                    className={`group app-surface-soft flex min-h-56 flex-col justify-between p-6 transition duration-200 hover:-translate-y-1 hover:border-[var(--app-line-strong)] hover:shadow-[0_22px_48px_rgba(53,52,48,0.09)] ${
-                      index === 0 ? "md:col-span-2 xl:col-span-1" : ""
+                    className={`group app-surface-soft flex min-h-32 flex-col justify-between p-4 transition duration-200 hover:-translate-y-1 hover:border-[var(--app-line-strong)] hover:shadow-[0_22px_48px_rgba(53,52,48,0.09)] ${
+                      index === 0 ? "border-[var(--app-line-strong)]" : ""
                     }`}
                   >
                     <div>
-                      <div className="flex items-start justify-between gap-4">
+                      <div className="flex items-start justify-between gap-2">
                         <div>
                           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--app-muted)]">{item.eyebrow}</p>
-                          <h3 className="mt-3 text-xl font-semibold tracking-[-0.03em]">{item.label}</h3>
+                          <h3 className="mt-1 text-lg font-semibold tracking-[-0.03em]">{item.label}</h3>
                         </div>
-                        <span className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--app-line)] bg-[rgba(255,255,255,0.75)] text-lg transition group-hover:bg-[#181817] group-hover:text-[#f8f7f3]">
+                        <span className="flex h-7 w-7 items-center justify-center rounded-full border border-[var(--app-line)] bg-[rgba(255,255,255,0.75)] text-lg transition group-hover:bg-[#181817] group-hover:text-[#f8f7f3]">
                           &rarr;
                         </span>
                       </div>
-                      <p className="mt-7 text-4xl font-semibold tracking-[-0.055em]">{item.metric}</p>
-                      <p className="mt-3 max-w-sm text-sm leading-6 text-[var(--app-muted)]">{item.description}</p>
+                      <p className="mt-3 text-2xl font-semibold tracking-[-0.055em]">{item.metric}</p>
+                      <p className="mt-2 max-w-sm text-sm leading-5 text-[var(--app-muted)]">{item.description}</p>
                     </div>
-                    <p className="mt-6 text-sm font-semibold">{item.action}</p>
+                    <p className="mt-3 text-sm font-semibold">{item.action}</p>
                   </Link>
                 ))
               )}
             </div>
           </section>
 
+          <AdminDisclosure title="Pendientes y seguimiento" hint="Qué revisar, próximas tareas y últimos movimientos">
           <section className="grid gap-6 xl:grid-cols-[minmax(0,1.2fr)_minmax(320px,0.85fr)]">
             <div className="app-surface-soft p-6">
               <div className="flex items-start justify-between gap-4">
@@ -595,6 +597,7 @@ export default function Gestion({ initialTab = "general" }: GestionProps) {
               </div>
             </div>
           </section>
+          </AdminDisclosure>
         </div>
       ) : null}
 

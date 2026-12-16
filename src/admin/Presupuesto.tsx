@@ -1,3 +1,4 @@
+import AdminDisclosure from "../components/AdminDisclosure";
 import { persistentAction } from "../services/eventPersistenceService";
 import { useEffect, useMemo, useState } from "react";
 import type { BudgetComputedItem, BudgetDocument, BudgetItem } from "../domain/budget";
@@ -246,8 +247,8 @@ export default function Presupuesto() {
 
   if (loading) {
     return (
-      <section className="space-y-6 px-4 py-6 text-[var(--app-ink)] sm:px-6">
-        <div className="app-surface p-8">
+      <section className="space-y-3 px-0 py-0 text-[var(--app-ink)] sm:px-6">
+        <div className="app-surface p-4">
           <h1 className="app-page-title">Presupuesto</h1>
           <p className="mt-3 text-sm text-[var(--app-muted)]">Cargando presupuesto del evento…</p>
         </div>
@@ -256,12 +257,12 @@ export default function Presupuesto() {
   }
 
   return (
-    <section className="space-y-6 px-4 py-6 text-[var(--app-ink)] sm:px-6">
-      <div className="app-surface p-8">
+    <section className="space-y-3 px-0 py-0 text-[var(--app-ink)] sm:px-6">
+      <div className="app-surface p-4">
         <p className="app-kicker">Presupuesto</p>
-        <h1 className="app-page-title mt-4">Control manual + dinámico de la boda</h1>
-        <p className="mt-3 max-w-3xl text-[var(--app-muted)]">
-          Combina conceptos fijos con conceptos variables conectados a confirmaciones reales y solicitudes de transporte para ver lo previsto, lo pagado y cómo cambia el coste del evento.
+        <h1 className="app-page-title mt-1">Presupuesto de la boda</h1>
+        <p className="mt-2 text-sm max-w-3xl text-[var(--app-muted)]">
+          Totales a la vista. Despliega un concepto para editarlo o consulta el análisis cuando lo necesites.
         </p>
       </div>
 
@@ -275,45 +276,46 @@ export default function Presupuesto() {
         </div>
       ) : null}
 
-      <div className="grid gap-4 lg:grid-cols-3">
-        <article className="app-surface-soft p-5">
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-3">
+        <article className="app-surface-soft p-3">
           <p className="text-xs uppercase tracking-[0.14em] text-[var(--app-muted)]">Previsto total</p>
-          <p className="mt-2 text-3xl font-semibold">{formatCurrency(summary.plannedTotal)}</p>
+          <p className="mt-1 text-2xl font-semibold">{formatCurrency(summary.plannedTotal)}</p>
           <p className="mt-2 text-sm text-[var(--app-muted)]">Base manual + cantidades planificadas.</p>
         </article>
-        <article className="app-surface-soft p-5">
+        <article className="app-surface-soft p-3">
           <p className="text-xs uppercase tracking-[0.14em] text-[var(--app-muted)]">Total pagado</p>
-          <p className="mt-2 text-3xl font-semibold">{formatCurrency(summary.paidTotal)}</p>
+          <p className="mt-1 text-2xl font-semibold">{formatCurrency(summary.paidTotal)}</p>
           <p className="mt-2 text-sm text-[var(--app-muted)]">Importe ya abonado o confirmado.</p>
         </article>
-        <article className="app-surface-soft p-5">
+        <article className="app-surface-soft p-3">
           <p className="text-xs uppercase tracking-[0.14em] text-[var(--app-muted)]">Pendiente actual</p>
-          <p className="mt-2 text-3xl font-semibold">{formatCurrency(summary.pendingTotal)}</p>
+          <p className="mt-1 text-2xl font-semibold">{formatCurrency(summary.pendingTotal)}</p>
           <p className="mt-2 text-sm text-[var(--app-muted)]">Estimado actual menos pagos registrados.</p>
         </article>
-        <article className="app-surface-soft p-5">
+        <article className="app-surface-soft p-3">
           <p className="text-xs uppercase tracking-[0.14em] text-[var(--app-muted)]">Estimado actual</p>
-          <p className="mt-2 text-3xl font-semibold">{formatCurrency(summary.currentEstimatedTotal)}</p>
+          <p className="mt-1 text-2xl font-semibold">{formatCurrency(summary.currentEstimatedTotal)}</p>
           <p className="mt-2 text-sm text-[var(--app-muted)]">Con asistentes y plazas de transporte actuales.</p>
         </article>
-        <article className="app-surface-soft p-5">
+        <article className="app-surface-soft p-3">
           <p className="text-xs uppercase tracking-[0.14em] text-[var(--app-muted)]">Desviación</p>
-          <p className={`mt-2 text-3xl font-semibold ${getDeviationTone(summary.deviationTotal)}`}>
+          <p className={`mt-1 text-2xl font-semibold ${getDeviationTone(summary.deviationTotal)}`}>
             {summary.deviationTotal >= 0 ? "+" : ""}{formatCurrency(summary.deviationTotal)}
           </p>
           <p className="mt-2 text-sm text-[var(--app-muted)]">Diferencia entre previsto y estimado actual.</p>
         </article>
-        <article className="app-surface-soft p-5">
+        <article className="app-surface-soft p-3">
           <p className="text-xs uppercase tracking-[0.14em] text-[var(--app-muted)]">Impacto confirmaciones</p>
-          <p className={`mt-2 text-3xl font-semibold ${getDeviationTone(summary.dynamicImpact)}`}>
+          <p className={`mt-1 text-2xl font-semibold ${getDeviationTone(summary.dynamicImpact)}`}>
             {summary.dynamicImpact >= 0 ? "+" : ""}{formatCurrency(summary.dynamicImpact)}
           </p>
           <p className="mt-2 text-sm text-[var(--app-muted)]">Cambio sobre la parte variable prevista.</p>
         </article>
       </div>
 
+      <AdminDisclosure title="Análisis y alertas" hint="Desviaciones, pagos pendientes e impacto de las confirmaciones">
       <div className="grid gap-4 xl:grid-cols-[1.05fr_0.95fr]">
-        <section className="app-panel space-y-4 p-5 sm:p-6">
+        <section className="app-panel space-y-3 p-4">
           <div>
             <p className="app-kicker">Correlación</p>
             <h2 className="mt-2 text-2xl font-semibold tracking-[-0.03em]">Cómo se mueve el total</h2>
@@ -370,7 +372,7 @@ export default function Presupuesto() {
           </div>
         </section>
 
-        <section className="app-panel space-y-4 p-5 sm:p-6">
+        <section className="app-panel space-y-3 p-4">
           <div>
             <p className="app-kicker">Origen de datos</p>
             <h2 className="mt-2 text-2xl font-semibold tracking-[-0.03em]">Trazabilidad dinámica</h2>
@@ -404,7 +406,7 @@ export default function Presupuesto() {
       </div>
 
       <div className="grid gap-4 xl:grid-cols-[1.05fr_0.95fr]">
-        <section className="app-panel space-y-4 p-5 sm:p-6">
+        <section className="app-panel space-y-3 p-4">
           <div>
             <p className="app-kicker">Lectura rápida</p>
             <h2 className="mt-2 text-2xl font-semibold tracking-[-0.03em]">Estado del presupuesto</h2>
@@ -449,7 +451,7 @@ export default function Presupuesto() {
           </div>
         </section>
 
-        <section className="app-panel space-y-4 p-5 sm:p-6">
+        <section className="app-panel space-y-3 p-4">
           <div>
             <p className="app-kicker">Alertas</p>
             <h2 className="mt-2 text-2xl font-semibold tracking-[-0.03em]">Puntos que revisar</h2>
@@ -490,7 +492,7 @@ export default function Presupuesto() {
         </section>
       </div>
 
-      <section className="app-panel space-y-4 p-5 sm:p-6">
+      <section className="app-panel space-y-3 p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="app-kicker">Impacto real</p>
@@ -529,7 +531,9 @@ export default function Presupuesto() {
         </div>
       </section>
 
-      <section className="app-panel space-y-4 p-5 sm:p-6">
+      </AdminDisclosure>
+
+      <section className="app-panel space-y-3 p-4">
         <div className="flex flex-wrap gap-3">
           <button type="button" onClick={handleAddItem} className="app-button-secondary">
             Añadir concepto
@@ -576,7 +580,7 @@ export default function Presupuesto() {
           </select>
         </div>
         <p className="text-sm text-[var(--app-muted)]">
-          La tabla se recalcula al instante mientras editas. `Previsto`, `Actual`, `Pagado` y `Pendiente` están correlacionados entre sí y con el resumen superior.
+          Los totales se actualizan mientras editas. Guarda el presupuesto para confirmar los cambios.
         </p>
       </section>
 
@@ -590,7 +594,7 @@ export default function Presupuesto() {
           const alertLevel = getBudgetAlertLevel(item);
           const alertText = getBudgetAlertText(item);
           return (
-          <article key={item.id} className="app-panel p-5 sm:p-6">
+          <article key={item.id} className="app-panel p-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <div className="flex flex-wrap items-center gap-2">
@@ -639,6 +643,8 @@ export default function Presupuesto() {
               </div>
             </div>
 
+            <details className="admin-disclosure mt-3" open={!item.name}>
+              <summary className="cursor-pointer rounded-xl border border-[var(--app-line)] px-3 py-2 text-sm font-medium">Editar concepto y ver detalles</summary>
             <div className="mt-4 grid gap-4 lg:grid-cols-2">
               <label className="space-y-1">
                 <span className="text-sm text-[var(--app-muted)]">Concepto</span>
@@ -808,6 +814,7 @@ export default function Presupuesto() {
               />
               <label>Concepto activo</label>
             </div>
+            </details>
           </article>
         );
         })}

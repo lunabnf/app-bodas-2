@@ -60,7 +60,7 @@ export default function AdminLayout() {
         onClick={closeMenu}
       />
 
-      <div className="mx-auto w-full max-w-[1680px] md:grid md:grid-cols-[20rem_minmax(0,1fr)] md:items-start">
+      <div className="mx-auto w-full max-w-[1680px] md:grid md:grid-cols-[15rem_minmax(0,1fr)] md:items-start">
         <aside
           className={`app-sidebar fixed inset-y-0 left-0 z-30 h-screen w-72 shrink-0 overflow-y-auto px-4 py-6 shadow-[var(--app-shadow)] transition-transform duration-300 md:sticky md:top-0 md:h-screen md:w-full md:translate-x-0 md:px-5 md:shadow-none ${
             menuOpen ? "translate-x-0" : "-translate-x-full"
@@ -71,9 +71,9 @@ export default function AdminLayout() {
               <BrandMark variant="main" className="h-8 w-auto" />
             </Link>
 
-            <div className="app-surface-soft p-5">
+            <div className="app-surface-soft p-3">
               <p className="app-kicker">Panel de novios</p>
-              <h1 className="mt-3 text-3xl font-semibold tracking-[-0.04em]">Gestión del evento</h1>
+              <h1 className="mt-2 text-xl font-semibold tracking-[-0.04em]">Gestión del evento</h1>
               <p className="mt-2 text-sm text-[var(--app-muted)]">
                 Controla invitados, logística y decisiones privadas desde un único espacio.
               </p>
@@ -146,7 +146,7 @@ export default function AdminLayout() {
           </div>
         </aside>
 
-        <main className="app-admin-main min-w-0 px-4 pb-6 pt-20 sm:px-6 sm:pb-8 sm:pt-24 md:px-6 md:py-8 lg:px-8">
+        <main className="app-admin-main min-w-0 px-4 pb-6 pt-20 sm:px-6 sm:pb-8 sm:pt-24 md:px-5 md:py-4 lg:px-6">
           <div className="app-admin-content">
             <div className="app-surface-soft mb-4 flex flex-wrap items-center gap-2 p-3 md:hidden">
               <Link to={publicWeddingPath} className="app-button-secondary inline-flex" onClick={closeMenu}>

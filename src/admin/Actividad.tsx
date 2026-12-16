@@ -21,7 +21,7 @@ type Notice = {
   text: string;
 } | null;
 
-const COLLAPSE_STORAGE_KEY = "wedding.admin.activity.collapsed";
+const COLLAPSE_STORAGE_KEY = "wedding.admin.activity.compact.collapsed";
 const localCollapsedStateSchema = z.record(z.string(), z.boolean());
 
 const categoryOptions: Array<{ value: "todas" | ActivityCategory; label: string }> = [
@@ -125,7 +125,7 @@ export default function ActividadAdmin() {
   function toggleBlock(blockId: string) {
     updateCollapsed({
       ...collapsed,
-      [blockId]: !collapsed[blockId],
+      [blockId]: !(collapsed[blockId] ?? true),
     });
   }
 
@@ -171,14 +171,14 @@ export default function ActividadAdmin() {
   }
 
   return (
-    <section className="space-y-6 px-4 py-6 text-[var(--app-ink)] sm:px-6">
-      <div className="app-surface p-8">
+    <section className="space-y-3 px-0 py-0 text-[var(--app-ink)] sm:px-6">
+      <div className="app-surface p-4">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <p className="app-kicker">Actividad</p>
-            <h1 className="app-page-title mt-4">Centro de control de actividad</h1>
-            <p className="mt-3 max-w-3xl text-[var(--app-muted)]">
-              Sigue confirmaciones, logística, música, chat y otros cambios relevantes sin perderte en una pantalla infinita.
+            <h1 className="app-page-title mt-1">Actividad de la boda</h1>
+            <p className="mt-2 text-sm max-w-3xl text-[var(--app-muted)]">
+              Tu resumen de actividad. Abre una categoría para consultar sus movimientos.
             </p>
           </div>
           <button
@@ -201,30 +201,30 @@ export default function ActividadAdmin() {
         </div>
       ) : null}
 
-      <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+      <section className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         <article className="app-surface-soft p-4">
           <p className="text-sm text-[var(--app-muted)]">Confirmaciones</p>
-          <p className="mt-2 text-3xl font-semibold">{metrics.confirmados}</p>
+          <p className="mt-1 text-2xl font-semibold">{metrics.confirmados}</p>
           <p className="mt-1 text-xs text-[var(--app-muted)]">Invitados que asistirán</p>
         </article>
         <article className="app-surface-soft p-4">
           <p className="text-sm text-[var(--app-muted)]">Rechazos</p>
-          <p className="mt-2 text-3xl font-semibold">{metrics.rechazados}</p>
+          <p className="mt-1 text-2xl font-semibold">{metrics.rechazados}</p>
           <p className="mt-1 text-xs text-[var(--app-muted)]">Invitados que no asistirán</p>
         </article>
         <article className="app-surface-soft p-4">
           <p className="text-sm text-[var(--app-muted)]">Plazas transporte</p>
-          <p className="mt-2 text-3xl font-semibold">{metrics.totalPlazasTransporte}</p>
+          <p className="mt-1 text-2xl font-semibold">{metrics.totalPlazasTransporte}</p>
           <p className="mt-1 text-xs text-[var(--app-muted)]">Solicitadas por invitados</p>
         </article>
         <article className="app-surface-soft p-4">
           <p className="text-sm text-[var(--app-muted)]">RSVP con alergias</p>
-          <p className="mt-2 text-3xl font-semibold">{metrics.totalConAlergias}</p>
+          <p className="mt-1 text-2xl font-semibold">{metrics.totalConAlergias}</p>
           <p className="mt-1 text-xs text-[var(--app-muted)]">Dietas e intolerancias</p>
         </article>
       </section>
 
-      <section className="app-panel space-y-4 p-5 sm:p-6">
+      <section className="app-panel p-3">
         <div className="flex flex-wrap items-center gap-3">
           <button type="button" onClick={expandAll} className="app-button-secondary">
             Expandir todo
@@ -233,6 +233,7 @@ export default function ActividadAdmin() {
             Contraer todo
           </button>
           <select
+            aria-label="Filtrar por categoría"
             value={categoryFilter}
             onChange={(event) => setCategoryFilter(event.target.value as "todas" | ActivityCategory)}
             className="rounded-xl border border-[var(--app-line)] bg-[rgba(255,255,255,0.86)] px-3 py-2"
@@ -244,6 +245,7 @@ export default function ActividadAdmin() {
             ))}
           </select>
           <select
+            aria-label="Filtrar por periodo"
             value={periodFilter}
             onChange={(event) => setPeriodFilter(event.target.value as ActivityPeriodFilter)}
             className="rounded-xl border border-[var(--app-line)] bg-[rgba(255,255,255,0.86)] px-3 py-2"
@@ -266,24 +268,26 @@ export default function ActividadAdmin() {
       {loading ? (
         <div className="app-surface-soft p-6 text-sm text-[var(--app-muted)]">Cargando actividad…</div>
       ) : (
-        <div className="space-y-4">
+        <div className="space-y-2">
           {filteredBlocks.map((block) => {
-            const isCollapsed = collapsed[block.id] ?? block.id !== "timeline";
+            const isCollapsed = collapsed[block.id] ?? true;
             return (
-              <section key={block.id} className="app-panel p-5 sm:p-6">
+              <section key={block.id} className="app-panel p-3 sm:p-4">
                 <button
                   type="button"
                   onClick={() => toggleBlock(block.id)}
+                  aria-expanded={!isCollapsed}
+                  aria-controls={`activity-${block.id}`}
                   className="flex w-full items-center justify-between gap-4 text-left"
                 >
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h2 className="text-xl font-semibold">{block.title}</h2>
+                      <h2 className="text-base font-semibold">{block.title}</h2>
                       <span className={`rounded-full px-3 py-1 text-xs font-semibold uppercase tracking-[0.14em] ${getBlockTone(block.id)}`}>
                         {block.count}
                       </span>
                     </div>
-                    <p className="mt-2 text-sm text-[var(--app-muted)]">
+                    <p className="mt-1 line-clamp-1 text-sm text-[var(--app-muted)]">
                       {isCollapsed ? block.collapsedHint : "Abierto para revisar el detalle."}
                     </p>
                   </div>
@@ -293,7 +297,7 @@ export default function ActividadAdmin() {
                 </button>
 
                 {!isCollapsed ? (
-                  <div className="mt-5">
+                  <div id={`activity-${block.id}`} className="mt-3">
                     {renderTimelineTable(block.id === "timeline" ? block.items : block.items.slice(0, 50))}
                   </div>
                 ) : null}
