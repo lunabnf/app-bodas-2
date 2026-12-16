@@ -79,74 +79,43 @@ export default function Invitados() {
 
   return (
     <div className="space-y-3 text-[var(--app-ink)]">
-      <section className="app-surface p-4">
-        <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-          <div className="max-w-3xl">
-            <p className="app-kicker">Invitados y RSVP</p>
-            <h1 className="app-page-title mt-1">Invitados y confirmaciones</h1>
-            <p className="mt-2 max-w-2xl text-sm leading-5 text-[var(--app-muted)]">
-              Gestiona la lista, revisa confirmaciones y abre cada invitación personal desde un único lugar.
-            </p>
-          </div>
-          <button onClick={abrirModal} className="app-button-primary self-start lg:self-auto">
-            Añadir invitado
-          </button>
-        </div>
-      </section>
+      <header className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="text-xl font-semibold">Invitados</h1>
+        <button onClick={abrirModal} className="app-button-primary !min-h-10 !px-3 !py-2 text-sm">
+          Añadir invitado
+        </button>
+      </header>
 
-      <section className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+      <section className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {[
           { label: "Invitados", value: invitados.length, detail: "personas en la lista" },
           { label: "Confirmados", value: confirmedCount, detail: "asistirán a la boda" },
           { label: "Pendientes", value: pendingCount, detail: "respuestas por recibir" },
           { label: "RSVP recibido", value: `${responseRate}%`, detail: `${rejectedCount} no asistirán` },
         ].map((item) => (
-          <article key={item.label} className="app-surface-soft p-4">
-            <p className="text-sm text-[var(--app-muted)]">{item.label}</p>
+          <article key={item.label} className="app-surface-soft px-3 py-2">
+            <p className="text-xs text-[var(--app-muted)]">{item.label}</p>
             <p className="mt-1 text-2xl font-semibold tracking-[-0.05em]">{item.value}</p>
-            <p className="mt-2 text-sm text-[var(--app-muted)]">{item.detail}</p>
+            <p className="text-xs text-[var(--app-muted)]">{item.detail}</p>
           </article>
         ))}
       </section>
 
-      {Object.keys(resumenGrupos).length > 0 ? (
-        <AdminDisclosure title="Distribución por grupos" >
-<section className="app-surface-soft p-4">
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <p className="app-kicker">Grupos</p>
-              <h2 className="mt-3 text-xl font-semibold tracking-[-0.03em]">Distribución de la lista</h2>
-            </div>
-            <p className="text-sm text-[var(--app-muted)]">{Object.keys(resumenGrupos).length} grupos activos</p>
-          </div>
-          <div className="mt-5 flex gap-3 overflow-x-auto pb-1">
-            {Object.entries(resumenGrupos).map(([grupo, cantidad]) => (
-              <div key={grupo} className="min-w-40 rounded-[18px] border border-[var(--app-line)] bg-white/70 p-4">
-                <p className="text-sm capitalize text-[var(--app-muted)]">{grupo.replace(/_/g, " ")}</p>
-                <p className="mt-2 text-2xl font-semibold tracking-[-0.04em]">{cantidad}</p>
-              </div>
-            ))}
-          </div>
-        </section>
-</AdminDisclosure>
-      ) : null}
-
       <section className="app-surface-soft overflow-hidden">
-        <div className="flex flex-col gap-4 border-b border-[var(--app-line)] p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
-          <div>
-            <p className="app-kicker">Lista principal</p>
-            <h2 className="mt-3 text-2xl font-semibold tracking-[-0.04em]">Invitados</h2>
-          </div>
-          <div className="grid gap-3 sm:grid-cols-[minmax(15rem,1fr)_11rem]">
+        <div className="flex flex-wrap items-center gap-2 border-b border-[var(--app-line)] p-2">
+          <span className="text-sm text-[var(--app-muted)]">{invitadosFiltrados.length} personas</span>
+          <div className="ml-auto grid w-full gap-2 sm:w-auto sm:grid-cols-[minmax(10rem,1fr)_10rem]">
             <input
               type="search"
               placeholder="Buscar por nombre"
-              className="w-full p-3"
+              aria-label="Buscar invitado"
+              className="w-full px-3 py-2 text-sm"
               value={busqueda}
               onChange={(event) => setBusqueda(event.target.value)}
             />
             <select
-              className="w-full p-3"
+              className="w-full px-3 py-2 text-sm"
+              aria-label="Filtrar por estado"
               value={filtro}
               onChange={(event) => setFiltro(event.target.value)}
             >
@@ -159,8 +128,8 @@ export default function Invitados() {
         </div>
 
         {invitadosFiltrados.length === 0 ? (
-          <div className="p-6 sm:p-10">
-            <div className="mx-auto max-w-xl rounded-[24px] border border-dashed border-[var(--app-line-strong)] bg-white/55 p-8 text-center">
+          <div className="p-4">
+            <div className="mx-auto max-w-xl rounded-[24px] border border-dashed border-[var(--app-line-strong)] bg-white/55 p-4 text-center">
               <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-[var(--app-line)] bg-white text-lg">
                 +
               </div>
@@ -181,9 +150,9 @@ export default function Invitados() {
           </div>
         ) : (
           <>
-            <div className="grid gap-3 p-4 md:hidden">
+            <div className="grid gap-2 p-2 md:hidden">
               {invitadosFiltrados.map((inv) => (
-                <article key={inv.id} className="rounded-[20px] border border-[var(--app-line)] bg-white/72 p-4">
+                <article key={inv.id} className="rounded-xl border border-[var(--app-line)] bg-white/72 p-3">
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <p className="font-semibold">{inv.nombre}</p>
@@ -193,6 +162,8 @@ export default function Invitados() {
                       {inv.estado}
                     </span>
                   </div>
+                  <details className="mt-2">
+                    <summary className="cursor-pointer text-sm text-[var(--app-muted)]">Detalles y acciones</summary>
                   <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
                     <div>
                       <p className="text-[var(--app-muted)]">Invitación</p>
@@ -227,12 +198,13 @@ export default function Invitados() {
                       {inv.invitationRole !== "acompanante" ? "Cancelar" : "Eliminar"}
                     </button>
                   </div>
+                  </details>
                 </article>
               ))}
             </div>
 
             <div className="app-table-wrap hidden rounded-none border-x-0 border-b-0 shadow-none md:block">
-              <table className="app-table min-w-[920px]">
+              <table className="app-table admin-guests-table min-w-[640px]">
                 <thead>
                   <tr>
                     <th>Invitado</th>
@@ -273,7 +245,7 @@ export default function Invitados() {
                               setInvitadoQR(inv);
                               setMostrarQR(true);
                             }}
-                            className="app-button-secondary !min-h-0 !px-3 !py-2 text-sm"
+                            className="app-button-secondary !min-h-9 !px-2 !py-1 text-sm"
                           >
                             Ver QR
                           </button>
@@ -285,7 +257,7 @@ export default function Invitados() {
                               setInvitados(loadedInvitados);
                               setInvitationSummaryByGuest(mapInvitationSummaryByGuest(loadedInvitados));
                             }}
-                            className="app-button-secondary !min-h-0 !px-3 !py-2 text-sm"
+                            className="app-button-secondary !min-h-9 !px-2 !py-1 text-sm"
                           >
                             {inv.invitationRole !== "acompanante" ? "Cancelar" : "Eliminar"}
                           </button>
@@ -299,6 +271,28 @@ export default function Invitados() {
           </>
         )}
       </section>
+
+      {Object.keys(resumenGrupos).length > 0 ? (
+        <AdminDisclosure title="Distribución por grupos" >
+<section className="app-surface-soft p-4">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <p className="app-kicker">Grupos</p>
+              <h2 className="mt-3 text-xl font-semibold tracking-[-0.03em]">Distribución de la lista</h2>
+            </div>
+            <p className="text-sm text-[var(--app-muted)]">{Object.keys(resumenGrupos).length} grupos activos</p>
+          </div>
+          <div className="mt-5 flex gap-3 overflow-x-auto pb-1">
+            {Object.entries(resumenGrupos).map(([grupo, cantidad]) => (
+              <div key={grupo} className="min-w-40 rounded-[18px] border border-[var(--app-line)] bg-white/70 p-4">
+                <p className="text-sm capitalize text-[var(--app-muted)]">{grupo.replace(/_/g, " ")}</p>
+                <p className="mt-2 text-2xl font-semibold tracking-[-0.04em]">{cantidad}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+</AdminDisclosure>
+      ) : null}
 
       {mostrarModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(24,24,23,0.28)] p-4 backdrop-blur-sm">

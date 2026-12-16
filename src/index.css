@@ -664,3 +664,9 @@ canvas {
   box-shadow: none;
   background: transparent;
 }
+
+.app-admin-shell .admin-guests-table th,
+.app-admin-shell .admin-guests-table td {
+  padding: 0.4rem 0.6rem;
+  font-size: 0.8125rem;
+}
