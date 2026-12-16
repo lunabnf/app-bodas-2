@@ -150,12 +150,8 @@ export default function AdminTransportPage() {
 
   return (
     <section className="space-y-3 text-[var(--app-ink)]">
-      <div className="app-surface p-4">
-        <p className="app-kicker">Desplazamientos</p>
-        <h1 className="app-page-title mt-1">Centro de coordinación del transporte</h1>
-        <p className="mt-2 text-sm max-w-3xl text-[var(--app-muted)]">
-          Gestiona trayectos oficiales, detecta demanda real y coordina coches compartidos desde una sola vista.
-        </p>
+      <div className="space-y-2">
+        <h1 className="text-xl font-semibold">Centro de coordinación del transporte</h1>
       </div>
 
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-3">
@@ -218,7 +214,7 @@ export default function AdminTransportPage() {
 
           <div className="space-y-3">
             {trips.map((trip) => (
-              <article key={trip.id} className="app-surface-soft p-4">
+              <article key={trip.id} className="app-surface-soft admin-overview-stat px-3 py-2">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <h3 className="text-lg font-semibold">{trip.titulo}</h3>
@@ -258,7 +254,7 @@ export default function AdminTransportPage() {
 </AdminDisclosure>
 <div className="space-y-3">
               {sortNotices(notices).map((notice) => (
-                <article key={notice.id} className="app-surface-soft p-4">
+                <article key={notice.id} className="app-surface-soft admin-overview-stat px-3 py-2">
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <h3 className="text-base font-semibold">{notice.titulo}</h3>
@@ -304,7 +300,7 @@ export default function AdminTransportPage() {
 
         <div className="grid gap-4 lg:grid-cols-2">
           {filteredRequests.map((request) => (
-            <article key={request.id} className="app-surface-soft p-4">
+            <article key={request.id} className="app-surface-soft admin-overview-stat px-3 py-2">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <h3 className="text-lg font-semibold">{request.guestName}</h3>
@@ -350,7 +346,7 @@ export default function AdminTransportPage() {
         <h2 className="app-section-heading">Coches compartidos</h2>
         <div className="grid gap-4 lg:grid-cols-2">
           {carpoolOffers.map((offer) => (
-            <article key={offer.id} className="app-surface-soft p-4">
+            <article key={offer.id} className="app-surface-soft admin-overview-stat px-3 py-2">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <h3 className="text-lg font-semibold">{offer.driverName}</h3>

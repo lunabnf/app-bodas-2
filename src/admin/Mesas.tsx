@@ -228,27 +228,23 @@ export default function MesasAdmin() {
 
   return (
     <section className="space-y-3 text-[var(--app-ink)]">
-      <div className="app-surface p-4">
-        <p className="app-kicker">Mesas</p>
-        <h1 className="app-page-title mt-1">Mesas y distribución</h1>
-        <p className="mt-2 text-sm max-w-3xl text-[var(--app-muted)]">
-          Gestiona invitados confirmados, crea mesas por plantilla y organiza el plano de forma compacta para bodas grandes.
-        </p>
+      <div className="space-y-2">
+        <h1 className="text-xl font-semibold">Mesas y distribución</h1>
 
         <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <article className="app-surface-soft p-4">
+          <article className="app-surface-soft admin-overview-stat px-3 py-2">
             <p className="text-xs uppercase tracking-[0.14em] text-[var(--app-muted)]">Invitados totales</p>
             <p className="mt-2 text-2xl font-semibold">{metrics.total}</p>
           </article>
-          <article className="app-surface-soft p-4">
+          <article className="app-surface-soft admin-overview-stat px-3 py-2">
             <p className="text-xs uppercase tracking-[0.14em] text-[var(--app-muted)]">Confirmados activos</p>
             <p className="mt-2 text-2xl font-semibold">{metrics.assignable}</p>
           </article>
-          <article className="app-surface-soft p-4">
+          <article className="app-surface-soft admin-overview-stat px-3 py-2">
             <p className="text-xs uppercase tracking-[0.14em] text-[var(--app-muted)]">Sin asignar</p>
             <p className="mt-2 text-2xl font-semibold">{metrics.assignableWithoutTable}</p>
           </article>
-          <article className="app-surface-soft p-4">
+          <article className="app-surface-soft admin-overview-stat px-3 py-2">
             <p className="text-xs uppercase tracking-[0.14em] text-[var(--app-muted)]">Con intolerancias</p>
             <p className="mt-2 text-2xl font-semibold">{metrics.withAllergies}</p>
           </article>

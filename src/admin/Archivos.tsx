@@ -67,15 +67,12 @@ export default function Archivos() {
 
   return (
     <div className="space-y-3 px-0 py-0 text-[var(--app-ink)] sm:px-0">
-      <div className="app-surface p-4">
-        <h1 className="app-page-title">Gestión de archivos</h1>
-        <p className="mt-3 text-[var(--app-muted)]">
-          Centraliza documentos internos y revisa también las fotos reales subidas por invitados desde la zona pública.
-        </p>
+      <div className="space-y-2">
+        <h1 className="text-xl font-semibold">Gestión de archivos</h1>
       </div>
 
-      <div className="app-surface-soft p-4">
-        <div className="md:hidden">
+      <div className="app-surface-soft admin-overview-stat px-3 py-2">
+        <div>
           <label className="mb-2 block text-sm font-medium text-[var(--app-muted)]">
             Carpeta activa
           </label>
@@ -92,22 +89,7 @@ export default function Archivos() {
           </select>
         </div>
 
-        <div className="hidden flex-wrap gap-2 md:flex">
-          {CARPETAS_BASE.map((carpeta) => (
-            <button
-              key={carpeta}
-              type="button"
-              onClick={() => setCarpetaActiva(carpeta)}
-              className={`rounded-full border px-4 py-2 text-sm font-medium transition ${
-                carpetaActiva === carpeta
-                  ? "border-[var(--app-ink)] bg-[var(--app-ink)] text-[#f8f7f3] shadow-[0_10px_24px_rgba(24,24,23,0.12)]"
-                  : "border-[var(--app-line)] bg-[rgba(255,255,255,0.88)] text-[var(--app-ink)] hover:bg-white"
-              }`}
-            >
-              {carpeta}
-            </button>
-          ))}
-        </div>
+
       </div>
 
       <div className="app-panel p-4">

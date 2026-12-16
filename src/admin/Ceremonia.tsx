@@ -257,32 +257,27 @@ export default function Ceremonia() {
 
   return (
     <section className="space-y-3 text-[var(--app-ink)]">
-      <div className="app-surface p-4">
-        <p className="app-kicker">Ceremonia</p>
-        <h1 className="app-page-title mt-1">Ceremonia y asientos</h1>
-        <p className="mt-2 text-sm max-w-3xl text-[var(--app-muted)]">
-          Usa los mismos invitados confirmados del sistema que ya alimentan RSVP, invitados y mesas.
-          Aquí solo decidimos su posición en el croquis de ceremonia.
-        </p>
+      <div className="space-y-2">
+        <h1 className="text-xl font-semibold">Ceremonia y asientos</h1>
 
         <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-2 xl:grid-cols-5">
-          <article className="app-surface-soft p-4">
+          <article className="app-surface-soft admin-overview-stat px-3 py-2">
             <p className="text-xs uppercase tracking-[0.14em] text-[var(--app-muted)]">Confirmados activos</p>
             <p className="mt-2 text-2xl font-semibold">{metrics.totalConfirmados}</p>
           </article>
-          <article className="app-surface-soft p-4">
+          <article className="app-surface-soft admin-overview-stat px-3 py-2">
             <p className="text-xs uppercase tracking-[0.14em] text-[var(--app-muted)]">Asignados</p>
             <p className="mt-2 text-2xl font-semibold">{metrics.totalAsignados}</p>
           </article>
-          <article className="app-surface-soft p-4">
+          <article className="app-surface-soft admin-overview-stat px-3 py-2">
             <p className="text-xs uppercase tracking-[0.14em] text-[var(--app-muted)]">Sin asignar</p>
             <p className="mt-2 text-2xl font-semibold">{metrics.totalSinAsignar}</p>
           </article>
-          <article className="app-surface-soft p-4">
+          <article className="app-surface-soft admin-overview-stat px-3 py-2">
             <p className="text-xs uppercase tracking-[0.14em] text-[var(--app-muted)]">Izquierda</p>
             <p className="mt-2 text-2xl font-semibold">{metrics.leftAssigned}/{metrics.leftCapacity}</p>
           </article>
-          <article className="app-surface-soft p-4">
+          <article className="app-surface-soft admin-overview-stat px-3 py-2">
             <p className="text-xs uppercase tracking-[0.14em] text-[var(--app-muted)]">Derecha</p>
             <p className="mt-2 text-2xl font-semibold">{metrics.rightAssigned}/{metrics.rightCapacity}</p>
           </article>

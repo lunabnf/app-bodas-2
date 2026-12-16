@@ -803,14 +803,10 @@ export default function Ajustes() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-3 px-0 py-0 text-[var(--app-ink)] sm:px-0">
-      <div className="app-surface p-4">
-        <div className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
+      <div className="space-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="max-w-3xl">
-            <p className="app-kicker">Configuración</p>
-            <h1 className="app-page-title mt-1">Ajustes y configuración</h1>
-            <p className="mt-3 text-[var(--app-muted)]">
-              Abre solo el bloque que quieras configurar.
-            </p>
+            <h1 className="text-xl font-semibold">Ajustes y configuración</h1>
           </div>
           <div className="flex flex-wrap gap-3">
             <button type="button" onClick={expandAll} className="app-button-secondary">

@@ -99,23 +99,19 @@ export default function ProgramaAdmin() {
 
   return (
     <section className="space-y-3 text-[var(--app-ink)]">
-      <div className="app-surface p-4">
-        <p className="app-kicker">Programa</p>
-        <h1 className="app-page-title mt-1">Programa del día</h1>
-        <p className="mt-2 text-sm max-w-3xl text-[var(--app-muted)]">
-          Organiza los momentos del día. Abre cada evento para editar sus detalles.
-        </p>
+      <div className="space-y-2">
+        <h1 className="text-xl font-semibold">Programa del día</h1>
 
         <div className="mt-3 grid grid-cols-3 gap-3">
-          <article className="app-surface-soft p-4">
+          <article className="app-surface-soft admin-overview-stat px-3 py-2">
             <p className="text-xs uppercase tracking-[0.14em] text-[var(--app-muted)]">Bloques totales</p>
             <p className="mt-2 text-2xl font-semibold">{document.items.length}</p>
           </article>
-          <article className="app-surface-soft p-4">
+          <article className="app-surface-soft admin-overview-stat px-3 py-2">
             <p className="text-xs uppercase tracking-[0.14em] text-[var(--app-muted)]">Visibles para invitados</p>
             <p className="mt-2 text-2xl font-semibold">{visibleCount}</p>
           </article>
-          <article className="app-surface-soft p-4">
+          <article className="app-surface-soft admin-overview-stat px-3 py-2">
             <p className="text-xs uppercase tracking-[0.14em] text-[var(--app-muted)]">Ocultos</p>
             <p className="mt-2 text-2xl font-semibold">{document.items.length - visibleCount}</p>
           </article>
@@ -180,7 +176,7 @@ export default function ProgramaAdmin() {
 
       <div className="space-y-4">
         {document.items.length === 0 ? (
-          <div className="app-surface-soft p-4">
+          <div className="app-surface-soft admin-overview-stat px-3 py-2">
             <EmptyState
               eyebrow="Empieza por el primer momento"
               title="Programa pendiente de completar"

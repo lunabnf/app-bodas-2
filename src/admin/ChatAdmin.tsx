@@ -142,13 +142,8 @@ export default function ChatAdmin() {
 
   return (
     <div className="space-y-3">
-      <div className="app-surface p-4">
-        <p className="app-kicker">Chat</p>
-        <h1 className="app-page-title mt-1">Salas del chat</h1>
-        <p className="mt-3 app-subtitle">
-          Crea salas para todos, para grupos concretos o por rango de edad. Si una sala usa edad,
-          el invitado necesita tener ese dato informado en su ficha.
-        </p>
+      <div className="space-y-2">
+        <h1 className="text-xl font-semibold">Salas del chat</h1>
       </div>
 
       <div className="grid gap-3 lg:grid-cols-[15rem_minmax(0,1fr)]">

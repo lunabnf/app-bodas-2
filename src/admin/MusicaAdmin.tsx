@@ -119,27 +119,23 @@ export default function MusicaAdmin() {
 
   return (
     <section className="space-y-3 text-[var(--app-ink)]">
-      <div className="app-surface p-4">
-        <p className="app-kicker">Música</p>
-        <h1 className="app-page-title mt-1">Ranking y moderación musical</h1>
-        <p className="mt-2 text-sm max-w-3xl text-[var(--app-muted)]">
-          Consulta las canciones más votadas y decide cuáles compartir con el DJ.
-        </p>
+      <div className="space-y-2">
+        <h1 className="text-xl font-semibold">Ranking y moderación musical</h1>
 
         <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <article className="app-surface-soft p-4">
+          <article className="app-surface-soft admin-overview-stat px-3 py-2">
             <p className="text-xs uppercase tracking-[0.14em] text-[var(--app-muted)]">Propuestas</p>
             <p className="mt-2 text-2xl font-semibold">{songs.length}</p>
           </article>
-          <article className="app-surface-soft p-4">
+          <article className="app-surface-soft admin-overview-stat px-3 py-2">
             <p className="text-xs uppercase tracking-[0.14em] text-[var(--app-muted)]">Visibles</p>
             <p className="mt-2 text-2xl font-semibold">{visibleCount}</p>
           </article>
-          <article className="app-surface-soft p-4">
+          <article className="app-surface-soft admin-overview-stat px-3 py-2">
             <p className="text-xs uppercase tracking-[0.14em] text-[var(--app-muted)]">Ocultas</p>
             <p className="mt-2 text-2xl font-semibold">{hiddenCount}</p>
           </article>
-          <article className="app-surface-soft p-4">
+          <article className="app-surface-soft admin-overview-stat px-3 py-2">
             <p className="text-xs uppercase tracking-[0.14em] text-[var(--app-muted)]">Votos totales</p>
             <p className="mt-2 text-2xl font-semibold">{totalVotes}</p>
           </article>
@@ -208,7 +204,7 @@ export default function MusicaAdmin() {
 
       <section className="space-y-4">
         {filteredSongs.length === 0 ? (
-          <div className="app-surface-soft p-4">
+          <div className="app-surface-soft admin-overview-stat px-3 py-2">
             <EmptyState
               eyebrow={songs.length === 0 ? "Participación pendiente" : "Sin resultados"}
               title={songs.length === 0 ? "Todavía no hay canciones propuestas" : "No hay propuestas en este filtro"}

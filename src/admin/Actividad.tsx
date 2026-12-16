@@ -1,3 +1,4 @@
+import AdminDisclosure from "../components/AdminDisclosure";
 import { persistentAction } from "../services/eventPersistenceService";
 import { useEffect, useMemo, useState } from "react";
 import { z } from "zod";
@@ -171,15 +172,11 @@ export default function ActividadAdmin() {
   }
 
   return (
-    <section className="space-y-3 px-0 py-0 text-[var(--app-ink)] sm:px-6">
-      <div className="app-surface p-4">
+    <section className="space-y-3 px-0 py-0 text-[var(--app-ink)] sm:px-0">
+      <div className="space-y-2">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <p className="app-kicker">Actividad</p>
-            <h1 className="app-page-title mt-1">Actividad de la boda</h1>
-            <p className="mt-2 text-sm max-w-3xl text-[var(--app-muted)]">
-              Tu resumen de actividad. Abre una categoría para consultar sus movimientos.
-            </p>
+            <h1 className="text-xl font-semibold">Actividad de la boda</h1>
           </div>
           <button
             type="button"
@@ -201,30 +198,31 @@ export default function ActividadAdmin() {
         </div>
       ) : null}
 
-      <section className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-        <article className="app-surface-soft p-4">
+      <section className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <article className="app-surface-soft admin-overview-stat px-3 py-2">
           <p className="text-sm text-[var(--app-muted)]">Confirmaciones</p>
           <p className="mt-1 text-2xl font-semibold">{metrics.confirmados}</p>
           <p className="mt-1 text-xs text-[var(--app-muted)]">Invitados que asistirán</p>
         </article>
-        <article className="app-surface-soft p-4">
+        <article className="app-surface-soft admin-overview-stat px-3 py-2">
           <p className="text-sm text-[var(--app-muted)]">Rechazos</p>
           <p className="mt-1 text-2xl font-semibold">{metrics.rechazados}</p>
           <p className="mt-1 text-xs text-[var(--app-muted)]">Invitados que no asistirán</p>
         </article>
-        <article className="app-surface-soft p-4">
+        <article className="app-surface-soft admin-overview-stat px-3 py-2">
           <p className="text-sm text-[var(--app-muted)]">Plazas transporte</p>
           <p className="mt-1 text-2xl font-semibold">{metrics.totalPlazasTransporte}</p>
           <p className="mt-1 text-xs text-[var(--app-muted)]">Solicitadas por invitados</p>
         </article>
-        <article className="app-surface-soft p-4">
+        <article className="app-surface-soft admin-overview-stat px-3 py-2">
           <p className="text-sm text-[var(--app-muted)]">RSVP con alergias</p>
           <p className="mt-1 text-2xl font-semibold">{metrics.totalConAlergias}</p>
           <p className="mt-1 text-xs text-[var(--app-muted)]">Dietas e intolerancias</p>
         </article>
       </section>
 
-      <section className="app-panel p-3">
+      <AdminDisclosure title="Filtros y opciones" hint={`${categoryOptions.find((option) => option.value === categoryFilter)?.label ?? "Todas"} · ${periodFilter === "todo" ? "Todo el periodo" : periodFilter === "hoy" ? "Hoy" : "Últimos 7 días"}${onlyImportant ? " · Solo importante" : ""}`}>
+<section className="app-panel p-3">
         <div className="flex flex-wrap items-center gap-3">
           <button type="button" onClick={expandAll} className="app-button-secondary">
             Expandir todo
@@ -264,6 +262,7 @@ export default function ActividadAdmin() {
           </label>
         </div>
       </section>
+</AdminDisclosure>
 
       {loading ? (
         <div className="app-surface-soft p-6 text-sm text-[var(--app-muted)]">Cargando actividad…</div>

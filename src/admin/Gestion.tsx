@@ -403,14 +403,11 @@ export default function Gestion({ initialTab = "general" }: GestionProps) {
 
   return (
     <div className="space-y-3 text-[var(--app-ink)]">
-      <section className="app-surface overflow-hidden p-4 sm:p-5">
-        <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+      <section className="space-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="max-w-3xl">
-            <p className="app-kicker">Panel de novios</p>
-            <h1 className="app-page-title mt-1">Tu boda, de un vistazo</h1>
-            <p className="mt-2 max-w-2xl text-sm text-[var(--app-muted)]">
-              Una vista sencilla para saber cómo avanza la boda y entrar directamente en lo que necesita atención.
-            </p>
+
+            <h1 className="text-xl font-semibold">Tu boda, de un vistazo</h1>
           </div>
           <div className="flex items-center gap-3 self-start rounded-full border border-[var(--app-line)] bg-[rgba(255,255,255,0.74)] px-4 py-2.5 text-sm text-[var(--app-muted)] lg:self-auto">
             <span className="h-2 w-2 rounded-full bg-[#5f8069]" />
@@ -419,7 +416,7 @@ export default function Gestion({ initialTab = "general" }: GestionProps) {
           </div>
         </div>
 
-        <div className="mt-4 grid gap-2 rounded-[24px] border border-[var(--app-line)] bg-[rgba(255,255,255,0.54)] p-2 md:grid-cols-3">
+        <div className="mt-2 grid grid-cols-3 gap-1 rounded-[24px] border border-[var(--app-line)] bg-[rgba(255,255,255,0.54)] p-2 ">
           {TAB_OPTIONS.map((item) => (
             <button
               key={item.id}
@@ -432,9 +429,6 @@ export default function Gestion({ initialTab = "general" }: GestionProps) {
               }`}
             >
               <p className="font-semibold">{item.label}</p>
-              <p className={`mt-1 hidden text-sm sm:block ${tab === item.id ? "text-[#d8d6cf]" : "text-[var(--app-muted)]"}`}>
-                {item.description}
-              </p>
             </button>
           ))}
         </div>
@@ -443,16 +437,9 @@ export default function Gestion({ initialTab = "general" }: GestionProps) {
       {tab === "general" ? (
         <div className="space-y-4">
           <section>
-            <div className="mb-5 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-              <div>
-                <p className="app-kicker">Vista general</p>
-                <h2 className="mt-3 text-2xl font-semibold tracking-[-0.04em] sm:text-3xl">La boda, de un vistazo</h2>
-              </div>
-              <p className="text-sm text-[var(--app-muted)]">
-                Apertura prevista: <span className="font-medium text-[var(--app-ink)]">{formatDate(guestOpeningDate)}</span>
-              </p>
-            </div>
-
+            <p className="mb-2 text-xs text-[var(--app-muted)]">
+              Apertura prevista: {formatDate(guestOpeningDate)}
+            </p>
             <div className="grid grid-cols-2 gap-3 xl:grid-cols-3">
               {!insights ? (
                 Array.from({ length: 6 }, (_, index) => (
@@ -468,24 +455,24 @@ export default function Gestion({ initialTab = "general" }: GestionProps) {
                   <Link
                     key={item.label}
                     to={item.to}
-                    className={`group app-surface-soft flex min-h-32 flex-col justify-between p-4 transition duration-200 hover:-translate-y-1 hover:border-[var(--app-line-strong)] hover:shadow-[0_22px_48px_rgba(53,52,48,0.09)] ${
+                    className={`group app-surface-soft flex min-h-24 flex-col justify-between px-3 py-2 transition duration-200 hover:-translate-y-1 hover:border-[var(--app-line-strong)] hover:shadow-[0_22px_48px_rgba(53,52,48,0.09)] ${
                       index === 0 ? "border-[var(--app-line-strong)]" : ""
                     }`}
                   >
                     <div>
                       <div className="flex items-start justify-between gap-2">
                         <div>
-                          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--app-muted)]">{item.eyebrow}</p>
-                          <h3 className="mt-1 text-lg font-semibold tracking-[-0.03em]">{item.label}</h3>
+
+                          <h3 className="text-sm font-semibold tracking-[-0.03em]">{item.label}</h3>
                         </div>
                         <span className="flex h-7 w-7 items-center justify-center rounded-full border border-[var(--app-line)] bg-[rgba(255,255,255,0.75)] text-lg transition group-hover:bg-[#181817] group-hover:text-[#f8f7f3]">
                           &rarr;
                         </span>
                       </div>
-                      <p className="mt-3 text-2xl font-semibold tracking-[-0.055em]">{item.metric}</p>
-                      <p className="mt-2 max-w-sm text-sm leading-5 text-[var(--app-muted)]">{item.description}</p>
+                      <p className="mt-2 text-xl font-semibold tracking-[-0.055em]">{item.metric}</p>
+
                     </div>
-                    <p className="mt-3 text-sm font-semibold">{item.action}</p>
+
                   </Link>
                 ))
               )}
@@ -494,11 +481,11 @@ export default function Gestion({ initialTab = "general" }: GestionProps) {
 
           <AdminDisclosure title="Pendientes y seguimiento" hint="Qué revisar, próximas tareas y últimos movimientos">
           <section className="grid gap-6 xl:grid-cols-[minmax(0,1.2fr)_minmax(320px,0.85fr)]">
-            <div className="app-surface-soft p-6">
+            <div className="app-surface-soft p-3">
               <div className="flex items-start justify-between gap-4">
                 <div>
                   <p className="app-kicker">Prioridades</p>
-                  <h2 className="mt-3 text-2xl font-semibold tracking-[-0.04em]">Qué falta por revisar</h2>
+                  <h2 className="mt-1 text-lg font-semibold tracking-[-0.04em]">Qué falta por revisar</h2>
                 </div>
                 <Link to={`${adminBasePath}/actividad`} className="app-button-secondary inline-flex">
                   Ver actividad
@@ -526,9 +513,9 @@ export default function Gestion({ initialTab = "general" }: GestionProps) {
             </div>
 
             <div className="space-y-3">
-              <div className="app-surface-soft p-6">
+              <div className="app-surface-soft p-3">
                 <p className="app-kicker">Próximas tareas</p>
-                <h2 className="mt-3 text-2xl font-semibold tracking-[-0.04em]">Siguiente foco</h2>
+                <h2 className="mt-1 text-lg font-semibold tracking-[-0.04em]">Siguiente foco</h2>
                 <div className="mt-5 space-y-3">
                   {nextCriticalTasks.length > 0 ? nextCriticalTasks.map((task) => (
                     <article key={task.id} className={`rounded-[20px] border p-4 ${toneClasses(getTaskTone(task))}`}>
@@ -552,9 +539,9 @@ export default function Gestion({ initialTab = "general" }: GestionProps) {
                 </div>
               </div>
 
-              <div className="app-surface-soft p-6">
+              <div className="app-surface-soft p-3">
                 <p className="app-kicker">Check-list</p>
-                <h2 className="mt-3 text-2xl font-semibold tracking-[-0.04em]">Avance de tareas</h2>
+                <h2 className="mt-1 text-lg font-semibold tracking-[-0.04em]">Avance de tareas</h2>
                 <div className="mt-5 space-y-3">
                   <div className="flex items-end justify-between gap-3">
                     <div>
@@ -574,9 +561,9 @@ export default function Gestion({ initialTab = "general" }: GestionProps) {
                 </div>
               </div>
 
-              <div className="app-surface-soft p-6">
+              <div className="app-surface-soft p-3">
                 <p className="app-kicker">Actividad reciente</p>
-                <h2 className="mt-3 text-2xl font-semibold tracking-[-0.04em]">Últimos hitos</h2>
+                <h2 className="mt-1 text-lg font-semibold tracking-[-0.04em]">Últimos hitos</h2>
                 <div className="mt-5 space-y-3">
                   {recentActivity.length > 0 ? recentActivity.map((item) => (
                     <article key={item.id} className="rounded-[20px] border border-[var(--app-line)] bg-[rgba(255,255,255,0.72)] p-4">
@@ -604,11 +591,11 @@ export default function Gestion({ initialTab = "general" }: GestionProps) {
       {tab === "agenda" ? (
         <div className="space-y-3">
           <section className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_20rem]">
-            <div className="app-surface-soft p-6">
+            <div className="app-surface-soft p-3">
               <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                 <div>
                   <p className="app-kicker">Agenda</p>
-                  <h2 className="mt-3 text-2xl font-semibold tracking-[-0.04em]">Planificación por fases</h2>
+                  <h2 className="mt-1 text-lg font-semibold tracking-[-0.04em]">Planificación por fases</h2>
                   <p className="mt-2 text-sm text-[var(--app-muted)]">
                     La agenda usa una plantilla inicial por evento y un hito de apertura a invitados calculado según el plan contratado.
                   </p>
@@ -640,7 +627,7 @@ export default function Gestion({ initialTab = "general" }: GestionProps) {
                 </div>
                 <div className="rounded-[20px] border border-[var(--app-line)] bg-[rgba(255,255,255,0.72)] p-4">
                   <p className="text-sm text-[var(--app-muted)]">Ventana activa</p>
-                  <p className="mt-3 text-2xl font-semibold tracking-[-0.04em]">{formatDate(baseDates.weddingDate)}</p>
+                  <p className="mt-1 text-lg font-semibold tracking-[-0.04em]">{formatDate(baseDates.weddingDate)}</p>
                   <p className="mt-2 text-sm text-[var(--app-muted)]">
                     La boda está programada para esta fecha y ordena automáticamente la recta final.
                   </p>
@@ -651,7 +638,7 @@ export default function Gestion({ initialTab = "general" }: GestionProps) {
                 {tasksByPhaseSummary.map((phase) => (
                   <article key={phase.id} className="rounded-[20px] border border-[var(--app-line)] bg-[rgba(255,255,255,0.72)] p-4">
                     <p className="text-sm text-[var(--app-muted)]">{phase.title}</p>
-                    <p className="mt-3 text-2xl font-semibold tracking-[-0.04em]">{phase.completed}/{phase.total}</p>
+                    <p className="mt-1 text-lg font-semibold tracking-[-0.04em]">{phase.completed}/{phase.total}</p>
                     <p className="mt-2 text-sm text-[var(--app-muted)]">
                       {phase.overdue} vencidas · {Math.max(phase.total - phase.completed, 0)} activas
                     </p>
@@ -660,7 +647,8 @@ export default function Gestion({ initialTab = "general" }: GestionProps) {
               </div>
             </div>
 
-            <div className="app-surface-soft p-6">
+<AdminDisclosure title="Añadir tarea">
+            <div className="app-surface-soft p-3">
               <p className="app-kicker">Añadir tarea</p>
               <div className="mt-4 space-y-3">
                 <input
@@ -696,15 +684,16 @@ export default function Gestion({ initialTab = "general" }: GestionProps) {
                 </button>
               </div>
             </div>
+</AdminDisclosure>
           </section>
 
           <section className="space-y-4">
             {agendaByPhase.map((phase) => (
-              <div key={phase.id} className="app-surface-soft p-6">
+              <div key={phase.id} className="app-surface-soft p-3">
                 <div className="flex items-start justify-between gap-4">
                   <div>
                     <p className="app-kicker">{phase.title}</p>
-                    <h3 className="mt-3 text-2xl font-semibold tracking-[-0.04em]">{phase.items.length} tareas</h3>
+                    <h3 className="mt-1 text-lg font-semibold tracking-[-0.04em]">{phase.items.length} tareas</h3>
                     <p className="mt-2 text-sm text-[var(--app-muted)]">
                       {phase.items.filter((task) => task.completed).length} completadas · {phase.items.filter((task) => !task.completed && getTaskTone(task) === "late").length} vencidas
                     </p>
@@ -872,11 +861,11 @@ export default function Gestion({ initialTab = "general" }: GestionProps) {
             </article>
           </section>
 
-          <section className="app-surface-soft p-6">
+          <section className="app-surface-soft p-3">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <p className="app-kicker">Check-list</p>
-                <h2 className="mt-3 text-2xl font-semibold tracking-[-0.04em]">Vista ejecutiva de tareas</h2>
+                <h2 className="mt-1 text-lg font-semibold tracking-[-0.04em]">Vista ejecutiva de tareas</h2>
               </div>
               <div className="grid w-full gap-3 sm:w-auto sm:grid-cols-2">
                 <select

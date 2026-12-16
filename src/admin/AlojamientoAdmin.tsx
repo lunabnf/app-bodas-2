@@ -145,23 +145,19 @@ export default function AlojamientoAdmin() {
 
   return (
     <section className="space-y-3 text-[var(--app-ink)]">
-      <div className="app-surface p-4">
-        <p className="app-kicker">Alojamientos</p>
-        <h1 className="app-page-title mt-1">Catálogo recomendado para invitados</h1>
-        <p className="mt-2 text-sm max-w-3xl text-[var(--app-muted)]">
-          Crea alojamientos recomendados y sigue el interés real de invitados para negociar bloqueos o precios de grupo.
-        </p>
+      <div className="space-y-2">
+        <h1 className="text-xl font-semibold">Catálogo recomendado para invitados</h1>
 
         <div className="mt-3 grid grid-cols-3 gap-3">
-          <article className="app-surface-soft p-4">
+          <article className="app-surface-soft admin-overview-stat px-3 py-2">
             <p className="text-xs uppercase tracking-[0.14em] text-[var(--app-muted)]">Alojamientos</p>
             <p className="mt-2 text-2xl font-semibold">{alojamientos.length}</p>
           </article>
-          <article className="app-surface-soft p-4">
+          <article className="app-surface-soft admin-overview-stat px-3 py-2">
             <p className="text-xs uppercase tracking-[0.14em] text-[var(--app-muted)]">Grupos interesados</p>
             <p className="mt-2 text-2xl font-semibold">{totalDemandGroups}</p>
           </article>
-          <article className="app-surface-soft p-4">
+          <article className="app-surface-soft admin-overview-stat px-3 py-2">
             <p className="text-xs uppercase tracking-[0.14em] text-[var(--app-muted)]">Personas potenciales</p>
             <p className="mt-2 text-2xl font-semibold">{totalDemandPersons}</p>
           </article>
@@ -290,19 +286,19 @@ export default function AlojamientoAdmin() {
         ) : null}
 
         <div className="grid gap-4 sm:grid-cols-3">
-          <article className="app-surface-soft p-4">
+          <article className="app-surface-soft admin-overview-stat px-3 py-2">
             <p className="text-xs uppercase tracking-[0.14em] text-[var(--app-muted)]">Promedio por alojamiento</p>
             <p className="mt-2 text-2xl font-semibold">
               {filteredDemand.length > 0 ? (filteredDemand.reduce((sum, item) => sum + item.estimatedPersons, 0) / filteredDemand.length).toFixed(1) : "0.0"}
             </p>
           </article>
-          <article className="app-surface-soft p-4">
+          <article className="app-surface-soft admin-overview-stat px-3 py-2">
             <p className="text-xs uppercase tracking-[0.14em] text-[var(--app-muted)]">Alojamientos con interés</p>
             <p className="mt-2 text-2xl font-semibold">
               {filteredDemand.filter((item) => item.groups > 0).length}
             </p>
           </article>
-          <article className="app-surface-soft p-4">
+          <article className="app-surface-soft admin-overview-stat px-3 py-2">
             <p className="text-xs uppercase tracking-[0.14em] text-[var(--app-muted)]">Comentarios recibidos</p>
             <p className="mt-2 text-2xl font-semibold">
               {filteredDemand.reduce(

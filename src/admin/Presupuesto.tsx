@@ -247,24 +247,18 @@ export default function Presupuesto() {
 
   if (loading) {
     return (
-      <section className="space-y-3 px-0 py-0 text-[var(--app-ink)] sm:px-6">
-        <div className="app-surface p-4">
-          <h1 className="app-page-title">Presupuesto</h1>
-          <p className="mt-3 text-sm text-[var(--app-muted)]">Cargando presupuesto del evento…</p>
+      <section className="space-y-3 px-0 py-0 text-[var(--app-ink)] sm:px-0">
+        <div className="space-y-2">
+          <h1 className="text-xl font-semibold">Presupuesto</h1>
+          <p role="status" className="text-sm text-[var(--app-muted)]">Cargando presupuesto…</p>
         </div>
       </section>
     );
   }
 
   return (
-    <section className="space-y-3 px-0 py-0 text-[var(--app-ink)] sm:px-6">
-      <div className="app-surface p-4">
-        <p className="app-kicker">Presupuesto</p>
-        <h1 className="app-page-title mt-1">Presupuesto de la boda</h1>
-        <p className="mt-2 text-sm max-w-3xl text-[var(--app-muted)]">
-          Totales a la vista. Despliega un concepto para editarlo o consulta el análisis cuando lo necesites.
-        </p>
-      </div>
+    <section className="space-y-3 px-0 py-0 text-[var(--app-ink)] sm:px-0">
+      <header><h1 className="text-xl font-semibold">Presupuesto</h1></header>
 
       {notice ? (
         <div
@@ -276,262 +270,38 @@ export default function Presupuesto() {
         </div>
       ) : null}
 
-      <div className="grid grid-cols-2 gap-3 xl:grid-cols-3">
-        <article className="app-surface-soft p-3">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 2xl:grid-cols-6">
+        <article className="app-surface-soft admin-overview-stat px-3 py-2" title="Base manual + cantidades planificadas.">
           <p className="text-xs uppercase tracking-[0.14em] text-[var(--app-muted)]">Previsto total</p>
           <p className="mt-1 text-2xl font-semibold">{formatCurrency(summary.plannedTotal)}</p>
-          <p className="mt-2 text-sm text-[var(--app-muted)]">Base manual + cantidades planificadas.</p>
         </article>
-        <article className="app-surface-soft p-3">
+        <article className="app-surface-soft admin-overview-stat px-3 py-2" title="Importe ya abonado o confirmado.">
           <p className="text-xs uppercase tracking-[0.14em] text-[var(--app-muted)]">Total pagado</p>
           <p className="mt-1 text-2xl font-semibold">{formatCurrency(summary.paidTotal)}</p>
-          <p className="mt-2 text-sm text-[var(--app-muted)]">Importe ya abonado o confirmado.</p>
         </article>
-        <article className="app-surface-soft p-3">
+        <article className="app-surface-soft admin-overview-stat px-3 py-2" title="Estimado actual menos pagos registrados.">
           <p className="text-xs uppercase tracking-[0.14em] text-[var(--app-muted)]">Pendiente actual</p>
           <p className="mt-1 text-2xl font-semibold">{formatCurrency(summary.pendingTotal)}</p>
-          <p className="mt-2 text-sm text-[var(--app-muted)]">Estimado actual menos pagos registrados.</p>
         </article>
-        <article className="app-surface-soft p-3">
+        <article className="app-surface-soft admin-overview-stat px-3 py-2" title="Con asistentes y plazas de transporte actuales.">
           <p className="text-xs uppercase tracking-[0.14em] text-[var(--app-muted)]">Estimado actual</p>
           <p className="mt-1 text-2xl font-semibold">{formatCurrency(summary.currentEstimatedTotal)}</p>
-          <p className="mt-2 text-sm text-[var(--app-muted)]">Con asistentes y plazas de transporte actuales.</p>
         </article>
-        <article className="app-surface-soft p-3">
+        <article className="app-surface-soft admin-overview-stat px-3 py-2" title="Diferencia entre previsto y estimado actual.">
           <p className="text-xs uppercase tracking-[0.14em] text-[var(--app-muted)]">Desviación</p>
           <p className={`mt-1 text-2xl font-semibold ${getDeviationTone(summary.deviationTotal)}`}>
             {summary.deviationTotal >= 0 ? "+" : ""}{formatCurrency(summary.deviationTotal)}
           </p>
-          <p className="mt-2 text-sm text-[var(--app-muted)]">Diferencia entre previsto y estimado actual.</p>
         </article>
-        <article className="app-surface-soft p-3">
+        <article className="app-surface-soft admin-overview-stat px-3 py-2" title="Cambio sobre la parte variable prevista.">
           <p className="text-xs uppercase tracking-[0.14em] text-[var(--app-muted)]">Impacto confirmaciones</p>
           <p className={`mt-1 text-2xl font-semibold ${getDeviationTone(summary.dynamicImpact)}`}>
             {summary.dynamicImpact >= 0 ? "+" : ""}{formatCurrency(summary.dynamicImpact)}
           </p>
-          <p className="mt-2 text-sm text-[var(--app-muted)]">Cambio sobre la parte variable prevista.</p>
         </article>
       </div>
 
-      <AdminDisclosure title="Análisis y alertas" hint="Desviaciones, pagos pendientes e impacto de las confirmaciones">
-      <div className="grid gap-4 xl:grid-cols-[1.05fr_0.95fr]">
-        <section className="app-panel space-y-3 p-4">
-          <div>
-            <p className="app-kicker">Correlación</p>
-            <h2 className="mt-2 text-2xl font-semibold tracking-[-0.03em]">Cómo se mueve el total</h2>
-            <p className="mt-2 text-sm text-[var(--app-muted)]">
-              Cada edición de un concepto impacta directamente en los totales superiores. Los conceptos variables además se recalculan con datos reales de invitados y transporte.
-            </p>
-          </div>
 
-          <div className="space-y-4">
-            <div className="rounded-[22px] border border-[var(--app-line)] bg-[rgba(255,255,255,0.76)] p-4">
-              <div className="flex items-center justify-between gap-3">
-                <p className="text-sm font-medium text-[var(--app-ink)]">Previsto vs actual</p>
-                <p className="text-sm text-[var(--app-muted)]">
-                  {formatCurrency(summary.plannedTotal)} vs {formatCurrency(summary.currentEstimatedTotal)}
-                </p>
-              </div>
-              <div className="mt-3 h-3 overflow-hidden rounded-full bg-[rgba(24,24,23,0.08)]">
-                <div
-                  className={`h-full rounded-full ${summary.currentEstimatedTotal > summary.plannedTotal ? "bg-red-500" : "bg-emerald-500"}`}
-                  style={{ width: ratioWidth(summary.currentEstimatedTotal, Math.max(summary.plannedTotal, summary.currentEstimatedTotal)) }}
-                />
-              </div>
-            </div>
-
-            <div className="rounded-[22px] border border-[var(--app-line)] bg-[rgba(255,255,255,0.76)] p-4">
-              <div className="flex items-center justify-between gap-3">
-                <p className="text-sm font-medium text-[var(--app-ink)]">Pagado vs pendiente</p>
-                <p className="text-sm text-[var(--app-muted)]">
-                  {formatCurrency(summary.paidTotal)} pagados · {formatCurrency(summary.pendingTotal)} pendientes
-                </p>
-              </div>
-              <div className="mt-3 h-3 overflow-hidden rounded-full bg-[rgba(24,24,23,0.08)]">
-                <div
-                  className="h-full rounded-full bg-[var(--app-ink)]"
-                  style={{ width: ratioWidth(summary.paidTotal, summary.currentEstimatedTotal) }}
-                />
-              </div>
-            </div>
-
-            <div className="grid gap-3 md:grid-cols-3">
-              <article className="rounded-[22px] border border-[var(--app-line)] bg-[rgba(255,255,255,0.76)] p-4">
-                <p className="text-xs uppercase tracking-[0.14em] text-[var(--app-muted)]">Conceptos activos</p>
-                <p className="mt-2 text-2xl font-semibold">{activeCount}</p>
-              </article>
-              <article className="rounded-[22px] border border-[var(--app-line)] bg-[rgba(255,255,255,0.76)] p-4">
-                <p className="text-xs uppercase tracking-[0.14em] text-[var(--app-muted)]">Variables activas</p>
-                <p className="mt-2 text-2xl font-semibold">{computedItems.filter((item) => item.active && item.type === "variable").length}</p>
-              </article>
-              <article className="rounded-[22px] border border-[var(--app-line)] bg-[rgba(255,255,255,0.76)] p-4">
-                <p className="text-xs uppercase tracking-[0.14em] text-[var(--app-muted)]">Inactivos</p>
-                <p className="mt-2 text-2xl font-semibold">{inactiveCount}</p>
-              </article>
-            </div>
-          </div>
-        </section>
-
-        <section className="app-panel space-y-3 p-4">
-          <div>
-            <p className="app-kicker">Origen de datos</p>
-            <h2 className="mt-2 text-2xl font-semibold tracking-[-0.03em]">Trazabilidad dinámica</h2>
-          </div>
-
-          {sourceBreakdown.length > 0 ? (
-            <div className="space-y-3">
-              {sourceBreakdown.map((source) => (
-                <article key={source.key} className="rounded-[22px] border border-[var(--app-line)] bg-[rgba(255,255,255,0.76)] p-4">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div>
-                      <p className="text-sm font-semibold text-[var(--app-ink)]">{source.label}</p>
-                      <p className="mt-1 text-sm text-[var(--app-muted)]">
-                        Cantidad actual: {source.currentQuantity} · Conceptos ligados: {source.linkedItems}
-                      </p>
-                    </div>
-                    <div className="text-right text-sm text-[var(--app-muted)]">
-                      <p>Previsto {formatCurrency(source.plannedAmount)}</p>
-                      <p>Actual {formatCurrency(source.currentAmount)}</p>
-                    </div>
-                  </div>
-                </article>
-              ))}
-            </div>
-          ) : (
-            <div className="rounded-[22px] border border-[var(--app-line)] bg-[rgba(255,255,255,0.76)] p-4 text-sm text-[var(--app-muted)]">
-              Aún no hay conceptos variables activos ligados a fuentes dinámicas.
-            </div>
-          )}
-        </section>
-      </div>
-
-      <div className="grid gap-4 xl:grid-cols-[1.05fr_0.95fr]">
-        <section className="app-panel space-y-3 p-4">
-          <div>
-            <p className="app-kicker">Lectura rápida</p>
-            <h2 className="mt-2 text-2xl font-semibold tracking-[-0.03em]">Estado del presupuesto</h2>
-          </div>
-
-          <div className="rounded-[22px] border border-[var(--app-line)] bg-[rgba(255,255,255,0.76)] p-4">
-            <div className="flex items-center justify-between gap-3">
-              <p className="text-sm text-[var(--app-muted)]">Pagado frente a estimado actual</p>
-              <p className="text-sm font-semibold text-[var(--app-ink)]">
-                {Math.round(progressRatio * 100)}%
-              </p>
-            </div>
-            <div className="mt-3 h-3 overflow-hidden rounded-full bg-[rgba(24,24,23,0.08)]">
-              <div
-                className="h-full rounded-full bg-[var(--app-ink)] transition-all"
-                style={{ width: `${progressRatio * 100}%` }}
-              />
-            </div>
-            <p className="mt-3 text-sm text-[var(--app-muted)]">
-              {formatCurrency(summary.paidTotal)} pagados de {formatCurrency(summary.currentEstimatedTotal)} estimados.
-            </p>
-          </div>
-
-          <div className="grid gap-3 md:grid-cols-2">
-            {categorySummary.slice(0, 4).map((category) => {
-              const ratio = category.current > 0 ? Math.min(category.paid / category.current, 1) : 0;
-              return (
-                <article key={category.category} className="rounded-[22px] border border-[var(--app-line)] bg-[rgba(255,255,255,0.76)] p-4">
-                  <p className="text-sm font-semibold text-[var(--app-ink)]">{category.label}</p>
-                  <p className="mt-1 text-xs uppercase tracking-[0.14em] text-[var(--app-muted)]">
-                    {category.count} concepto(s)
-                  </p>
-                  <p className="mt-3 text-sm text-[var(--app-muted)]">
-                    Actual {formatCurrency(category.current)}
-                  </p>
-                  <div className="mt-3 h-2 overflow-hidden rounded-full bg-[rgba(24,24,23,0.08)]">
-                    <div className="h-full rounded-full bg-[var(--app-ink)]" style={{ width: `${ratio * 100}%` }} />
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-        </section>
-
-        <section className="app-panel space-y-3 p-4">
-          <div>
-            <p className="app-kicker">Alertas</p>
-            <h2 className="mt-2 text-2xl font-semibold tracking-[-0.03em]">Puntos que revisar</h2>
-          </div>
-
-          {alertItems.length > 0 ? (
-            <div className="space-y-3">
-              {alertItems.map((item) => {
-                const level = getBudgetAlertLevel(item);
-                const text = getBudgetAlertText(item);
-                return (
-                  <article
-                    key={item.id}
-                    className={`rounded-[22px] border px-4 py-4 ${
-                      level === "danger"
-                        ? "border-red-300/70 bg-red-50/80"
-                        : "border-amber-300/70 bg-amber-50/80"
-                    }`}
-                  >
-                    <div className="flex flex-wrap items-center gap-2">
-                      <p className="text-sm font-semibold text-[var(--app-ink)]">{item.name}</p>
-                      <span className={`rounded-full px-3 py-1 text-xs font-semibold uppercase tracking-[0.14em] ${
-                        level === "danger" ? "bg-red-100 text-red-800" : "bg-amber-100 text-amber-800"
-                      }`}>
-                        {level === "danger" ? "Desviado" : "Pendiente"}
-                      </span>
-                    </div>
-                    {text ? <p className="mt-2 text-sm text-[var(--app-muted)]">{text}</p> : null}
-                  </article>
-                );
-              })}
-            </div>
-          ) : (
-            <div className="rounded-[22px] border border-emerald-300/70 bg-emerald-50/80 px-4 py-4 text-sm text-emerald-800">
-              No hay alertas destacadas ahora mismo. El presupuesto está alineado con lo previsto o controlado por pagos registrados.
-            </div>
-          )}
-        </section>
-      </div>
-
-      <section className="app-panel space-y-3 p-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <p className="app-kicker">Impacto real</p>
-            <h2 className="mt-2 text-2xl font-semibold tracking-[-0.03em]">Confirmaciones y costes variables</h2>
-          </div>
-          <button type="button" onClick={() => void loadBudgetState()} className="app-button-secondary">
-            Recalcular ahora
-          </button>
-        </div>
-
-          <div className="grid gap-3 md:grid-cols-4">
-          <article className="rounded-[22px] border border-[var(--app-line)] bg-[rgba(255,255,255,0.76)] p-4">
-            <p className="text-xs uppercase tracking-[0.14em] text-[var(--app-muted)]">Adultos confirmados</p>
-            <p className="mt-2 text-2xl font-semibold">{snapshot.adultosConfirmados}</p>
-          </article>
-          <article className="rounded-[22px] border border-[var(--app-line)] bg-[rgba(255,255,255,0.76)] p-4">
-            <p className="text-xs uppercase tracking-[0.14em] text-[var(--app-muted)]">Niños confirmados</p>
-            <p className="mt-2 text-2xl font-semibold">{snapshot.ninosConfirmados}</p>
-          </article>
-          <article className="rounded-[22px] border border-[var(--app-line)] bg-[rgba(255,255,255,0.76)] p-4">
-            <p className="text-xs uppercase tracking-[0.14em] text-[var(--app-muted)]">Total actual</p>
-            <p className="mt-2 text-2xl font-semibold">{snapshot.totalConfirmados}</p>
-          </article>
-          <article className="rounded-[22px] border border-[var(--app-line)] bg-[rgba(255,255,255,0.76)] p-4">
-            <p className="text-xs uppercase tracking-[0.14em] text-[var(--app-muted)]">Plazas solicitadas</p>
-            <p className="mt-2 text-2xl font-semibold">{dynamicContext.requestedTransportSeats}</p>
-          </article>
-          </div>
-
-          <div className="rounded-[22px] border border-[var(--app-line)] bg-[rgba(255,255,255,0.76)] p-4 text-sm text-[var(--app-muted)]">
-          Parte variable prevista: <strong className="text-[var(--app-ink)]">{formatCurrency(summary.dynamicPlannedTotal)}</strong>
-          {" · "}
-          Parte variable actual: <strong className="text-[var(--app-ink)]">{formatCurrency(summary.dynamicCurrentTotal)}</strong>
-          {" · "}
-          Snapshot asistentes actualizado: <strong className="text-[var(--app-ink)]">{new Date(snapshot.updatedAt).toLocaleString()}</strong>
-        </div>
-      </section>
-
-      </AdminDisclosure>
 
       <section className="app-panel space-y-3 p-4">
         <div className="flex flex-wrap gap-3">
@@ -819,6 +589,225 @@ export default function Presupuesto() {
         );
         })}
       </div>
+      <AdminDisclosure title="Análisis y alertas" hint="Desviaciones, pagos pendientes e impacto de las confirmaciones">
+      <div className="grid gap-4 xl:grid-cols-[1.05fr_0.95fr]">
+        <section className="app-panel space-y-3 p-4">
+          <div>
+            <p className="app-kicker">Correlación</p>
+            <h2 className="mt-2 text-2xl font-semibold tracking-[-0.03em]">Cómo se mueve el total</h2>
+            <p className="mt-2 text-sm text-[var(--app-muted)]">
+              Cada edición de un concepto impacta directamente en los totales superiores. Los conceptos variables además se recalculan con datos reales de invitados y transporte.
+            </p>
+          </div>
+
+          <div className="space-y-4">
+            <div className="rounded-[22px] border border-[var(--app-line)] bg-[rgba(255,255,255,0.76)] p-4">
+              <div className="flex items-center justify-between gap-3">
+                <p className="text-sm font-medium text-[var(--app-ink)]">Previsto vs actual</p>
+                <p className="text-sm text-[var(--app-muted)]">
+                  {formatCurrency(summary.plannedTotal)} vs {formatCurrency(summary.currentEstimatedTotal)}
+                </p>
+              </div>
+              <div className="mt-3 h-3 overflow-hidden rounded-full bg-[rgba(24,24,23,0.08)]">
+                <div
+                  className={`h-full rounded-full ${summary.currentEstimatedTotal > summary.plannedTotal ? "bg-red-500" : "bg-emerald-500"}`}
+                  style={{ width: ratioWidth(summary.currentEstimatedTotal, Math.max(summary.plannedTotal, summary.currentEstimatedTotal)) }}
+                />
+              </div>
+            </div>
+
+            <div className="rounded-[22px] border border-[var(--app-line)] bg-[rgba(255,255,255,0.76)] p-4">
+              <div className="flex items-center justify-between gap-3">
+                <p className="text-sm font-medium text-[var(--app-ink)]">Pagado vs pendiente</p>
+                <p className="text-sm text-[var(--app-muted)]">
+                  {formatCurrency(summary.paidTotal)} pagados · {formatCurrency(summary.pendingTotal)} pendientes
+                </p>
+              </div>
+              <div className="mt-3 h-3 overflow-hidden rounded-full bg-[rgba(24,24,23,0.08)]">
+                <div
+                  className="h-full rounded-full bg-[var(--app-ink)]"
+                  style={{ width: ratioWidth(summary.paidTotal, summary.currentEstimatedTotal) }}
+                />
+              </div>
+            </div>
+
+            <div className="grid gap-3 md:grid-cols-3">
+              <article className="rounded-[22px] border border-[var(--app-line)] bg-[rgba(255,255,255,0.76)] p-4">
+                <p className="text-xs uppercase tracking-[0.14em] text-[var(--app-muted)]">Conceptos activos</p>
+                <p className="mt-2 text-2xl font-semibold">{activeCount}</p>
+              </article>
+              <article className="rounded-[22px] border border-[var(--app-line)] bg-[rgba(255,255,255,0.76)] p-4">
+                <p className="text-xs uppercase tracking-[0.14em] text-[var(--app-muted)]">Variables activas</p>
+                <p className="mt-2 text-2xl font-semibold">{computedItems.filter((item) => item.active && item.type === "variable").length}</p>
+              </article>
+              <article className="rounded-[22px] border border-[var(--app-line)] bg-[rgba(255,255,255,0.76)] p-4">
+                <p className="text-xs uppercase tracking-[0.14em] text-[var(--app-muted)]">Inactivos</p>
+                <p className="mt-2 text-2xl font-semibold">{inactiveCount}</p>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        <section className="app-panel space-y-3 p-4">
+          <div>
+            <p className="app-kicker">Origen de datos</p>
+            <h2 className="mt-2 text-2xl font-semibold tracking-[-0.03em]">Trazabilidad dinámica</h2>
+          </div>
+
+          {sourceBreakdown.length > 0 ? (
+            <div className="space-y-3">
+              {sourceBreakdown.map((source) => (
+                <article key={source.key} className="rounded-[22px] border border-[var(--app-line)] bg-[rgba(255,255,255,0.76)] p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <p className="text-sm font-semibold text-[var(--app-ink)]">{source.label}</p>
+                      <p className="mt-1 text-sm text-[var(--app-muted)]">
+                        Cantidad actual: {source.currentQuantity} · Conceptos ligados: {source.linkedItems}
+                      </p>
+                    </div>
+                    <div className="text-right text-sm text-[var(--app-muted)]">
+                      <p>Previsto {formatCurrency(source.plannedAmount)}</p>
+                      <p>Actual {formatCurrency(source.currentAmount)}</p>
+                    </div>
+                  </div>
+                </article>
+              ))}
+            </div>
+          ) : (
+            <div className="rounded-[22px] border border-[var(--app-line)] bg-[rgba(255,255,255,0.76)] p-4 text-sm text-[var(--app-muted)]">
+              Aún no hay conceptos variables activos ligados a fuentes dinámicas.
+            </div>
+          )}
+        </section>
+      </div>
+
+      <div className="grid gap-4 xl:grid-cols-[1.05fr_0.95fr]">
+        <section className="app-panel space-y-3 p-4">
+          <div>
+            <p className="app-kicker">Lectura rápida</p>
+            <h2 className="mt-2 text-2xl font-semibold tracking-[-0.03em]">Estado del presupuesto</h2>
+          </div>
+
+          <div className="rounded-[22px] border border-[var(--app-line)] bg-[rgba(255,255,255,0.76)] p-4">
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-sm text-[var(--app-muted)]">Pagado frente a estimado actual</p>
+              <p className="text-sm font-semibold text-[var(--app-ink)]">
+                {Math.round(progressRatio * 100)}%
+              </p>
+            </div>
+            <div className="mt-3 h-3 overflow-hidden rounded-full bg-[rgba(24,24,23,0.08)]">
+              <div
+                className="h-full rounded-full bg-[var(--app-ink)] transition-all"
+                style={{ width: `${progressRatio * 100}%` }}
+              />
+            </div>
+            <p className="mt-3 text-sm text-[var(--app-muted)]">
+              {formatCurrency(summary.paidTotal)} pagados de {formatCurrency(summary.currentEstimatedTotal)} estimados.
+            </p>
+          </div>
+
+          <div className="grid gap-3 md:grid-cols-2">
+            {categorySummary.slice(0, 4).map((category) => {
+              const ratio = category.current > 0 ? Math.min(category.paid / category.current, 1) : 0;
+              return (
+                <article key={category.category} className="rounded-[22px] border border-[var(--app-line)] bg-[rgba(255,255,255,0.76)] p-4">
+                  <p className="text-sm font-semibold text-[var(--app-ink)]">{category.label}</p>
+                  <p className="mt-1 text-xs uppercase tracking-[0.14em] text-[var(--app-muted)]">
+                    {category.count} concepto(s)
+                  </p>
+                  <p className="mt-3 text-sm text-[var(--app-muted)]">
+                    Actual {formatCurrency(category.current)}
+                  </p>
+                  <div className="mt-3 h-2 overflow-hidden rounded-full bg-[rgba(24,24,23,0.08)]">
+                    <div className="h-full rounded-full bg-[var(--app-ink)]" style={{ width: `${ratio * 100}%` }} />
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </section>
+
+        <section className="app-panel space-y-3 p-4">
+          <div>
+            <p className="app-kicker">Alertas</p>
+            <h2 className="mt-2 text-2xl font-semibold tracking-[-0.03em]">Puntos que revisar</h2>
+          </div>
+
+          {alertItems.length > 0 ? (
+            <div className="space-y-3">
+              {alertItems.map((item) => {
+                const level = getBudgetAlertLevel(item);
+                const text = getBudgetAlertText(item);
+                return (
+                  <article
+                    key={item.id}
+                    className={`rounded-[22px] border px-4 py-4 ${
+                      level === "danger"
+                        ? "border-red-300/70 bg-red-50/80"
+                        : "border-amber-300/70 bg-amber-50/80"
+                    }`}
+                  >
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="text-sm font-semibold text-[var(--app-ink)]">{item.name}</p>
+                      <span className={`rounded-full px-3 py-1 text-xs font-semibold uppercase tracking-[0.14em] ${
+                        level === "danger" ? "bg-red-100 text-red-800" : "bg-amber-100 text-amber-800"
+                      }`}>
+                        {level === "danger" ? "Desviado" : "Pendiente"}
+                      </span>
+                    </div>
+                    {text ? <p className="mt-2 text-sm text-[var(--app-muted)]">{text}</p> : null}
+                  </article>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="rounded-[22px] border border-emerald-300/70 bg-emerald-50/80 px-4 py-4 text-sm text-emerald-800">
+              No hay alertas destacadas ahora mismo. El presupuesto está alineado con lo previsto o controlado por pagos registrados.
+            </div>
+          )}
+        </section>
+      </div>
+
+      <section className="app-panel space-y-3 p-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="app-kicker">Impacto real</p>
+            <h2 className="mt-2 text-2xl font-semibold tracking-[-0.03em]">Confirmaciones y costes variables</h2>
+          </div>
+          <button type="button" onClick={() => void loadBudgetState()} className="app-button-secondary">
+            Recalcular ahora
+          </button>
+        </div>
+
+          <div className="grid gap-3 md:grid-cols-4">
+          <article className="rounded-[22px] border border-[var(--app-line)] bg-[rgba(255,255,255,0.76)] p-4">
+            <p className="text-xs uppercase tracking-[0.14em] text-[var(--app-muted)]">Adultos confirmados</p>
+            <p className="mt-2 text-2xl font-semibold">{snapshot.adultosConfirmados}</p>
+          </article>
+          <article className="rounded-[22px] border border-[var(--app-line)] bg-[rgba(255,255,255,0.76)] p-4">
+            <p className="text-xs uppercase tracking-[0.14em] text-[var(--app-muted)]">Niños confirmados</p>
+            <p className="mt-2 text-2xl font-semibold">{snapshot.ninosConfirmados}</p>
+          </article>
+          <article className="rounded-[22px] border border-[var(--app-line)] bg-[rgba(255,255,255,0.76)] p-4">
+            <p className="text-xs uppercase tracking-[0.14em] text-[var(--app-muted)]">Total actual</p>
+            <p className="mt-2 text-2xl font-semibold">{snapshot.totalConfirmados}</p>
+          </article>
+          <article className="rounded-[22px] border border-[var(--app-line)] bg-[rgba(255,255,255,0.76)] p-4">
+            <p className="text-xs uppercase tracking-[0.14em] text-[var(--app-muted)]">Plazas solicitadas</p>
+            <p className="mt-2 text-2xl font-semibold">{dynamicContext.requestedTransportSeats}</p>
+          </article>
+          </div>
+
+          <div className="rounded-[22px] border border-[var(--app-line)] bg-[rgba(255,255,255,0.76)] p-4 text-sm text-[var(--app-muted)]">
+          Parte variable prevista: <strong className="text-[var(--app-ink)]">{formatCurrency(summary.dynamicPlannedTotal)}</strong>
+          {" · "}
+          Parte variable actual: <strong className="text-[var(--app-ink)]">{formatCurrency(summary.dynamicCurrentTotal)}</strong>
+          {" · "}
+          Snapshot asistentes actualizado: <strong className="text-[var(--app-ink)]">{new Date(snapshot.updatedAt).toLocaleString()}</strong>
+        </div>
+      </section>
+
+      </AdminDisclosure>
     </section>
   );
 }

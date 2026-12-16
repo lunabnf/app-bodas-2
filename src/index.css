@@ -670,3 +670,22 @@ canvas {
   padding: 0.4rem 0.6rem;
   font-size: 0.8125rem;
 }
+
+/* Overview density is shared by wedding admin modules, not guest screens. */
+.app-admin-shell .admin-overview-stat > p:first-child {
+  font-size: 0.75rem;
+  letter-spacing: normal;
+  text-transform: none;
+}
+.app-admin-shell .admin-overview-stat > p:nth-child(2) {
+  margin-top: 0.25rem;
+  font-size: 1.25rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.app-admin-shell .admin-overview-stat > p:nth-child(n+3) {
+  margin-top: 0.125rem;
+  font-size: 0.75rem;
+}
+
+.app-admin-shell .admin-overview-stat { padding: 0.5rem 0.75rem; }
