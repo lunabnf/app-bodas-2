@@ -47,3 +47,13 @@ Las preferencias visuales de paneles y la telemetría local de marketing no cont
 - La prueba ampliada carga dos bodas con sus 24 documentos, datos distintos e identificadores de filas repetidos entre bodas. Vacía la caché y alterna entre ambas; verifica los documentos guardados y las lecturas mediante los servicios de la aplicación, incluidas fotos y archivos.
 - Comprueba en ambos sentidos que los administradores y los tokens invitados no pueden leer, escribir ni descargar datos de la otra boda. Eliminar un archivo de una boda conserva el archivo con el mismo identificador local en la otra.
 - Esta verificación usa PostgreSQL embebido con las migraciones reales. La comprobación de Supabase staging sigue pendiente de una conexión autorizada al proyecto; no se ha aplicado ninguna migración remota en esta revisión.
+
+
+### Fiabilidad de formularios — 17 de diciembre de 2026
+
+- Las altas de invitados empiezan pendientes de RSVP, también después de recargar; la prueba de creación/cancelación comprueba este estado.
+- Recalcular el presupuesto actualiza los datos derivados sin reemplazar el borrador.
+- Programa, Presupuesto y Ajustes avisan de cambios sin guardar al navegar y solicitan el aviso nativo al cerrar o recargar. RouterProvider habilita el bloqueo manteniendo las rutas y guards existentes.
+- Verificación: build y lint correctos; 15 pruebas de autenticación y 17 de persistencia correctas.
+- Prueba de interfaz con Chrome headless y perfil temporal vacío, exclusivamente en localhost: cancelar la salida conserva Programa; guardar permite navegar; recalcular conserva el concepto editado; descartar permite navegar; Escape conserva Ajustes; guardar Ajustes persiste tras recargar. Sin errores JavaScript observados. La herramienta de navegador se instaló fuera del proyecto, sin añadir dependencias.
+- Estas comprobaciones son locales. No equivalen a desplegar ni validar la migración en staging.

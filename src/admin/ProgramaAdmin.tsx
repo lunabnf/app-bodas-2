@@ -1,3 +1,4 @@
+import UnsavedChangesGuard from "../components/UnsavedChangesGuard";
 import AdminDisclosure from "../components/AdminDisclosure";
 import { persistentAction } from "../services/eventPersistenceService";
 import { useMemo, useState } from "react";
@@ -31,6 +32,7 @@ function updateProgramItem(
 
 export default function ProgramaAdmin() {
   const [document, setDocument] = useState<WeddingProgramDocument>(() => getWeddingProgramDocument());
+  const [savedDocument, setSavedDocument] = useState(() => JSON.stringify(document));
   const [notice, setNotice] = useState<Notice>(null);
 
   const visibleCount = useMemo(
@@ -42,6 +44,7 @@ export default function ProgramaAdmin() {
     try {
       await saveWeddingProgramDocument(nextDocument);
       setDocument(nextDocument);
+      setSavedDocument(JSON.stringify(nextDocument));
       setNotice({ type: "success", text: successText });
     } catch (error) {
       setNotice({
@@ -99,6 +102,7 @@ export default function ProgramaAdmin() {
 
   return (
     <section className="space-y-3 text-[var(--app-ink)]">
+      <UnsavedChangesGuard dirty={JSON.stringify(document) !== savedDocument} />
       <div className="space-y-2">
         <h1 className="text-xl font-semibold">Programa del día</h1>
 

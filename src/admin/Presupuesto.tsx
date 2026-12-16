@@ -1,3 +1,4 @@
+import UnsavedChangesGuard from "../components/UnsavedChangesGuard";
 import AdminDisclosure from "../components/AdminDisclosure";
 import { persistentAction } from "../services/eventPersistenceService";
 import { useEffect, useMemo, useState } from "react";
@@ -62,6 +63,7 @@ function updateItem(items: BudgetItem[], itemId: string, patch: Partial<BudgetIt
 
 export default function Presupuesto() {
   const [document, setDocument] = useState<BudgetDocument>(() => getBudgetDocument());
+  const [savedDocument, setSavedDocument] = useState(() => JSON.stringify(document));
   const [notice, setNotice] = useState<Notice>(null);
   const [loading, setLoading] = useState(true);
   const [snapshot, setSnapshot] = useState(() => getGuestBudgetSnapshot());
@@ -76,17 +78,21 @@ export default function Presupuesto() {
     requestedTransportSeats: 0,
   });
 
-  async function loadBudgetState() {
+  async function loadBudgetState(resetDraft = false) {
     setLoading(true);
     const [context] = await Promise.all([getBudgetDynamicContext()]);
-    setDocument(getBudgetDocument());
+    if (resetDraft) {
+      const saved = getBudgetDocument();
+      setDocument(saved);
+      setSavedDocument(JSON.stringify(saved));
+    }
     setSnapshot(getGuestBudgetSnapshot());
     setDynamicContext(context);
     setLoading(false);
   }
 
   useEffect(() => {
-    void loadBudgetState();
+    void loadBudgetState(true);
   }, []);
 
   const computedItems = useMemo<BudgetComputedItem[]>(
@@ -181,7 +187,9 @@ export default function Presupuesto() {
   async function persist(nextDocument: BudgetDocument, successText: string) {
     try {
       await saveBudgetDocument(nextDocument);
-      setDocument(getBudgetDocument());
+      const saved = getBudgetDocument();
+      setDocument(saved);
+      setSavedDocument(JSON.stringify(saved));
       setNotice({ type: "success", text: successText });
     } catch (error) {
       setNotice({
@@ -248,6 +256,7 @@ export default function Presupuesto() {
   if (loading) {
     return (
       <section className="space-y-3 px-0 py-0 text-[var(--app-ink)] sm:px-0">
+      <UnsavedChangesGuard dirty={JSON.stringify(document) !== savedDocument} />
         <div className="space-y-2">
           <h1 className="text-xl font-semibold">Presupuesto</h1>
           <p role="status" className="text-sm text-[var(--app-muted)]">Cargando presupuesto…</p>
@@ -258,6 +267,7 @@ export default function Presupuesto() {
 
   return (
     <section className="space-y-3 px-0 py-0 text-[var(--app-ink)] sm:px-0">
+      <UnsavedChangesGuard dirty={JSON.stringify(document) !== savedDocument} />
       <header><h1 className="text-xl font-semibold">Presupuesto</h1></header>
 
       {notice ? (

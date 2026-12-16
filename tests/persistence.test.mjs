@@ -747,7 +747,9 @@ test("admin guest creation and cancellation survive reload without changing the 
     { ...guestsService.createEmptyGuestDraft(), nombre: "Invitado de prueba", grupo: "Familia" },
   ));
   assert.ok(created);
+  assert.equal(created.estado, "pendiente");
   await open();
+  assert.equal(guests.obtenerInvitadosSync().find((item) => item.token === created.token)?.estado, "pendiente");
   assert.equal(guests.obtenerInvitadosSync().find((item) => item.token === created.token)?.nombre, created.nombre);
   await persistence.persistEventAction(() => guestsService.removeGuest(created.token, created.nombre));
   await open();

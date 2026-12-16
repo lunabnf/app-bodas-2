@@ -1,3 +1,4 @@
+import UnsavedChangesGuard from "../components/UnsavedChangesGuard";
 import { fileDataUrl } from "../services/eventAssetsService";
 import { persistEventAction } from "../services/eventPersistenceService";
 import { useEffect, useMemo, useState } from "react";
@@ -7,13 +8,11 @@ import { getElementById } from "../lib/browser";
 import { readStorageWithSchema, writeStorage } from "../lib/storage";
 import {
   applyAppearanceSettings,
-  defaultAppearanceSettings,
   getAppearanceSettings,
   saveAppearanceSettings as saveAppearanceSettingsUnpersisted,
   type AppearanceSettings,
 } from "../services/appearanceService";
 import {
-  defaultWeddingSettings,
   getWeddingSettings,
   saveWeddingSettings as saveWeddingSettingsUnpersisted,
   type GuestHomeButtonTarget,
@@ -156,16 +155,14 @@ export default function Ajustes() {
   const { slug } = useParams();
   const adminBasePath = slug ? `/w/${slug}/admin` : "/w/demo/admin";
 
-  const [settingsDraft, setSettingsDraft] = useState(defaultWeddingSettings);
-  const [appearanceDraft, setAppearanceDraft] = useState<AppearanceSettings>(defaultAppearanceSettings);
+  const [settingsDraft, setSettingsDraft] = useState(getWeddingSettings);
+  const [appearanceDraft, setAppearanceDraft] = useState<AppearanceSettings>(getAppearanceSettings);
+  const [savedDraft, setSavedDraft] = useState(() => JSON.stringify([settingsDraft, appearanceDraft]));
   const [collapsed, setCollapsed] = useState<Record<SettingsSectionId, boolean>>(buildInitialCollapsedState);
   const [search, setSearch] = useState("");
   const [notice, setNotice] = useState("");
 
   useEffect(() => {
-    setSettingsDraft(getWeddingSettings());
-    const storedAppearance = getAppearanceSettings();
-    setAppearanceDraft(storedAppearance);
     setCollapsed(loadCollapsedState());
   }, []);
 
@@ -236,6 +233,7 @@ export default function Ajustes() {
       saveAppearanceSettingsUnpersisted(appearanceDraft);
     });
     applyAppearanceSettings(appearanceDraft);
+    setSavedDraft(JSON.stringify([settingsDraft, appearanceDraft]));
     setNotice("Ajustes guardados correctamente.");
   }
 
@@ -803,6 +801,7 @@ export default function Ajustes() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-3 px-0 py-0 text-[var(--app-ink)] sm:px-0">
+      <UnsavedChangesGuard dirty={JSON.stringify([settingsDraft, appearanceDraft]) !== savedDraft} />
       <div className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="max-w-3xl">

@@ -1,5 +1,5 @@
 import { lazy, Suspense, type ReactElement, useEffect } from "react";
-import { BrowserRouter, Routes, Route, Navigate, useLocation, useParams } from "react-router-dom";
+import { createBrowserRouter, RouterProvider, Routes, Route, Navigate, useLocation, useParams } from "react-router-dom";
 
 import { useAuth } from "./store/useAuth";
 import { scrollWindowToTop } from "./lib/browser";
@@ -256,12 +256,13 @@ function Root() {
   );
 }
 
-export default function App() {
+const router = createBrowserRouter([{ path: "*", element: (
+  <>
+    <ScrollToTopOnRouteChange />
+    <Root />
+  </>
+) }]);
 
-  return (
-    <BrowserRouter>
-      <ScrollToTopOnRouteChange />
-      <Root />
-    </BrowserRouter>
-  );
+export default function App() {
+  return <RouterProvider router={router} />;
 }

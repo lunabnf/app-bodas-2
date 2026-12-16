@@ -35,7 +35,7 @@ export function createEmptyGuestDraft(): GuestDraft {
     tipo: "Adulto",
     grupo: "",
     grupoTipo: "otros",
-    estado: "confirmado",
+    estado: "pendiente",
     mesa: "",
   };
 }
