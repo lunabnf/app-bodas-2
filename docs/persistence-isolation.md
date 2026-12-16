@@ -38,3 +38,12 @@ PGlite es una dependencia exclusivamente de desarrollo. El stub `auth.uid()` en 
 La revisión es por boda, no por fila: las escrituras simultáneas requieren resolver el conflicto recargando. El chat consulta mensajes cada cinco segundos y no adelanta la revisión de formularios abiertos; puede pedir recargar antes de enviar si otra sesión escribió. Las colecciones tienen un límite de 10.000 elementos y cada cambio JSON de 8 MB. Este almacenamiento agregado permite guardar RSVP y sus efectos de forma atómica; para grandes volúmenes habrá que pasar chat y archivos a servicios paginados/Storage sin debilitar las mismas reglas de acceso. Las subidas interrumpidas antes de confirmar pueden dejar bytes huérfanos; deben limpiarse mediante un mantenimiento administrativo con margen temporal y comprobación de referencias.
 
 Las preferencias visuales de paneles y la telemetría local de marketing no contienen los documentos compartidos de una boda. El CMS global de marketing/precios sigue siendo una función de plataforma fuera de esta migración de módulos de boda.
+
+
+## Verificación de seguridad y dos bodas — 16 de diciembre de 2026
+
+- Dependencias corregidas en `package-lock.json` dentro de los rangos existentes, sin `--force` ni dependencias nuevas. La auditoría npm posterior a la actualización devuelve cero vulnerabilidades conocidas; no equivale a certificar toda la aplicación.
+- Build, lint y 32 pruebas pasan (15 de acceso y 17 de persistencia).
+- La prueba ampliada carga dos bodas con sus 24 documentos, datos distintos e identificadores de filas repetidos entre bodas. Vacía la caché y alterna entre ambas; verifica los documentos guardados y las lecturas mediante los servicios de la aplicación, incluidas fotos y archivos.
+- Comprueba en ambos sentidos que los administradores y los tokens invitados no pueden leer, escribir ni descargar datos de la otra boda. Eliminar un archivo de una boda conserva el archivo con el mismo identificador local en la otra.
+- Esta verificación usa PostgreSQL embebido con las migraciones reales. La comprobación de Supabase staging sigue pendiente de una conexión autorizada al proyecto; no se ha aplicado ninguna migración remota en esta revisión.

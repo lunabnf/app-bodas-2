@@ -759,3 +759,118 @@ test("admin guest creation and cancellation survive reload without changing the 
   assert.deepEqual(await state("boda-b"), otherBefore);
   user = U;
 });
+
+test("two populated weddings retain every module across reloads and reject cross-wedding reads, writes and files", async () => {
+  const settings = await load("services/weddingSettingsService");
+  const appearance = await load("services/appearanceService");
+  const program = await load("services/programaService");
+  const budget = await load("services/guestBudgetService");
+  const management = await load("services/gestionTasksService");
+  const photos = await load("services/fotosService");
+  const files = await load("services/archivosService");
+  const guests = await load("services/invitadosService");
+  const cases = [
+    { slug: "boda-a", id: A, user: U, token: "66666666-6666-4666-8666-666666666666", label: "BODA_A", amount: 100 },
+    { slug: "boda-b", id: B, user: V, token: "77777777-7777-4777-8777-777777777777", label: "BODA_B", amount: 200 },
+  ];
+  for (const wedding of cases) {
+    user = wedding.user;
+    await open(wedding.slug);
+    const { token, label, amount } = wedding;
+    const bytes = Buffer.from(label).toString("base64");
+    wedding.photo = await ok("put_wedding_asset", { p_wedding_id: wedding.id, p_kind: "photo", p_name: label + ".png", p_mime: "image/png", p_base64: bytes });
+    wedding.file = await ok("put_wedding_asset", { p_wedding_id: wedding.id, p_kind: "file", p_name: label + ".txt", p_mime: "text/plain", p_base64: bytes });
+    // Deliberately reuse row IDs across weddings: only the wedding scope may select data.
+    const docs = {
+      "wedding.settings": { ...settings.defaultWeddingSettings, novio: label, novia: label, mostrarMesas: true, mostrarPrograma: true },
+      "wedding.appearance": { ...appearance.defaultAppearanceSettings, pageTitleRem: 2 + amount / 100 },
+      "wedding.programa": { ...program.defaultWeddingProgramDocument, items: [{ ...program.createEmptyProgramItem(0), id: "event", titulo: label, visible: true }] },
+      "wedding.invitados": [guest(token, label, { mesa: "table", notaPrivada: "PRIVATE_" + label })],
+      "wedding.tables": [{ id: "table", nombre: label, tipoMesa: "redonda", capacidad: 8, orden: 0, templateCategory: "personalizado", collapsed: false, invitadosTokens: [token], captainToken: token }],
+      "wedding.invitations": [{ holderToken: token, status: "confirmada", attendees: [], linkedGuestTokens: [token], responseCount: 1, updatedAt: 1 }],
+      "wedding.rsvps": [{ guestToken: token, guestName: label, attending: "si", adultos: 1, ninos: 0, detalles: [], timestamp: 1 }],
+      "wedding.ceremony.layout": { layoutType: "two_blocks_center_aisle", leftRows: 2, rightRows: 2, seatsPerRow: 4, centerAisleLabel: label, updatedAt: 1 },
+      "wedding.gestion": { tasks: [{ ...management.createEmptyGestionTask(0), id: "task", title: label }], updatedAt: 1 },
+      "wedding.budget.document": { items: [{ ...budget.createEmptyBudgetItem(0), id: "cost", name: label, plannedAmount: amount }], updatedAt: 1 },
+      "wedding.alojamientos": [{ id: "hotel", nombre: label, direccion: label, visible: true }],
+      "wedding.alojamientos.requests": [{ id: "interest", guestToken: token, guestName: label, accommodationId: "hotel", lodgingId: "hotel", needsLodging: true, interested: true, persons: 1, createdAt: 1, updatedAt: 1 }],
+      "wedding.transportes": [{ id: "bus", titulo: label, nombre: label, origen: label, destino: label, hora: "18:00", capacidad: 10, notas: "", estado: "activo" }],
+      "wedding.transportes.requests": [{ id: "request", guestToken: token, guestName: label, transportId: "bus", seats: 1, status: "solicitado", createdAt: 1, updatedAt: 1 }],
+      "wedding.transportes.notices": [{ id: "notice", titulo: label, mensaje: label, tipo: "info", fechaHora: "2026-12-16T18:00" }],
+      wedding_musica: [{ id: "song", title: label, artist: label, proposerGuestToken: token, visible: true, createdAt: 1 }],
+      wedding_musica_votes: [{ id: "vote", proposalId: "song", guestToken: token, createdAt: 1 }],
+      "wedding.chat.rooms": [{ id: "general", name: label, audience: "all", createdAt: 1, updatedAt: 1 }],
+      "wedding.chat.messages": [{ id: "message", roomId: "general", authorType: "guest", authorName: label, authorToken: token, body: label, createdAt: 1 }],
+      "wedding.fotos.invitados": [{ id: "photo", name: label + ".png", type: "image/png", size: label.length, dataUrl: "", assetId: wedding.photo, uploadedByName: label, uploadedByToken: token, createdAt: 1 }],
+      "wedding.archivos": [{ id: "file", nombre: label + ".txt", tipo: "text/plain", tamaño: label.length, url: "", assetId: wedding.file, carpeta: "General", fecha: "2026-12-16" }],
+      wedding_actividad: [{ id: "activity", tipo: "test", mensaje: label, timestamp: 1 }],
+      "wedding.logs": [{ id: "log", user: label, action: label, timestamp: 1 }],
+    };
+    await persistence.persistEventAction(() => {
+      for (const [key, value] of Object.entries(docs)) storage.writeStorage(scope.scopedStorageKey(key), value);
+    });
+    wedding.expected = await state(wedding.slug);
+    for (const [key, value] of Object.entries(docs)) assert.deepEqual(wedding.expected.documents[key], value, key);
+    assert.equal(wedding.expected.documents["wedding.guest-budget"].totalConfirmados, 1);
+    assert.equal(Object.keys(wedding.expected.documents).length, 24);
+  }
+  for (const wedding of [...cases, ...cases]) {
+    user = wedding.user;
+    persistence.resetEventPersistence();
+    scope.clearEventScope();
+    assert.deepEqual(await open(wedding.slug), wedding.expected);
+    assert.equal(settings.getWeddingSettings().novio, wedding.label);
+    assert.equal(program.getWeddingProgramDocument().items[0].titulo, wedding.label);
+    assert.equal(budget.getBudgetDocument().items[0].plannedAmount, wedding.amount);
+    assert.equal(guests.obtenerInvitadosSync()[0].token, wedding.token);
+    const checks = [
+      ["services/mesasService", "obtenerMesas", "nombre", wedding.label],
+      ["services/alojamientosService", "obtenerAlojamientos", "nombre", wedding.label],
+      ["services/alojamientosService", "obtenerSolicitudesAlojamiento", "guestToken", wedding.token],
+      ["services/transporteService", "obtenerTransportes", "nombre", wedding.label],
+      ["services/transporteService", "obtenerSolicitudesTransporte", "guestToken", wedding.token],
+      ["services/transporteService", "obtenerAvisosTransporte", "titulo", wedding.label],
+      ["services/musicaService", "obtenerSongProposals", "title", wedding.label],
+      ["services/musicaService", "obtenerSongVotes", "guestToken", wedding.token],
+      ["services/chatService", "getChatRooms", "name", wedding.label],
+      ["services/chatService", "getChatMessages", "body", wedding.label],
+      ["services/actividadService", "obtenerActividad", "mensaje", wedding.label],
+      ["services/logsService", "obtenerLogs", "action", wedding.label],
+      ["services/rsvpService", "obtenerTodosLosRSVP", "guestToken", wedding.token],
+    ];
+    for (const [module, method, field, expected] of checks) {
+      const service = await load(module);
+      const rows = await service[method]();
+      assert.equal(rows.length, 1, module);
+      assert.equal(rows[0][field], expected, module);
+    }
+    assert.equal(management.getGestionDocument().tasks.find((task) => task.id === "task")?.title, wedding.label);
+    assert.equal(appearance.getAppearanceSettings().pageTitleRem, 2 + wedding.amount / 100);
+
+    assert.equal((await photos.obtenerFotosInvitados())[0].dataUrl, "data:image/png;base64," + Buffer.from(wedding.label).toString("base64"));
+    assert.equal((await files.obtenerArchivos())[0].url, "data:text/plain;base64," + Buffer.from(wedding.label).toString("base64"));
+    const other = cases.find((entry) => entry.id !== wedding.id);
+    await denied("get_wedding_state", { p_slug: other.slug, p_admin: true });
+    await denied("save_wedding_state", { p_wedding_id: other.id, p_revision: other.expected.revision, p_admin: true, p_changes: { "wedding.settings": { novio: "forged" } } });
+    await denied("get_wedding_asset", { p_wedding_id: other.id, p_id: other.file });
+    user = null;
+    await denied("get_wedding_state", { p_slug: other.slug, p_token: wedding.token });
+    await denied("save_wedding_state", { p_wedding_id: other.id, p_revision: other.expected.revision, p_token: wedding.token, p_changes: { "wedding.chat.messages": [] } });
+    await denied("get_wedding_asset", { p_wedding_id: other.id, p_id: other.photo, p_token: wedding.token });
+    const own = await state(wedding.slug, false, wedding.token);
+    assert.ok(!JSON.stringify(own).includes(other.token));
+    assert.ok(!JSON.stringify(own).includes("PRIVATE_"));
+    assert.equal(own.documents["wedding.archivos"], undefined);
+    assert.equal(own.documents["wedding.budget.document"], undefined);
+  }
+  // Deleting an identically named file in A must not remove B's metadata or bytes.
+  user = U;
+  await open();
+  await persistence.persistEventAction(() => files.eliminarArchivo("file"));
+  await open();
+  assert.deepEqual(await files.obtenerArchivos(), []);
+  await denied("get_wedding_asset", { p_wedding_id: A, p_id: cases[0].file });
+  user = V;
+  assert.deepEqual(await open("boda-b"), cases[1].expected);
+  assert.equal((await files.obtenerArchivos()).length, 1);
+});
