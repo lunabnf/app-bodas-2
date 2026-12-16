@@ -39,8 +39,13 @@ export default function Archivos() {
   const inputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
-    void obtenerFotosInvitados().then(setGuestPhotos).catch((e: Error) => setNotice(e.message));
-    void obtenerArchivos().then(setArchivos).catch((e: Error) => setNotice(e.message));
+    let cancelled = false;
+    const onError = (error: unknown) => {
+      if (!cancelled) setNotice(error instanceof Error ? error.message : "No se pudieron cargar los archivos.");
+    };
+    void obtenerFotosInvitados().then((loaded) => { if (!cancelled) setGuestPhotos(loaded); }).catch(onError);
+    void obtenerArchivos().then((loaded) => { if (!cancelled) setArchivos(loaded); }).catch(onError);
+    return () => { cancelled = true; };
   }, []);
 
   const handleInput = async (event: React.ChangeEvent<HTMLInputElement>) => {

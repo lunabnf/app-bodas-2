@@ -876,3 +876,68 @@ test("two populated weddings retain every module across reloads and reject cross
   assert.deepEqual(await open("boda-b"), cases[1].expected);
   assert.equal((await files.obtenerArchivos()).length, 1);
 });
+
+test("asset downloads discard late responses after changing wedding or access context", async () => {
+  const assets = await load("services/eventAssetsService");
+  user = U;
+  await open();
+  const id = await ok("put_wedding_asset", {
+    p_wedding_id: A, p_kind: "file", p_name: "isolation.txt",
+    p_mime: "text/plain", p_base64: Buffer.from("WEDDING_A_ONLY").toString("base64"),
+  });
+  const response = await rpc("get_wedding_asset", { p_wedding_id: A, p_id: id, p_token: null });
+  assert.equal(response.error, null);
+  for (const destination of ["other-wedding", "public-view"]) {
+    user = U;
+    await open();
+    let release;
+    supabaseConfig.client = { rpc: () => new Promise(resolve => { release = resolve; }) };
+    const pending = assets.readEventAsset(id);
+    supabaseConfig.client = { rpc };
+    try {
+      if (destination === "other-wedding") {
+        user = V;
+        await open("boda-b");
+      } else {
+        user = null;
+        await open("boda-a", false);
+      }
+      release(response);
+      await assert.rejects(pending, /cambiado/);
+    } finally {
+      release(response);
+      supabaseConfig.client = { rpc };
+    }
+  }
+  user = U;
+  await open();
+  assert.equal(await assets.readEventAsset(id), response.data);
+});
+
+test("file preparation cancels on wedding changes and enforces the upload limit", async () => {
+  const assets = await load("services/eventAssetsService");
+  const OriginalReader = globalThis.FileReader;
+  let reader;
+  globalThis.FileReader = class {
+    constructor() { reader = this; }
+    readAsDataURL() {}
+  };
+  try {
+    user = U;
+    await open();
+    const pending = assets.fileDataUrl({ size: 10 });
+    user = V;
+    await open("boda-b");
+    reader.result = "data:text/plain;base64,QQ==";
+    reader.onload();
+    await assert.rejects(pending, /cambiado/);
+    const current = assets.fileDataUrl({ size: 10 });
+    reader.result = "data:text/plain;base64,Qg==";
+    reader.onload();
+    assert.equal(await current, "data:text/plain;base64,Qg==");
+    await assert.rejects(assets.fileDataUrl({ size: 8 * 1024 * 1024 + 1 }), /8 MB/);
+  } finally {
+    if (OriginalReader === undefined) delete globalThis.FileReader;
+    else globalThis.FileReader = OriginalReader;
+  }
+});

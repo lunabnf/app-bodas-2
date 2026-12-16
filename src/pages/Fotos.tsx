@@ -1,3 +1,5 @@
+import { fileDataUrl } from "../services/eventAssetsService";
+import { getEventScope } from "../services/eventScopeService";
 import { supabaseConfig } from "../services/supabaseConfig";
 import { persistentAction } from "../services/eventPersistenceService";
 import { useEffect, useRef, useState } from "react";
@@ -20,18 +22,6 @@ function formatPhotoDate(timestamp: number) {
   });
 }
 
-function readFileAsDataUrl(file: File) {
-  return new Promise<string>((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === "string") resolve(reader.result);
-      else reject(new Error("No se pudo leer la imagen."));
-    };
-    reader.onerror = () => reject(new Error("No se pudo leer la imagen."));
-    reader.readAsDataURL(file);
-  });
-}
-
 export default function Fotos() {
   const inputRef = useRef<HTMLInputElement | null>(null);
   const invitado = useAuth((state) => state.invitado);
@@ -40,7 +30,13 @@ export default function Fotos() {
   const [uploading, setUploading] = useState(false);
 
   useEffect(() => {
-    void obtenerFotosInvitados().then(setPhotos);
+    let cancelled = false;
+    void obtenerFotosInvitados()
+      .then((loaded) => { if (!cancelled) setPhotos(loaded); })
+      .catch((error: unknown) => {
+        if (!cancelled) setNotice(error instanceof Error ? error.message : "No se pudieron cargar las fotos.");
+      });
+    return () => { cancelled = true; };
   }, []);
 
   async function handleInput(event: React.ChangeEvent<HTMLInputElement>) {
@@ -51,10 +47,15 @@ export default function Fotos() {
     setNotice("");
 
     try {
+      const uploadScope = getEventScope();
       const nextPhotos: GuestPhoto[] = [];
 
       for (const file of files) {
-        const dataUrl = await readFileAsDataUrl(file);
+        if (getEventScope() !== uploadScope)
+          throw new Error("La boda ha cambiado. Se han cancelado las fotos pendientes.");
+        const dataUrl = await fileDataUrl(file);
+        if (getEventScope() !== uploadScope)
+          throw new Error("La boda ha cambiado. Se ha cancelado la subida.");
         const nextPhoto: GuestPhoto = {
           id: createId(),
           name: file.name,

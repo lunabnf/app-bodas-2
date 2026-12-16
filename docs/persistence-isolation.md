@@ -57,3 +57,13 @@ Las preferencias visuales de paneles y la telemetría local de marketing no cont
 - Verificación: build y lint correctos; 15 pruebas de autenticación y 17 de persistencia correctas.
 - Prueba de interfaz con Chrome headless y perfil temporal vacío, exclusivamente en localhost: cancelar la salida conserva Programa; guardar permite navegar; recalcular conserva el concepto editado; descartar permite navegar; Escape conserva Ajustes; guardar Ajustes persiste tras recargar. Sin errores JavaScript observados. La herramienta de navegador se instaló fuera del proyecto, sin añadir dependencias.
 - Estas comprobaciones son locales. No equivalen a desplegar ni validar la migración en staging.
+
+
+### Archivos en operaciones pendientes — 17 de diciembre de 2026
+
+- Reproducido: una descarga iniciada en A podía devolver su resultado después de abrir B. La nueva prueba falló antes de corregirlo.
+- Las descargas ahora descartan el resultado si cambia la boda o el contexto de acceso, incluida la salida de administrador hacia la vista pública de la misma boda.
+- La lectura previa a subir un archivo se cancela al cambiar de contexto. La galería usa esa misma lectura y el límite de 8 MB; un lote de fotos deja de procesarse si cambia la boda.
+- Fotos y Archivos ignoran respuestas de cargas iniciales después de desmontarse. La galería muestra los errores de descarga.
+- Verificación: 19 pruebas de persistencia y 15 de autenticación; build y lint correctos. Chrome con perfil temporal: subir un archivo sintético y recargar conserva el archivo, sin errores JavaScript.
+- Validación local con SQL real en PGlite; staging continúa pendiente.
