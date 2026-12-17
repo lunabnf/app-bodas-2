@@ -5,9 +5,12 @@ let activeScope: EventScope | null = null;
 
 export function routeEventSlug(): string | null {
   if (typeof window === "undefined") return null;
-  const match = window.location.pathname.match(/^\/(?:w|evento)\/([^/]+)/);
+  const base = import.meta.env.BASE_URL || "/";
+  const path = window.location.pathname;
+  const pathname = path.startsWith(base) ? path.slice(base.length - 1) : path;
+  const match = pathname.match(/^\/(?:w|evento)\/([^/]+)/);
   if (match?.[1]) return decodeURIComponent(match[1]).trim().toLowerCase();
-  const legacy = window.location.pathname.match(/^\/rsvp\/([^/]+)\/[^/]+$/);
+  const legacy = pathname.match(/^\/rsvp\/([^/]+)\/[^/]+$/);
   return legacy?.[1] ? decodeURIComponent(legacy[1]).toLowerCase() : null;
 }
 

@@ -1,0 +1,62 @@
+name: CI
+
+on:
+  push:
+    branches: [develop, main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Lint
+        run: npm run lint
+      - name: Tests
+        run: npm test
+      - name: Build
+        run: npm run build
+      - name: Compilar demo sin credenciales
+        if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
+        env:
+          VITE_APP_ENV: demo
+          VITE_ENABLE_SUPABASE_DATA: 'false'
+          VITE_ENABLE_DEV_ADMIN_BYPASS: 'false'
+        run: |
+          npm run build -- --base=/app-bodas-2/
+          cp dist/index.html dist/404.html
+          for route in demo pricing w/demo w/demo/programa w/demo/rsvp w/demo/admin; do
+            mkdir -p "dist/$route"
+            cp dist/index.html "dist/$route/index.html"
+          done
+      - uses: actions/upload-pages-artifact@v3
+        if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
+        with:
+          path: dist
+
+  preview:
+    needs: check
+    if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

@@ -41,7 +41,7 @@ export default function Invitados() {
   const rsvpBaseUrl = useMemo(() => {
     const origin = getBrowserLocation()?.origin ?? "";
     const resolvedSlug = slug ?? "demo";
-    return `${origin}/w/${resolvedSlug}/rsvp`;
+    return `${origin}${import.meta.env.BASE_URL}w/${resolvedSlug}/rsvp`;
   }, [slug]);
 
   const invitadosFiltrados = invitados.filter(

@@ -1,3 +1,4 @@
+import { legacyRsvpTokenTarget } from "./eventSite/paths";
 import { lazy, Suspense, type ReactElement, useEffect } from "react";
 import { createBrowserRouter, RouterProvider, Routes, Route, Navigate, useLocation, useParams } from "react-router-dom";
 
@@ -72,6 +73,7 @@ function RouteFallback() {
 
 function LegacyInvitationRedirect() {
   const { slug = "demo", token = "" } = useParams();
+  if (slug === "demo") return <Navigate to={legacyRsvpTokenTarget(token)} replace />;
   return <Navigate to={`/w/${encodeURIComponent(slug)}/rsvp/${encodeURIComponent(token)}`} replace />;
 }
 
@@ -261,7 +263,7 @@ const router = createBrowserRouter([{ path: "*", element: (
     <ScrollToTopOnRouteChange />
     <Root />
   </>
-) }]);
+) }], { basename: import.meta.env.BASE_URL });
 
 export default function App() {
   return <RouterProvider router={router} />;

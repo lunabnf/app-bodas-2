@@ -17,7 +17,7 @@ function normalizeGuest(raw: unknown, index: number): Guest {
   };
 
   return {
-    ...source,
+    ...pickValidOptionalFields(source),
     id: String(source.id ?? source.token ?? index + 1),
     token: source.token ?? createId(),
     nombre: source.nombre?.trim() || `Invitado ${index + 1}`,
@@ -45,6 +45,36 @@ function normalizeGuest(raw: unknown, index: number): Guest {
       ? { ceremonySeat: source.ceremonySeat }
       : {}),
   };
+}
+
+// Campos opcionales del flujo de invitación/RSVP que deben sobrevivir a la normalización.
+// Antes se descartaban al leer, y p. ej. un acompañante volvía a verse como titular
+// o un invitado bloqueado perdía el bloqueo.
+const PRESERVED_OPTIONAL_FIELDS = [
+  "invitationToken",
+  "invitationRole",
+  "personaEstado",
+  "accessState",
+  "assignmentState",
+  "menuEstado",
+  "alergias",
+  "intolerancias",
+  "notaPrivada",
+] as const satisfies readonly (keyof Guest)[];
+
+function pickValidOptionalFields(source: Partial<Guest>): Partial<Guest> {
+  const picked: Record<string, unknown> = {};
+  for (const field of PRESERVED_OPTIONAL_FIELDS) {
+    const value = source[field];
+    if (value === undefined || (field === "accessState" && picked["accessState"] === "bloqueado")) continue;
+    if (guestSchema.shape[field].safeParse(value).success) {
+      picked[field] = value;
+    } else if (field === "accessState" || field === "invitationRole" || field === "invitationToken") {
+      // Una identidad o permiso dañado nunca debe conceder acceso.
+      picked["accessState"] = "bloqueado";
+    }
+  }
+  return picked as Partial<Guest>;
 }
 
 function readLocalGuests(): Guest[] {
