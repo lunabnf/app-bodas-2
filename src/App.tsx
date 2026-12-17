@@ -1,7 +1,7 @@
 import { lazy, Suspense, type ReactElement, useEffect } from "react";
 import { BrowserRouter, Routes, Route, Navigate, useLocation, useParams } from "react-router-dom";
 
-import { useAuth } from "./store/useAuth";
+import { canManageWedding, useAuth } from "./store/useAuth";
 import { applyAppearanceSettings, getAppearanceSettings } from "./services/appearanceService";
 import { trackRouteView } from "./services/backofficeAnalyticsService";
 import { DEV_OPEN_WEDDING_ADMIN } from "./services/devAccessService";
@@ -28,6 +28,7 @@ const Musica = lazy(() => import("./pages/Musica"));
 const Fotos = lazy(() => import("./pages/Fotos"));
 const ChatPage = lazy(() => import("./pages/Chat"));
 const IdentificarInvitado = lazy(() => import("./pages/IdentificarInvitado"));
+const WeddingAdminLogin = lazy(() => import("./pages/WeddingAdminLogin"));
 
 const AdminLayout = lazy(() => import("./admin/AdminLayout"));
 const GestionAdmin = lazy(() => import("./admin/Gestion"));
@@ -69,16 +70,26 @@ function RouteFallback() {
 }
 
 function ProtectedRoute({ children }: { children: ReactElement }) {
-  if (DEV_OPEN_WEDDING_ADMIN) return children;
-  const esAdmin = useAuth((s) => s.esAdmin);
-  const esSuperAdmin = useAuth((s) => s.esSuperAdmin);
-  if (!esAdmin && !esSuperAdmin) return <Navigate to="/buscar-boda" replace />;
+  // Todos los hooks van antes de cualquier return (reglas de hooks de React).
+  const { slug } = useParams();
+  const auth = useAuth();
+
+  // Bypass solo en desarrollo local y solo en modo demo (sin Supabase).
+  if (DEV_OPEN_WEDDING_ADMIN && auth.authMode === "demo") return children;
+  if (!auth.authReady) return <RouteFallback />;
+  // La boda debe pertenecer al usuario (o ser backoffice).
+  if (!canManageWedding(auth, slug)) {
+    return <Navigate to={slug ? `/w/${slug}/login` : "/buscar-boda"} replace />;
+  }
   return children;
 }
 
 function SuperAdminRoute({ children }: { children: ReactElement }) {
   const esSuperAdmin = useAuth((s) => s.esSuperAdmin);
-  if (!esSuperAdmin) return <Navigate to="/backoffice/login" replace />;
+  const authReady = useAuth((s) => s.authReady);
+  const hasSession = useAuth((s) => s.authMode === "demo" || Boolean(s.userId));
+  if (!authReady) return <RouteFallback />;
+  if (!esSuperAdmin || !hasSession) return <Navigate to="/backoffice/login" replace />;
   return children;
 }
 
@@ -129,6 +140,7 @@ function Root() {
         <Route path="/acceso" element={<Navigate to="/buscar-boda" replace />} />
         <Route path="/login" element={<Navigate to="/buscar-boda" replace />} />
         <Route path="/w/:slug/acceso" element={<WeddingAccess />} />
+        <Route path="/w/:slug/login" element={<WeddingAdminLogin />} />
 
         {/* 2) Zona pública de boda */}
         <Route
@@ -262,9 +274,15 @@ function Root() {
 }
 
 export default function App() {
+  const restoreSession = useAuth((s) => s.restoreSession);
+
   useEffect(() => {
     applyAppearanceSettings(getAppearanceSettings());
   }, []);
+
+  useEffect(() => {
+    void restoreSession();
+  }, [restoreSession]);
 
   return (
     <BrowserRouter>

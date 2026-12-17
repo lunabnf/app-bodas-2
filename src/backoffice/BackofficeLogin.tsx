@@ -1,17 +1,19 @@
 import { useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import BrandMark from "../components/BrandMark";
+import { DEMO_HINTS } from "../services/authService";
 import { useAuth } from "../store/useAuth";
 
 export default function BackofficeLogin() {
   const navigate = useNavigate();
   const esSuperAdmin = useAuth((state) => state.esSuperAdmin);
+  const authReady = useAuth((state) => state.authReady);
   const loginBackoffice = useAuth((state) => state.loginBackoffice);
-  const [email, setEmail] = useState("backoffice@demo.com");
-  const [password, setPassword] = useState("backoffice");
+  const [email, setEmail] = useState(DEMO_HINTS?.backoffice.email ?? "");
+  const [password, setPassword] = useState(DEMO_HINTS?.backoffice.password ?? "");
   const [error, setError] = useState("");
 
-  if (esSuperAdmin) {
+  if (authReady && esSuperAdmin) {
     return <Navigate to="/backoffice" replace />;
   }
 
