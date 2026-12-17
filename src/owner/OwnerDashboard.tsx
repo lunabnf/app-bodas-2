@@ -171,7 +171,7 @@ export default function OwnerDashboard() {
           onChange={(e) => setAdminEmail(e.target.value)}
         />
         <button className="app-button-primary w-full" type="submit">
-          Crear borrador local
+          Crear borrador
         </button>
         {error ? <p className="text-sm text-red-400 sm:col-span-3">{error}</p> : null}
       </form>
