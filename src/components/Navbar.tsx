@@ -57,7 +57,9 @@ export default function Navbar() {
         <button
           onClick={() => setMenuOpen(!menuOpen)}
           className="flex h-11 w-11 items-center justify-center rounded-full border border-[var(--app-line)] bg-[rgba(255,255,255,0.9)] text-lg text-[var(--app-ink)] md:hidden"
-          aria-label="Abrir menú"
+          aria-label={menuOpen ? "Cerrar menú" : "Abrir menú"}
+          aria-expanded={menuOpen}
+          aria-controls="guest-mobile-menu"
         >
           {menuOpen ? "✕" : "☰"}
         </button>
@@ -133,8 +135,11 @@ export default function Navbar() {
       </div>
 
       <div
-        className={`mx-4 overflow-hidden rounded-[24px] border border-[var(--app-line)] bg-[rgba(255,255,255,0.94)] shadow-[var(--app-shadow-soft)] transition-all duration-300 md:hidden ${
-          menuOpen ? "mb-3 max-h-[36rem] py-3" : "mb-0 max-h-0 border-transparent py-0"
+        id="guest-mobile-menu"
+        hidden={!menuOpen}
+        onKeyDown={(event) => { if (event.key === "Escape") { setMenuOpen(false); document.querySelector<HTMLButtonElement>('[aria-controls="guest-mobile-menu"]')?.focus(); } }}
+        className={`mx-4 overflow-y-auto rounded-[24px] border border-[var(--app-line)] bg-[rgba(255,255,255,0.94)] shadow-[var(--app-shadow-soft)] transition-all duration-300 md:hidden ${
+          menuOpen ? "mb-3 max-h-[calc(100dvh-6rem)] py-3" : "mb-0 max-h-0 border-transparent py-0"
         }`}
       >
         <div className="grid grid-cols-2 gap-1 border-b border-[var(--app-line)] px-3 pb-3">

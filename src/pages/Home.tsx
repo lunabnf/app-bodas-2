@@ -119,10 +119,10 @@ export default function Home() {
   ];
 
   return (
-    <section className="mx-auto max-w-6xl space-y-6 px-4 pb-12 pt-8 sm:px-6 md:pb-16 md:pt-10 lg:px-8">
+    <section className="mx-auto max-w-6xl space-y-3 px-0 pb-8 pt-2 sm:space-y-6 sm:px-6 md:pb-16 md:pt-10 lg:px-8">
       <div className="app-surface overflow-hidden">
         <div className={`grid ${heroImage ? "lg:grid-cols-[1.08fr_0.92fr]" : ""}`}>
-          <div className="flex min-h-[34rem] flex-col justify-between p-7 sm:p-10 lg:p-12">
+          <div className="flex sm:min-h-[34rem] flex-col justify-between p-4 sm:p-10 lg:p-12">
             <div>
               <div className="flex flex-wrap items-center gap-2 text-sm text-[var(--app-muted)]">
                 <span className="rounded-full border border-[var(--app-line)] bg-white/70 px-3 py-1.5">
@@ -135,11 +135,11 @@ export default function Home() {
                 ) : null}
               </div>
 
-              <p className="app-kicker mt-10">
+              <p className="app-kicker mt-5 sm:mt-10">
                 {welcomeKicker}
               </p>
-              <h1 className="app-title mt-4 max-w-3xl">{coupleNames}</h1>
-              <p className="app-subtitle mt-6 max-w-2xl">
+              <h1 className="app-title mt-3 max-w-3xl break-words">{coupleNames}</h1>
+              <p className="app-subtitle mt-3 max-w-2xl !text-base !leading-6 sm:mt-6">
                 {settings.mensajeInvitacion.trim() ||
                   welcomeSubtitle ||
                   "Nos hace mucha ilusión compartir este día con vosotros. Aquí encontraréis todo lo necesario para disfrutarlo con calma."}
@@ -151,7 +151,7 @@ export default function Home() {
               ) : null}
             </div>
 
-            <div className="mt-10 flex flex-col gap-3 sm:flex-row">
+            <div className="mt-5 flex flex-col gap-2 sm:mt-10 sm:gap-3 sm:flex-row">
               <Link to={primaryHref} className="app-button-primary text-center">
                 {esAdmin || isLocalDemoAdminOpen
                   ? "Ir al panel de novios"
@@ -172,7 +172,7 @@ export default function Home() {
       </div>
 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        <article className="app-surface-soft flex min-h-56 flex-col justify-between p-6 md:col-span-2 xl:col-span-1">
+        <article className="app-surface-soft flex flex-col justify-between p-4 sm:min-h-56 sm:p-6 md:col-span-2 xl:col-span-1">
           <div>
             <p className="app-kicker">{invitado ? `Hola, ${invitado.nombre}` : "Tu espacio"}</p>
             <h2 className="mt-4 text-2xl font-semibold tracking-[-0.04em]">
@@ -193,7 +193,7 @@ export default function Home() {
           <Link
             key={item.label}
             to={item.to}
-            className="group app-surface-soft flex min-h-56 flex-col justify-between p-6 transition duration-200 hover:-translate-y-1 hover:border-[var(--app-line-strong)] hover:shadow-[0_22px_48px_rgba(53,52,48,0.09)]"
+            className="group app-surface-soft flex flex-col justify-between p-4 sm:min-h-56 sm:p-6 transition duration-200 hover:-translate-y-1 hover:border-[var(--app-line-strong)] hover:shadow-[0_22px_48px_rgba(53,52,48,0.09)]"
           >
             <div>
               <div className="flex items-start justify-between gap-4">
@@ -204,10 +204,10 @@ export default function Home() {
                   &rarr;
                 </span>
               </div>
-              <h2 className="mt-7 text-2xl font-semibold tracking-[-0.04em]">{item.label}</h2>
+              <h2 className="mt-3 text-lg sm:mt-7 sm:text-2xl font-semibold tracking-[-0.04em]">{item.label}</h2>
               <p className="mt-3 text-sm leading-6 text-[var(--app-muted)]">{item.description}</p>
             </div>
-            <p className="mt-6 text-sm font-semibold">Abrir</p>
+            <p className="mt-3 text-sm font-semibold sm:mt-6">Abrir</p>
           </Link>
         ))}
       </div>

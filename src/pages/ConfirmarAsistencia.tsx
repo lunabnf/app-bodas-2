@@ -354,10 +354,13 @@ export default function ConfirmarAsistencia() {
             {attending === "si" && (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm text-[var(--app-muted)] mb-1">Adultos</label>
+                  <label htmlFor="rsvp-adults" className="block text-sm text-[var(--app-muted)] mb-1">Adultos</label>
                   <input
                     type="number"
                     min={0}
+                    id="rsvp-adults"
+                    inputMode="numeric"
+                    step={1}
                     value={numAdults}
                     onChange={(e) => setNumAdults(Math.max(0, Number(e.target.value || 0)))}
                     className="w-full p-3"
@@ -365,10 +368,13 @@ export default function ConfirmarAsistencia() {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm text-[var(--app-muted)] mb-1">Niños</label>
+                  <label htmlFor="rsvp-children" className="block text-sm text-[var(--app-muted)] mb-1">Niños</label>
                   <input
                     type="number"
                     min={0}
+                    id="rsvp-children"
+                    inputMode="numeric"
+                    step={1}
                     value={numChildren}
                     onChange={(e) => setNumChildren(Math.max(0, Number(e.target.value || 0)))}
                     className="w-full p-3"
@@ -388,9 +394,11 @@ export default function ConfirmarAsistencia() {
                         <div key={`adult-${idx}`} className="rounded-[18px] border border-[var(--app-line)] bg-[rgba(255,255,255,0.72)] p-4">
                           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                             <div className="md:col-span-2">
-                              <label className="block text-sm text-[var(--app-muted)] mb-1">Nombre y apellidos</label>
+                              <label htmlFor={`adult-name-${idx}`} className="block text-sm text-[var(--app-muted)] mb-1">Nombre y apellidos</label>
                               <input
                                 type="text"
+                                id={`adult-name-${idx}`}
+                                autoComplete={`section-adult-${idx} name`}
                                 value={adult.fullName}
                                 onChange={(e) => onAdultChange(idx, "fullName", e.target.value)}
                                 className="w-full p-3"
@@ -458,9 +466,11 @@ export default function ConfirmarAsistencia() {
                         <div key={`child-${idx}`} className="rounded-[18px] border border-[var(--app-line)] bg-[rgba(255,255,255,0.72)] p-4">
                           <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
                             <div className="md:col-span-2">
-                              <label className="block text-sm text-[var(--app-muted)] mb-1">Nombre</label>
+                              <label htmlFor={`child-name-${idx}`} className="block text-sm text-[var(--app-muted)] mb-1">Nombre</label>
                               <input
                                 type="text"
+                                id={`child-name-${idx}`}
+                                autoComplete={`section-child-${idx} name`}
                                 value={child.fullName}
                                 onChange={(e) => onChildChange(idx, "fullName", e.target.value)}
                                 className="w-full p-3"
@@ -468,10 +478,12 @@ export default function ConfirmarAsistencia() {
                               />
                             </div>
                             <div>
-                              <label className="block text-sm text-[var(--app-muted)] mb-1">Edad (opcional)</label>
+                              <label htmlFor={`child-age-${idx}`} className="block text-sm text-[var(--app-muted)] mb-1">Edad (opcional)</label>
                               <input
                                 type="number"
                                 min={0}
+                                id={`child-age-${idx}`}
+                                inputMode="numeric"
                                 value={child.age ?? ""}
                                 onChange={(e) =>
                                   onChildChange(
