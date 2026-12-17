@@ -44,7 +44,35 @@ function normalizeGuest(raw: unknown, index: number): Guest {
     ...(ceremonySeatAssignmentSchema.safeParse(source.ceremonySeat).success
       ? { ceremonySeat: source.ceremonySeat }
       : {}),
+    ...pickValidOptionalFields(source),
   };
+}
+
+// Campos opcionales del flujo de invitación/RSVP que deben sobrevivir a la normalización.
+// Antes se descartaban al leer, y p. ej. un acompañante volvía a verse como titular
+// o un invitado bloqueado perdía el bloqueo.
+const PRESERVED_OPTIONAL_FIELDS = [
+  "invitationToken",
+  "invitationRole",
+  "personaEstado",
+  "accessState",
+  "assignmentState",
+  "menuEstado",
+  "alergias",
+  "intolerancias",
+  "notaPrivada",
+] as const satisfies readonly (keyof Guest)[];
+
+function pickValidOptionalFields(source: Partial<Guest>): Partial<Guest> {
+  const picked: Record<string, unknown> = {};
+  for (const field of PRESERVED_OPTIONAL_FIELDS) {
+    const value = source[field];
+    if (value === undefined) continue;
+    if (guestSchema.shape[field].safeParse(value).success) {
+      picked[field] = value;
+    }
+  }
+  return picked as Partial<Guest>;
 }
 
 function readLocalGuests(): Guest[] {

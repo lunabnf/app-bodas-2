@@ -6,6 +6,7 @@ import { applyAppearanceSettings, getAppearanceSettings } from "./services/appea
 import { trackRouteView } from "./services/backofficeAnalyticsService";
 import { DEV_OPEN_WEDDING_ADMIN } from "./services/devAccessService";
 import { evaluateGuestPublicAccessByToken } from "./services/invitationWorkflowService";
+import { legacyRsvpTokenTarget } from "./eventSite/paths";
 
 const AppLayout = lazy(() => import("./layouts/AppLayout"));
 const MarketingLayout = lazy(() => import("./layouts/MarketingLayout"));
@@ -69,9 +70,9 @@ function RouteFallback() {
 }
 
 function ProtectedRoute({ children }: { children: ReactElement }) {
-  if (DEV_OPEN_WEDDING_ADMIN) return children;
   const esAdmin = useAuth((s) => s.esAdmin);
   const esSuperAdmin = useAuth((s) => s.esSuperAdmin);
+  if (DEV_OPEN_WEDDING_ADMIN) return children;
   if (!esAdmin && !esSuperAdmin) return <Navigate to="/buscar-boda" replace />;
   return children;
 }
@@ -100,6 +101,12 @@ function PublicWeddingRoute({ children }: { children: ReactElement }) {
   }
 
   return children;
+}
+
+/** Redirige rutas antiguas con token (p. ej. /evento/demo/rsvp/:token) conservando el token. */
+function LegacyRsvpTokenRedirect() {
+  const { token } = useParams();
+  return <Navigate to={legacyRsvpTokenTarget(token)} replace />;
 }
 
 function ScrollToTopOnRouteChange() {
@@ -193,7 +200,7 @@ function Root() {
         <Route path="/evento/demo/participa/chat" element={<Navigate to="/w/demo/chat" replace />} />
         <Route path="/evento/demo/participa/musica" element={<Navigate to="/w/demo/musica" replace />} />
         <Route path="/evento/demo/participa/fotos" element={<Navigate to="/w/demo/fotos" replace />} />
-        <Route path="/evento/demo/rsvp/:token" element={<Navigate to="/w/demo/rsvp/:token" replace />} />
+        <Route path="/evento/demo/rsvp/:token" element={<LegacyRsvpTokenRedirect />} />
         <Route path="/contacto" element={<Navigate to="/w/demo/contacto" replace />} />
         <Route path="/programa" element={<Navigate to="/w/demo/programa" replace />} />
         <Route path="/confirmar-asistencia" element={<Navigate to="/w/demo/rsvp" replace />} />
@@ -206,7 +213,7 @@ function Root() {
         <Route path="/participa/chat" element={<Navigate to="/w/demo/chat" replace />} />
         <Route path="/participa/fotos" element={<Navigate to="/w/demo/fotos" replace />} />
         <Route path="/countdown" element={<Navigate to="/w/demo/countdown" replace />} />
-        <Route path="/rsvp/:token" element={<Navigate to="/w/demo/rsvp/:token" replace />} />
+        <Route path="/rsvp/:token" element={<LegacyRsvpTokenRedirect />} />
         <Route path="/rsvp/:slug/:token" element={<IdentificarInvitado />} />
 
         {/* Compat temporal panel antiguo */}

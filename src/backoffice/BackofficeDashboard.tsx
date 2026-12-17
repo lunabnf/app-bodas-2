@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import {
   clearAnalyticsSnapshot,
   getAnalyticsSnapshot,
@@ -9,9 +9,7 @@ function formatDate(value: string) {
 }
 
 export default function BackofficeDashboard() {
-  const [refreshToken, setRefreshToken] = useState(0);
-
-  const snapshot = useMemo(() => getAnalyticsSnapshot(), [refreshToken]);
+  const [snapshot, setSnapshot] = useState(() => getAnalyticsSnapshot());
   const latestVisit = snapshot.sessions[0];
   const actionsInLatestHour = snapshot.sessions.reduce((sum, session) => {
     return (
@@ -21,7 +19,7 @@ export default function BackofficeDashboard() {
   }, 0);
 
   function reloadAnalytics() {
-    setRefreshToken((prev) => prev + 1);
+    setSnapshot(getAnalyticsSnapshot());
   }
 
   function clearAnalytics() {

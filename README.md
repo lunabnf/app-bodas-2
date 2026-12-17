@@ -1,74 +1,86 @@
-# React + TypeScript + Vite
+# App Bodas
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Aplicación web para organizar bodas: web pública de cada boda para los invitados (programa, confirmación de asistencia, alojamientos, desplazamientos, mesas, música, fotos y chat), panel de administración para los novios y un backoffice interno de la plataforma.
 
-Currently, two official plugins are available:
+## Stack
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+- [Vite](https://vite.dev) + [React 19](https://react.dev) + TypeScript (modo estricto)
+- [React Router](https://reactrouter.com) para el enrutado
+- [Tailwind CSS 4](https://tailwindcss.com) para los estilos
+- [Zustand](https://zustand.docs.pmnd.rs) para el estado de sesión
+- [Zod](https://zod.dev) para validar los datos guardados
+- [Supabase](https://supabase.com) (integración en curso; hoy casi todo funciona con `localStorage`)
+- [Vitest](https://vitest.dev) + jsdom para los tests
 
-## React Compiler
+## Empezar
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Requisitos: Node.js 22 o superior y npm.
 
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```bash
+npm install
+cp .env.example .env   # ajusta las variables si vas a usar Supabase
+npm run dev            # http://localhost:5173
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+### Scripts
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+| Comando              | Qué hace                                         |
+| -------------------- | ------------------------------------------------ |
+| `npm run dev`        | Servidor de desarrollo con recarga en caliente   |
+| `npm run build`      | Comprobación de tipos (`tsc -b`) y build de producción en `dist/` |
+| `npm run preview`    | Sirve el build de producción en local            |
+| `npm run lint`       | ESLint sobre todo el proyecto                    |
+| `npm test`           | Ejecuta los tests una vez                        |
+| `npm run test:watch` | Tests en modo observación                        |
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-  Prueba conexión VS Code → GitHub (fecha y hora)
-])
+## Zonas de la app
+
+| Zona               | Rutas principales                                   | Para quién                     |
+| ------------------ | --------------------------------------------------- | ------------------------------ |
+| Marketing          | `/`, `/demo`, `/pricing`                            | Público general                |
+| Web de la boda     | `/w/:slug`, `/w/:slug/rsvp`, `/w/:slug/rsvp/:token`, `/w/:slug/programa`, `/w/:slug/mesas`… | Invitados |
+| Panel de la boda   | `/w/:slug/admin/*` (invitados, mesas, programa, presupuesto, ajustes…) | Novios u organizadores |
+| Backoffice         | `/backoffice/*`                                     | Equipo interno de la plataforma |
+
+La boda de ejemplo vive en `/w/demo`. Las rutas antiguas (`/evento/demo/...`, `/rsvp/:token`, etc.) redirigen a las nuevas conservando el token de invitado.
+
+En desarrollo local (`npm run dev`) la web pública y el panel de la boda se abren sin identificación para poder revisar la app; ver `src/services/devAccessService.ts`. Ese atajo no se activa en staging ni en producción.
+
+## Estructura del código
+
 ```
+src/
+  domain/        Tipos y esquemas Zod del dominio (invitado, RSVP, mesa, programa…)
+  services/      Acceso a datos (localStorage hoy, Supabase en migración) y flujos como el RSVP
+  application/   Lógica que combina servicios para las pantallas del panel
+  pages/         Pantallas públicas e invitado
+  admin/         Panel de administración de la boda
+  backoffice/    Backoffice interno
+  features/      Módulos autocontenidos (p. ej. transporte)
+  layouts/       Layouts compartidos
+  components/    Componentes reutilizables
+  eventSite/     Construcción de rutas de la web de la boda
+  store/         Estado global (Zustand)
+supabase/        Migraciones SQL
+```
+
+Los datos de cada boda se guardan en claves de `localStorage` con el sufijo `::<eventId>` (ver `src/services/eventScopeService.ts`), para no mezclar bodas distintas ni la demo con bodas reales.
+
+## Supabase
+
+_Pendiente de documentar junto con la configuración de autenticación y RLS._ Las variables necesarias están en `.env.example`.
+
+## Tests y CI
+
+Los tests están junto al código (`*.test.ts`) y cubren la lógica crítica del RSVP: guardado de respuestas, reglas de acceso del invitado, confirmación y rechazo de invitaciones, persistencia de invitados y redirecciones de rutas antiguas.
+
+Cada push a `main` y cada pull request ejecutan en GitHub Actions `lint`, `test` y `build` (`.github/workflows/ci.yml`). Antes de abrir un PR conviene lanzar lo mismo en local:
+
+```bash
+npm run lint && npm test && npm run build
+```
+
+## Más documentación
+
+- `AGENTS.md`: reglas de trabajo y estructura funcional para agentes de código.
+- `ESTADO-ACTUAL.md`: estado y prioridades del proyecto.

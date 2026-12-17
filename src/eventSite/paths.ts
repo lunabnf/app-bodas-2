@@ -22,3 +22,10 @@ export function buildEventSitePaths(slug = "demo") {
 }
 
 export const eventSitePaths = buildEventSitePaths();
+
+/** Destino de las rutas antiguas `/rsvp/:token` y `/evento/demo/rsvp/:token`. Sin token, va al RSVP de la demo. */
+export function legacyRsvpTokenTarget(token?: string) {
+  const paths = buildEventSitePaths("demo");
+  const cleanToken = token?.trim();
+  return cleanToken ? paths.guestAccess(cleanToken) : paths.confirmarAsistencia;
+}
