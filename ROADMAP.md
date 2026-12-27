@@ -8,7 +8,7 @@ Base de integración develop · 0b8cfae. Mantener main y producción separadas. 
 | Simultaneidad · P0 | Codex | Pendiente | Dos sesiones guardan sin perder datos, duplicar mensajes ni sobrescribir una respuesta posterior |
 | A · P0 | Codex | Inventario hecho, comparación exacta pendiente | Comparar definiciones SQL y permisos con Git a partir de una copia verificada. Registrar discrepancias antes de aplicar cambios |
 | B · P0 | Codex y Luis | Ensayo sintético superado | Crear juntos primera copia de staging, preservar la clave por separado y comprobar recuperación y dependencias de Auth |
-| C · P0 | Codex | Pendiente | Sustituir en analítica rutas identificables por nombres de pantalla. Confirmar que no se guardan tokens ni consultas |
+| C · P0 | Codex | En revisión | Analítica por pantalla sin identificadores, tokens ni consultas. Limpieza del historial local al leerlo. Validar en demo |
 | D · P0 | Codex | Cobertura local parcial | Ajustar el SQL de permisos al modelo 002, mantener denegaciones directas y comprobar operaciones por RPC |
 | E · P0 | Codex y Luis | Pendiente de A, B y D | Validar dos bodas y cuentas independientes en staging. Acordar alcance del propietario, comprobar revocación y separación de paneles |
 | F · P1 | Claude y Codex | Informe recibido | [Reparto de los nueve P1](AUDITORIA-FUNCIONAL.md). Claude empieza por alojamientos en un PR aislado. Codex revisa alta, publicación y sesiones |
