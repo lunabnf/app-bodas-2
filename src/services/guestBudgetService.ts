@@ -12,6 +12,7 @@ import { budgetDocumentSchema } from "../domain/schemas";
 import { createId } from "../lib/id";
 import { cacheStorage, readStorageWithSchema, writeStorage } from "../lib/storage";
 import { getActiveEventId, scopedStorageKey } from "./eventScopeService";
+import { countRequestedTransportSeats } from "../domain/transportRequests";
 import { obtenerSolicitudesTransporte } from "./transporteService";
 import { z } from "zod";
 
@@ -245,9 +246,7 @@ export function saveBudgetDocument(document: BudgetDocument) {
 export async function getBudgetDynamicContext(): Promise<BudgetDynamicContext> {
   const snapshot = getGuestBudgetSnapshot();
   const transportRequests = await obtenerSolicitudesTransporte();
-  const requestedTransportSeats = transportRequests
-    .filter((request) => request.needsTransport)
-    .reduce((sum, request) => sum + (request.peopleCount || request.seats || 0), 0);
+  const requestedTransportSeats = countRequestedTransportSeats(transportRequests);
 
   return {
     confirmedAdults: snapshot.adultosConfirmados,

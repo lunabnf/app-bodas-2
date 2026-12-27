@@ -12,6 +12,7 @@ import {
 } from "../services/alojamientosService";
 import { limpiarLogs, obtenerLogs, type LogItem } from "../services/logsService";
 import { obtenerTodosLosRSVP } from "../services/rsvpService";
+import { countRequestedTransportSeats } from "../domain/transportRequests";
 import {
   obtenerSolicitudesTransporte,
   obtenerTransportes,
@@ -330,7 +331,7 @@ export async function loadActivityDashboardData(): Promise<ActivityDashboardData
     metrics: {
       confirmados: rsvps.filter((item) => item.attending === "si").length,
       rechazados: rsvps.filter((item) => item.attending === "no").length,
-      totalPlazasTransporte: transportRequests.reduce((acc, item) => acc + item.seats, 0),
+      totalPlazasTransporte: countRequestedTransportSeats(transportRequests),
       totalConAlergias: rsvps.filter((item) =>
         item.detalles.some(
           (detail) =>

@@ -3,7 +3,7 @@ import type { TransportOption, TransportRequest } from "../domain/transport";
 import { createId } from "../lib/id";
 import {
   borrarAlojamiento,
-  guardarAlojamientos,
+  guardarAlojamiento,
   hydrateLodgingDraftFromUrl,
   obtenerAlojamientos,
   obtenerSolicitudesAlojamiento,
@@ -90,8 +90,8 @@ export async function loadAdminCatalogData(): Promise<{
   };
 }
 
-export async function createLodgingOption(
-  alojamientos: LodgingOption[],
+/** Crea el alojamiento o, si su identificador ya existe, lo actualiza en su sitio. */
+export async function saveLodgingOption(
   draft: LodgingOption
 ): Promise<LodgingOption | null> {
   if (!draft.nombre.trim()) return null;
@@ -118,11 +118,12 @@ export async function createLodgingOption(
     ...(draft.bookingUrl?.trim() ? { link: draft.bookingUrl.trim() } : {}),
   };
 
-  await guardarAlojamientos([...alojamientos, lodging]);
+  const isUpdate = (await obtenerAlojamientos()).some((item) => item.id === lodging.id);
+  await guardarAlojamiento(lodging);
 
   const usuario = getUsuarioActual();
   if (usuario) {
-    await addLog(usuario.nombre, `Creó alojamiento: ${lodging.nombre}`);
+    await addLog(usuario.nombre, `${isUpdate ? "Editó" : "Creó"} alojamiento: ${lodging.nombre}`);
   }
 
   return lodging;
