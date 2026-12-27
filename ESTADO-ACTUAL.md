@@ -1,13 +1,26 @@
-# Estado de App Bodas · 17 de diciembre de 2026
+# Estado de App Bodas · 27 de diciembre de 2026
 
 [Demo pública](https://lunabnf.github.io/app-bodas-2/) · [Acuerdo de equipo](EQUIPO.md) · [CI y despliegues](https://github.com/lunabnf/app-bodas-2/actions)
 
-La rama conjunta es develop. Incluye los cambios acumulados hasta 6cc5371 sobre panel, formularios, invitados, persistencia y control de acceso. main se mantiene separada.
+La rama conjunta es develop. Incluye los cambios acumulados hasta 0b8cfae sobre panel, formularios, invitados, persistencia y control de acceso. main se mantiene separada.
 
 - PR #3 de Claude (d1af605). Se adaptaron pruebas, CI, tratamiento de invitados y redirección RSVP. Se mantiene la separación por boda. Las claves antiguas sin identificador no se importan automáticamente.
 - PR #4 de Claude (c8c495d). Se admite la clave pública alternativa. Se conserva el acceso de servidor por get_admin_access y las tablas privadas de permisos. No aplicar el SQL alternativo ni los accesos demo de la PR. Ver [permisos](docs/auth-permissions.md) y [persistencia](docs/persistence-isolation.md).
 - Las PR originales se conservan como referencia. No fusionarlas en main.
 
-## Pendiente
+## Situación verificada
 
-Claude amplía la cobertura en la tarea #5. Codex revisa la integración y el despliegue. Luis valida la experiencia de la demo. Antes de usar datos reales falta validar un proyecto Supabase de staging separado con dos bodas ficticias y cuentas de prueba. GitHub Pages sirve la demo estática, sin permisos administrativos locales ni datos compartidos.
+La rama local de preparación parte de origin/develop en 0b8cfae. La versión anterior 51c2be7 estaba doce commits por detrás. Para cualquier trabajo nuevo seguir EQUIPO.md y comprobar la referencia de origen. No fusionar la rama antigua ni publicar automáticamente en develop.
+
+- Node 22.23.1. Pasaron 53 pruebas, lint y build. El SQL suelto de permisos de la fase 001 necesita adaptación para la 002.
+- El inventario de staging coincide en nombres de tablas y funciones con las tres migraciones. Falta comparar definiciones y validar sesiones independientes.
+- Copia cifrada y restauración probadas localmente con datos ficticios. La primera copia real queda para una sesión con Luis. No hay copias programadas.
+- Claude revisa funcionalidad. Codex coordina integración, permisos y recuperación. GitHub Pages sigue reservado a la demo.
+
+## Guía de revisión
+
+[Plan de trabajo](ROADMAP.md) · [Inventario de staging](PLAN-SUPABASE.md) · [Copia y restauración](docs/respaldo.md)
+
+[Informe técnico](AUDITORIA-TECNICA.md) · [Informe funcional](AUDITORIA-FUNCIONAL.md) · [Acceso y privacidad](AUDITORIA-SEGURIDAD.md)
+
+El piloto sigue pendiente de recuperación real, aislamiento entre cuentas y validación de los flujos de invitación. No se han autorizado despliegues ni cambios en la base remota.
