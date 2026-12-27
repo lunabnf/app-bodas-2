@@ -3,21 +3,30 @@ import { persistentAction } from "../services/eventPersistenceService";
 import { useEffect, useMemo, useState, useRef } from "react";
 import { readPublication, publicationLabels, type Publication } from "../services/publicationService";
 import { QRCodeCanvas } from "qrcode.react";
-import { useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
+import GuestTableControl, { TableOptions } from "../components/GuestTableControl";
 import { confirmDialog, getBrowserLocation } from "../lib/browser";
 import type { Guest, GuestStatus, GuestType } from "../domain/guest";
+import type { Table } from "../domain/table";
 import {
   createEmptyGuestDraft,
-  createGuest as createGuestUnpersisted,
   mapInvitationSummaryByGuest,
   type GuestDraft,
   loadGuestsAdminData,
   removeGuest as removeGuestUnpersisted,
   reopenGuestInvitation as reopenGuestInvitationUnpersisted,
 } from "../application/adminGuestsService";
+import {
+  assignGuestToTable as assignGuestToTableUnpersisted,
+  createGuestAtTable as createGuestAtTableUnpersisted,
+  isAssignableGuest,
+  setTableCaptain as setTableCaptainUnpersisted,
+} from "../application/adminSeatingService";
 import { canReopenInvitation } from "../services/invitationWorkflowService";
 
-const createGuest = persistentAction(createGuestUnpersisted);
+const assignGuestToTable = persistentAction(assignGuestToTableUnpersisted);
+const createGuestAtTable = persistentAction(createGuestAtTableUnpersisted);
+const setTableCaptain = persistentAction(setTableCaptainUnpersisted);
 const removeGuest = persistentAction(removeGuestUnpersisted);
 const reopenGuestInvitation = persistentAction(reopenGuestInvitationUnpersisted);
 
@@ -30,6 +39,8 @@ export default function Invitados() {
   const [busqueda, setBusqueda] = useState("");
   const [filtro, setFiltro] = useState("todos");
   const [invitados, setInvitados] = useState<Guest[]>([]);
+  const [mesas, setMesas] = useState<Table[]>([]);
+  const [seatingError, setSeatingError] = useState("");
   const [mostrarModal, setMostrarModal] = useState(false);
   const [nuevoInvitado, setNuevoInvitado] = useState<GuestDraft>(createEmptyGuestDraft());
 
@@ -72,7 +83,8 @@ export default function Invitados() {
   >({});
 
   useEffect(() => {
-    void loadGuestsAdminData().then(({ invitados: loadedInvitados }) => {
+    void loadGuestsAdminData().then(({ invitados: loadedInvitados, mesas: loadedMesas }) => {
+      setMesas(loadedMesas);
       setInvitados(loadedInvitados);
       setInvitationSummaryByGuest(mapInvitationSummaryByGuest(loadedInvitados));
     });
@@ -101,24 +113,47 @@ export default function Invitados() {
     invitados.length === 0 ? 0 : Math.round(((invitados.length - pendingCount) / invitados.length) * 100);
 
   const abrirModal = () => {
+    setSeatingError("");
     setNuevoInvitado(createEmptyGuestDraft());
     setMostrarModal(true);
   };
 
-  const guardarInvitado = async () => {
-    const invitadoAGuardar = await createGuest(invitados, nuevoInvitado);
-    if (!invitadoAGuardar) {
-      return;
+  const applySeating = async (action: () => Promise<{ invitados: Guest[]; mesas: Table[] } | null>) => {
+    setSeatingError("");
+    try {
+      const result = await action();
+      if (result) {
+        setInvitados(result.invitados);
+        setMesas(result.mesas);
+      }
+      return result;
+    } catch (error) {
+      setSeatingError(error instanceof Error ? error.message : "No se pudo guardar la mesa.");
+      return null;
     }
-    const updated = [...invitados, invitadoAGuardar];
-    setInvitados(updated);
-    setInvitationSummaryByGuest(mapInvitationSummaryByGuest(updated));
+  };
+
+  const tableControl = (guest: Guest) => (
+    <GuestTableControl
+      guest={guest}
+      invitados={invitados}
+      mesas={mesas}
+      onAssign={(tableId) => void applySeating(() => assignGuestToTable(invitados, mesas, guest.token, tableId))}
+      onCaptain={(tableId, token) => void applySeating(() => setTableCaptain(invitados, mesas, tableId, token))}
+    />
+  );
+
+  const guardarInvitado = async () => {
+    const saved = await applySeating(() => createGuestAtTable(invitados, mesas, nuevoInvitado));
+    if (!saved) return;
+    setInvitationSummaryByGuest(mapInvitationSummaryByGuest(saved.invitados));
     setMostrarModal(false);
     setNuevoInvitado(createEmptyGuestDraft());
   };
 
   const recargarInvitados = async () => {
-    const { invitados: loadedInvitados } = await loadGuestsAdminData();
+    const { invitados: loadedInvitados, mesas: loadedMesas } = await loadGuestsAdminData();
+    setMesas(loadedMesas);
     setInvitados(loadedInvitados);
     setInvitationSummaryByGuest(mapInvitationSummaryByGuest(loadedInvitados));
   };
@@ -147,6 +182,8 @@ export default function Invitados() {
         </button>
       </header>
       <p role="status" className="text-sm">{publicationLabels[publication]}</p>
+
+      {seatingError && !mostrarModal ? <p role="alert" className="text-sm text-red-700">{seatingError}</p> : null}
 
       <section className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {[
@@ -233,7 +270,7 @@ export default function Invitados() {
                     </div>
                     <div>
                       <p className="text-[var(--app-muted)]">Mesa</p>
-                      <p className="mt-1">{inv.mesa || "Sin asignar"}</p>
+                      <div className="mt-1">{tableControl(inv)}</div>
                     </div>
                   </div>
                   <div className="mt-4 flex flex-wrap gap-2">
@@ -293,7 +330,7 @@ export default function Invitados() {
                         {invitationSummaryByGuest[inv.token]?.activeAttendees ??
                           (inv.estado === "confirmado" ? 1 : 0)}
                       </td>
-                      <td>{inv.mesa || "Sin asignar"}</td>
+                      <td>{tableControl(inv)}</td>
                       <td>
                         <div className="flex gap-2">
                           <button
@@ -440,12 +477,21 @@ export default function Invitados() {
                 </label>
                 <label className="space-y-2">
                   <span className="text-sm font-medium text-[var(--app-muted)]">Mesa (opcional)</span>
-                <input
-                  type="text"
-                    className="w-full p-3"
-                  value={nuevoInvitado.mesa || ""}
+                <select
+                  className="w-full p-3"
+                  disabled={!isAssignableGuest(nuevoInvitado) || mesas.length === 0}
+                  value={isAssignableGuest(nuevoInvitado) ? nuevoInvitado.mesa : ""}
                   onChange={(e) => setNuevoInvitado({ ...nuevoInvitado, mesa: e.target.value })}
-                />
+                >
+                  <TableOptions invitados={invitados} mesas={mesas} />
+                </select>
+                {mesas.length === 0 ? (
+                  <span className="block text-xs text-[var(--app-muted)]">
+                    Aún no hay mesas. <Link className="underline" to={`/w/${slug ?? "demo"}/admin/mesas`}>Crear mesas</Link>
+                  </span>
+                ) : !isAssignableGuest(nuevoInvitado) ? (
+                  <span className="block text-xs text-[var(--app-muted)]">Solo para invitados confirmados.</span>
+                ) : null}
                 </label>
                 <label className="space-y-2">
                   <span className="text-sm font-medium text-[var(--app-muted)]">Edad (opcional)</span>
@@ -468,6 +514,7 @@ export default function Invitados() {
                 />
                 </label>
               </div>
+              {seatingError ? <p role="alert" className="mt-4 text-sm text-red-700">{seatingError}</p> : null}
               <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
                 <button
                   type="button"

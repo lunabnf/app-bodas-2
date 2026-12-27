@@ -1,6 +1,6 @@
 import type { Guest } from "../domain/guest";
 import type { Table } from "../domain/table";
-import { loadGuestsAdminData } from "./adminGuestsService";
+import { createGuest, loadGuestsAdminData, type GuestDraft } from "./adminGuestsService";
 import { guardarInvitados } from "../services/invitadosService";
 import { guardarMesas } from "../services/mesasService";
 import {
@@ -127,7 +127,7 @@ function normalizeGuestsAndTables(
   return { invitados, mesas };
 }
 
-function isAssignableGuest(guest: Guest): boolean {
+export function isAssignableGuest(guest: Pick<Guest, "estado" | "personaEstado">): boolean {
   if (guest.personaEstado === "cancelada") return false;
   return guest.estado === "confirmado";
 }
@@ -315,6 +315,57 @@ export async function deleteTable(
   return normalized;
 }
 
+function assertFreeSeat(invitados: Guest[], mesas: Table[], tableId: string, guestToken?: string) {
+  const table = findTableById(mesas, tableId);
+  const occupied = invitados.filter(
+    (entry) => entry.mesa === tableId && entry.token !== guestToken
+  ).length;
+  if (occupied >= table.capacidad) {
+    throw new Error(`La mesa ${table.nombre} está completa.`);
+  }
+}
+
+/** Crea el invitado y, si se ha elegido mesa, lo sienta. Comprueba la plaza antes de crear nada. */
+export async function createGuestAtTable(
+  invitados: Guest[],
+  mesas: Table[],
+  draft: GuestDraft
+): Promise<{ invitados: Guest[]; mesas: Table[] } | null> {
+  const tableId = isAssignableGuest(draft) ? draft.mesa : "";
+  if (tableId) assertFreeSeat(invitados, mesas, tableId);
+
+  const guest = await createGuest(invitados, draft);
+  if (!guest) return null;
+
+  const nextGuests = [...invitados, guest];
+  return tableId
+    ? assignGuestToTable(nextGuests, mesas, guest.token, tableId)
+    : { invitados: nextGuests, mesas };
+}
+
+/** Cada mesa tiene como mucho un capitán: un adulto sentado en ella. */
+export async function setTableCaptain(
+  invitados: Guest[],
+  mesas: Table[],
+  tableId: string,
+  guestToken: string | null
+): Promise<{ invitados: Guest[]; mesas: Table[] }> {
+  findTableById(mesas, tableId);
+  if (guestToken) {
+    const guest = invitados.find((entry) => entry.token === guestToken);
+    if (!guest || guest.mesa !== tableId || guest.tipo !== "Adulto" || !isAssignableGuest(guest)) {
+      throw new Error("El capitán debe ser un adulto confirmado y sentado en esa mesa.");
+    }
+  }
+
+  const normalized = normalizeGuestsAndTables(
+    invitados,
+    mesas.map((table) => (table.id === tableId ? { ...table, captainToken: guestToken } : table))
+  );
+  await guardarMesas(normalized.mesas);
+  return normalized;
+}
+
 export async function assignGuestToTable(
   invitados: Guest[],
   mesas: Table[],
@@ -330,15 +381,7 @@ export async function assignGuestToTable(
     throw new Error("Solo puedes sentar invitados confirmados y activos.");
   }
 
-  if (tableId) {
-    const table = findTableById(mesas, tableId);
-    const currentAssigned = invitados.filter(
-      (entry) => entry.mesa === tableId && entry.token !== guestToken
-    ).length;
-    if (currentAssigned >= table.capacidad) {
-      throw new Error(`La mesa ${table.nombre} está completa.`);
-    }
-  }
+  if (tableId) assertFreeSeat(invitados, mesas, tableId, guestToken);
 
   const nextGuests = invitados.map((entry) => {
     if (entry.token !== guestToken) return entry;

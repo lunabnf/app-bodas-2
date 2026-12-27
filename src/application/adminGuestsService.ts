@@ -26,6 +26,7 @@ export type GuestDraft = {
   grupo: string;
   grupoTipo: Guest["grupoTipo"];
   estado: Guest["estado"];
+  /** Identificador de una mesa existente. La asignación la hace createGuestAtTable. */
   mesa: string;
   edad?: number;
 };
@@ -92,9 +93,8 @@ export async function createGuest(
     invitationRole: draft.tipo === "Niño" ? "acompanante" : "titular",
     personaEstado: draft.estado === "confirmado" ? "confirmada" : "creada",
     accessState: draft.tipo === "Niño" ? "no_permitido" : "codigo_disponible",
-    assignmentState: draft.mesa.trim() ? "asignada" : "sin_asignar",
+    assignmentState: "sin_asignar",
     menuEstado: draft.tipo === "Niño" ? "infantil" : "adulto",
-    ...(draft.mesa.trim() ? { mesa: draft.mesa.trim() } : {}),
     ...(typeof draft.edad === "number" && Number.isFinite(draft.edad)
       ? { edad: draft.edad }
       : {}),
