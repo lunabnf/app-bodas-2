@@ -1,4 +1,5 @@
 import { weddingSettingsSchema } from "../domain/schemas";
+import { dateTimeLocalToInstant } from "../lib/dateTimeLocal";
 import { readStorageWithSchema, writeStorage } from "../lib/storage";
 import { scopedStorageKey } from "./eventScopeService";
 
@@ -114,5 +115,9 @@ export function isMesasPublishedForGuests(settings: WeddingSettings, now = Date.
 
 export function saveWeddingSettings(settings: WeddingSettings) {
   const scopedKey = scopedStorageKey(SETTINGS_KEY);
-  writeStorage(scopedKey, settings);
+  // El servidor compara este valor con now(): sin zona lo leería como UTC.
+  writeStorage(scopedKey, {
+    ...settings,
+    mesasPublishAt: settings.mesasPublishAt ? dateTimeLocalToInstant(settings.mesasPublishAt) : null,
+  });
 }

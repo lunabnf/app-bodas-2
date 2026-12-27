@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { z } from "zod";
 import { getElementById } from "../lib/browser";
+import { deviceTimeZone, instantToDateTimeLocal } from "../lib/dateTimeLocal";
 import { readStorageWithSchema, writeStorage } from "../lib/storage";
 import {
   applyAppearanceSettings,
@@ -648,10 +649,11 @@ export default function Ajustes() {
             <span className="text-sm font-medium text-[var(--app-muted)]">Fecha de apertura de mesas</span>
             <input
               type="datetime-local"
-              value={settingsDraft.mesasPublishAt ?? ""}
+              value={instantToDateTimeLocal(settingsDraft.mesasPublishAt)}
               onChange={(event) => updateSettings("mesasPublishAt", event.target.value || null)}
               className="w-full p-3"
             />
+            <span className="block text-xs text-[var(--app-muted)]">Hora de tu dispositivo ({deviceTimeZone()})</span>
           </label>
           <div className="rounded-[22px] border border-[var(--app-line)] bg-[rgba(255,255,255,0.72)] p-4 text-sm text-[var(--app-muted)] lg:col-span-2">
             Programa y mesas se publican desde aquí. Ceremonia, chat, música, alojamientos, desplazamientos y fotos siguen gestionándose desde sus módulos y quedan listos para una fase siguiente de centralización.
