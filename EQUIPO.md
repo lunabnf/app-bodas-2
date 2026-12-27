@@ -11,3 +11,11 @@ Luis decide las prioridades y aprueba el paso a producción. Codex integra y rev
 5. Cada push a develop que supera la CI actualiza GitHub Pages. Revisar la demo antes de proponer un pase a main. Luis autoriza producción y migraciones reales por separado.
 
 La demo publicada es pública y no contiene claves de Supabase. Para ver el panel de prueba completo, usar npm run dev en localhost y abrir /w/demo/admin sin conectar Supabase. Las sesiones de trabajo se coordinan por GitHub al consultar las tareas, sin sincronización automática de chats.
+
+## Documentación compartida entre Claude y Codex
+
+Al iniciar cada tarea, consultar [Estado actual](ESTADO-ACTUAL.md), [Roadmap](ROADMAP.md) y los PR de documentación pendientes hacia develop. Mientras se revisa la primera consolidación, la versión compartida está en [codex/develop-respaldo-local](https://github.com/lunabnf/app-bodas-2/tree/codex/develop-respaldo-local).
+
+Al cerrar una entrega, actualizar los documentos afectados en la rama de trabajo y registrar la versión analizada, las pruebas realizadas, los riesgos y el siguiente paso. Distinguir resultados locales, cambios en revisión y cambios desplegados. Cuando coincidan varias tareas, Codex consolida los informes de Claude en el roadmap para evitar ediciones simultáneas.
+
+Guardar los cambios en un commit y publicar la rama en GitHub. Verificar que la referencia remota coincide con el commit local y enlazar el PR hacia develop. Si falla la publicación, indicar qué quedó solo en local. Excluir credenciales, datos personales, registros privados, archivos de entorno y copias de seguridad. Publicar documentación no autoriza fusionar cambios ni desplegar.

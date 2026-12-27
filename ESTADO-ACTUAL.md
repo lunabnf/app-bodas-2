@@ -15,7 +15,7 @@ La rama local de preparación parte de origin/develop en 0b8cfae. La versión an
 - Node 22.23.1. Pasaron 53 pruebas, lint y build. El SQL suelto de permisos de la fase 001 necesita adaptación para la 002.
 - El inventario de staging coincide en nombres de tablas y funciones con las tres migraciones. Falta comparar definiciones y validar sesiones independientes.
 - Copia cifrada y restauración probadas localmente con datos ficticios. La primera copia real queda para una sesión con Luis. No hay copias programadas.
-- Claude revisa funcionalidad. Codex coordina integración, permisos y recuperación. GitHub Pages sigue reservado a la demo.
+- Auditoría de Claude recibida. PR 9 en revisión con 59 pruebas correctas, sin fusionar. Pendientes RSVP y simultaneidad. Codex coordina integración, permisos y recuperación. GitHub Pages sigue reservado a la demo.
 
 ## Guía de revisión
 

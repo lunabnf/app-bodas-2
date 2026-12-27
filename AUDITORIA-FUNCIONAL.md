@@ -2,7 +2,40 @@
 
 ## Revisión vigente · develop 0b8cfae
 
-Claude está revisando develop de forma independiente. La navegación móvil registrada debajo corresponde a la rama anterior. En develop, LegacyInvitationRedirect conserva el token y eventPersistenceService centraliza la lectura remota. Hay pruebas locales de RSVP, acompañantes, mesas, recarga y separación de bodas. Queda validar los recorridos completos con usuarios de staging. Consultar el [plan actualizado](ROADMAP.md) antes de asignar trabajo.
+Claude revisó develop 0b8cfae. Codex contrastó el informe con los servicios, la migración 002 y los [PR 9](https://github.com/lunabnf/app-bodas-2/pull/9) y [PR 7](https://github.com/lunabnf/app-bodas-2/pull/7). El código de los PR aún no forma parte de develop. El recorrido móvil de Claude a 375 px y las 13 vistas históricas son muestras distintas. Falta validar en staging con identidades independientes.
+
+### Bloqueos del piloto
+
+1. **RSVP afirmativo con cero asistentes.** El PR 9 exige al menos una persona y reserva el rechazo para una respuesta negativa. Falta automatizar el estado inicial del formulario. Comprobar que añadir una nota con cero asistentes conserva el enlace y no escribe.
+2. **Guardados simultáneos.** save_wedding_state usa una revisión por boda y rechaza revisiones antiguas con 40001. eventPersistenceService restaura la instantánea anterior. Conservar los campos del formulario. Ante conflicto confirmado, releer con la misma identidad y boda. Reaplicar una vez solo operaciones independientes, como añadir un mensaje con identificador estable y sin duplicados. Si cambió la propia invitación, mostrar diferencias y pedir confirmación. No reenviar un documento antiguo ni reintentar a ciegas una respuesta de red incierta. Probar dos sesiones, otro invitado, edición de la misma invitación y cambio de boda.
+
+### Decisión de integración
+
+En una copia independiente de 9499cee pasaron 24 pruebas Vitest, 15 de Auth y 20 de persistencia, lint y build. El PR 9 corrige además la identidad del titular cuando solo asisten niños, la baja de acompañantes y la reapertura con el mismo enlace. Revisar la reactivación de enlaces previamente cancelados. Los titulares ya convertidos en menores requieren revisión individual.
+
+La migración 002 conserva mesa y capitanía si el titular figura confirmado aunque personaEstado sea cancelada. Preparar una migración nueva que libere plaza, capitanía y asignación de ceremonia sin revocar el acceso del titular. Verificar aforo y presupuesto tras recargar en PGlite. No aplicar SQL remoto. Mantener el PR 9 en borrador hasta validar el caso integrado.
+
+Git detecta conflicto en invitationWorkflowService.test.ts. Al ejecutar los tests del PR 7 en paralelo a los del 9 en una copia temporal, falla la expectativa antigua de convertir un sí vacío en rechazo. Conservar casos únicos del 7, cambiar esa expectativa por validación sin escritura y revisar el caso marcado como fallo esperado antes de cerrar el PR antiguo.
+
+### Nueve hallazgos P1 de Claude
+
+| Área | Responsable y aceptación |
+|---|---|
+| Alta de pareja | Codex. Alta asistida visible hasta definir registro y primera membresía |
+| Publicación | Codex. Mostrar borrador, impedir compartir enlaces inactivos y mantener activación autorizada |
+| Solo menores | PR 9 y Codex. Titular conserva acceso y no ocupa plaza |
+| Baja de acompañante | PR 9. Reenviar sin referencias obsoletas ni asientos residuales |
+| Reapertura | PR 9. Confirmar cancelación y verificar quién recupera acceso |
+| Alojamiento | Claude. Editar por ID sin duplicar, recargar y verificar |
+| Transporte | Claude. Conservar ambos trayectos y perfil, calcular ocupación y validar bajas y edición |
+| Retorno a pestaña | Codex. Revalidar permisos sin desmontar formularios si la identidad sigue vigente |
+| Fotos y archivos | Claude. Abrir en Chromium, descargar documentos y liberar URLs temporales |
+
+### Cola de revisión de Claude
+
+P2 · Menú móvil sin Mesas, Fotos y Chat, foco del panel cerrado, etiquetas de formularios, publicación de eventos vacíos, visibilidad y zona horaria de mesas, capitán y asignación real desde Invitados, identidad al renombrar acompañantes, rechazo posterior a confirmación, precios fijos del resumen, guardado por pulsación y ajustes visuales sin efecto.
+
+P3 · Contacto, vuelta desde 404, ajustes internos, etiqueta de orden del programa y fecha de demo. Reproducir antes de editar. Añadir cobertura de componentes, teclado y recorrido móvil completo.
 
 <details>
 <summary>Archivo histórico de 51c2be7 · Las conclusiones siguientes no describen develop</summary>
