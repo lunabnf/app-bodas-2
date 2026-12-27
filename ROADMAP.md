@@ -1,26 +1,26 @@
 # Plan hasta la primera boda piloto
 
-Base de integración develop · 0b8cfae. Mantener main y producción separadas. Coste previsto de esta fase: 0 €. [Estado](ESTADO-ACTUAL.md) · [Staging](PLAN-SUPABASE.md) · [Copias](docs/respaldo.md)
+Demo conjunta sobre develop 8eb13d6 con d805e6d y 231b373. [Validación de Pages](docs/demo-pages.md). Mantener main y producción separadas. Coste previsto de esta fase: 0 €. [Estado](ESTADO-ACTUAL.md) · [Staging](PLAN-SUPABASE.md) · [Copias](docs/respaldo.md)
 
 | Prioridad | Responsable | Estado | Entrega y criterio de cierre |
 |---|---|---|---|
-| RSVP · P0 | Codex | Integración local de PR 7 y 9 probada | Revisar codex/rsvp-integracion y la migración 20261227_001 antes de autorizar su despliegue. No aplicar en staging todavía |
-| Simultaneidad · P0 | Codex | Pendiente | Dos sesiones guardan sin perder datos, duplicar mensajes ni sobrescribir una respuesta posterior |
+| RSVP · P0 | Codex | Integrado para la demo | Revisar la migración 20261227_001 antes de autorizar su despliegue. No aplicar en staging todavía |
+| Simultaneidad · P0 | Codex | Pruebas locales superadas | Dos sesiones guardan sin perder datos, duplicar mensajes ni sobrescribir una respuesta posterior |
 | A · P0 | Codex | Inventario hecho, comparación exacta pendiente | Comparar definiciones SQL y permisos con Git a partir de una copia verificada. Registrar discrepancias antes de aplicar cambios |
 | B · P0 | Codex y Luis | Ensayo sintético superado | Crear juntos primera copia de staging, preservar la clave por separado y comprobar recuperación y dependencias de Auth |
-| C · P0 | Codex | En revisión | Analítica por pantalla sin identificadores, tokens ni consultas. Limpieza del historial local al leerlo. Validar en demo |
-| D · P0 | Codex | Validada en local, en revisión | npm run test:persistence ejecuta admin_permissions.sql sobre el modelo 002. Mantener el ensayo real para E |
+| C · P0 | Codex | Integrado | Analítica por pantalla sin identificadores, tokens ni consultas. Limpieza del historial local al leerlo. Validar en demo |
+| D · P0 | Codex | Validada en local | npm run test:persistence ejecuta admin_permissions.sql sobre el modelo 002. Mantener el ensayo real para E |
 | E · P0 | Codex y Luis | Pendiente de A, B y D | Validar dos bodas y cuentas independientes en staging. Acordar alcance del propietario, comprobar revocación y separación de paneles |
-| F · P1 | Claude y Codex | En revisión local | [Reparto de los nueve P1](AUDITORIA-FUNCIONAL.md). [Resultados del alta, publicación, sesiones y revisiones de Claude](docs/validacion-f.md). Pendientes cuentas reales y dos dispositivos |
+| F · P1 | Claude y Codex | Integrado para la demo | [Reparto de los nueve P1](AUDITORIA-FUNCIONAL.md). [Resultados del alta, publicación, sesiones y revisiones de Claude](docs/validacion-f.md). Pendientes cuentas reales y dos dispositivos |
 | G · P1 | Codex | Pendiente de C, E y F | Ensayar publicación, invitación, RSVP, mesas y recuperación tras desconexión desde dos dispositivos |
 | H · P2 | Equipo | Posterior al núcleo | Validar logística, presupuesto, ceremonia, actividad, música, chat y archivos antes de ofrecer cada módulo |
 | I · P3 | Luis y equipo | Antes de vender | Definir planes, límites, soporte y requisitos comerciales. No activar cobros en esta fase |
 
 ## Siguiente trabajo sin acceso a datos reales
 
-En la copia de integración local se probaron RSVP (#13), simultaneidad (#14) y privacidad (#17). La primera copia real (B) queda pendiente de Luis. Para F, revisar el doble envío del alta, publicación y sesiones. Coordinar con Claude antes de modificar MarketingCreateEvent.tsx.
+En la integración de Pages se probaron RSVP (#13), simultaneidad (#14) y privacidad (#17). La primera copia real (B) queda pendiente de Luis. Para F, revisar el doble envío del alta, publicación y sesiones. Coordinar con Claude antes de modificar MarketingCreateEvent.tsx.
 
-## Evidencia local de D y revisión de Claude
+## Histórico previo a la integración de Pages
 
 Sobre develop a41204c, el ensayo SQL comprueba lecturas y escrituras por RPC, denegaciones de acceso directo, aislamiento, revocación y visibilidad del programa. Se ejecuta en PGlite con identidad simulada y revierte sus datos antes de las demás pruebas. No se modificaron migraciones. La validación en staging requiere A y B.
 

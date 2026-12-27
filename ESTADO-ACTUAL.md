@@ -2,7 +2,9 @@
 
 [Demo pública](https://lunabnf.github.io/app-bodas-2/) · [Acuerdo de equipo](EQUIPO.md) · [CI y despliegues](https://github.com/lunabnf/app-bodas-2/actions)
 
-La rama conjunta es develop. Incluye los cambios acumulados hasta 0b8cfae sobre panel, formularios, invitados, persistencia y control de acceso. main se mantiene separada.
+La demo conjunta de develop reúne la versión local d805e6d y la entrega de Claude 231b373. [Alcance y pruebas](docs/demo-pages.md). La rama main y Supabase quedan separados. Para continuar, consultar ROADMAP.md y partir de origin/develop actualizado.
+
+## Histórico anterior a la demo conjunta
 
 - PR #3 de Claude (d1af605). Se adaptaron pruebas, CI, tratamiento de invitados y redirección RSVP. Se mantiene la separación por boda. Las claves antiguas sin identificador no se importan automáticamente.
 - PR #4 de Claude (c8c495d). Se admite la clave pública alternativa. Se conserva el acceso de servidor por get_admin_access y las tablas privadas de permisos. No aplicar el SQL alternativo ni los accesos demo de la PR. Ver [permisos](docs/auth-permissions.md) y [persistencia](docs/persistence-isolation.md).
