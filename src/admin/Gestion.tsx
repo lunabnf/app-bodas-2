@@ -617,6 +617,7 @@ export default function Gestion({ initialTab = "general" }: GestionProps) {
                   <p className="text-sm text-[var(--app-muted)]">Apertura a invitados</p>
                   <input
                     type="date"
+                    aria-label="Apertura a invitados"
                     value={guestOpeningDate}
                     onChange={(event) => handleGuestOpeningDateChange(event.target.value)}
                     className="mt-3 w-full p-3"
@@ -652,12 +653,14 @@ export default function Gestion({ initialTab = "general" }: GestionProps) {
               <p className="app-kicker">Añadir tarea</p>
               <div className="mt-4 space-y-3">
                 <input
+                  aria-label="Título de la nueva tarea"
                   value={newTaskTitle}
                   onChange={(event) => setNewTaskTitle(event.target.value)}
                   placeholder="Ej. Revisar seating con padres"
                   className="w-full p-3"
                 />
                 <select
+                  aria-label="Categoría de la nueva tarea"
                   value={newTaskCategory}
                   onChange={(event) => setNewTaskCategory(event.target.value as GestionTaskCategory)}
                   className="w-full p-3"
@@ -669,6 +672,7 @@ export default function Gestion({ initialTab = "general" }: GestionProps) {
                   ))}
                 </select>
                 <select
+                  aria-label="Prioridad de la nueva tarea"
                   value={newTaskPriority}
                   onChange={(event) => setNewTaskPriority(event.target.value as GestionTaskPriority)}
                   className="w-full p-3"
@@ -708,7 +712,7 @@ export default function Gestion({ initialTab = "general" }: GestionProps) {
 <AdminDisclosure title="Ver y editar tareas de esta fase">
                 <div className="mt-5 grid gap-3">
                   {phase.items.length > 0 ? phase.items.map((task) => (
-                    <article key={task.id} className={`rounded-[22px] border p-4 ${toneClasses(getTaskTone(task))}`}>
+                    <article key={task.id} aria-label={task.title || "Tarea sin título"} className={`rounded-[22px] border p-4 ${toneClasses(getTaskTone(task))}`}>
                       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_14rem_12rem_auto]">
                         <div className="space-y-3">
                           <div className="flex flex-wrap gap-2">
@@ -720,12 +724,14 @@ export default function Gestion({ initialTab = "general" }: GestionProps) {
                             </span>
                           </div>
                           <input
+                            aria-label="Título de la tarea"
                             value={task.title}
                             onChange={(event) => handleTaskChange(task.id, { title: event.target.value })}
                             className="w-full p-3 text-lg font-semibold"
                           />
                           <div className="grid gap-3 md:grid-cols-2">
                             <select
+                              aria-label="Categoría"
                               value={task.category}
                               onChange={(event) => handleTaskChange(task.id, { category: event.target.value as GestionTaskCategory })}
                               className="w-full p-3"
@@ -737,6 +743,7 @@ export default function Gestion({ initialTab = "general" }: GestionProps) {
                               ))}
                             </select>
                             <select
+                              aria-label="Prioridad"
                               value={task.priority}
                               onChange={(event) => handleTaskChange(task.id, { priority: event.target.value as GestionTaskPriority })}
                               className="w-full p-3"
@@ -749,6 +756,7 @@ export default function Gestion({ initialTab = "general" }: GestionProps) {
                             </select>
                           </div>
                           <textarea
+                            aria-label="Notas"
                             value={task.notes ?? ""}
                             onChange={(event) => handleTaskChange(task.id, { notes: event.target.value })}
                             placeholder="Notas internas o contexto de la tarea"
@@ -758,15 +766,17 @@ export default function Gestion({ initialTab = "general" }: GestionProps) {
                         </div>
 
                         <div className="space-y-3">
-                          <label className="block text-sm text-[var(--app-muted)]">Fecha</label>
+                          <label htmlFor={`fecha-${task.id}`} className="block text-sm text-[var(--app-muted)]">Fecha</label>
                           <input
+                            id={`fecha-${task.id}`}
                             type="date"
                             value={task.dueDate ?? ""}
                             onChange={(event) => handleTaskChange(task.id, { dueDate: event.target.value })}
                             className="w-full p-3"
                           />
-                          <label className="block text-sm text-[var(--app-muted)]">Fase</label>
+                          <label htmlFor={`fase-${task.id}`} className="block text-sm text-[var(--app-muted)]">Fase</label>
                           <select
+                            id={`fase-${task.id}`}
                             value={task.phase}
                             onChange={(event) => handleTaskChange(task.id, { phase: event.target.value as GestionTask["phase"] })}
                             className="w-full p-3"
@@ -777,8 +787,9 @@ export default function Gestion({ initialTab = "general" }: GestionProps) {
                               </option>
                             ))}
                           </select>
-                          <label className="block text-sm text-[var(--app-muted)]">Módulo relacionado</label>
+                          <label htmlFor={`modulo-${task.id}`} className="block text-sm text-[var(--app-muted)]">Módulo relacionado</label>
                           <select
+                            id={`modulo-${task.id}`}
                             value={task.relatedModule ?? ""}
                             onChange={(event) => handleRelatedModuleChange(task.id, event.target.value)}
                             className="w-full p-3"
@@ -869,6 +880,7 @@ export default function Gestion({ initialTab = "general" }: GestionProps) {
               </div>
               <div className="grid w-full gap-3 sm:w-auto sm:grid-cols-2">
                 <select
+                  aria-label="Filtrar por estado"
                   value={checklistStateFilter}
                   onChange={(event) => setChecklistStateFilter(event.target.value as ChecklistStateFilter)}
                   className="w-full p-3"
@@ -879,6 +891,7 @@ export default function Gestion({ initialTab = "general" }: GestionProps) {
                   <option value="vencidas">Solo vencidas</option>
                 </select>
                 <select
+                  aria-label="Filtrar por categoría"
                   value={checklistCategoryFilter}
                   onChange={(event) => setChecklistCategoryFilter(event.target.value as GestionTaskCategory | "todas")}
                   className="w-full p-3"
