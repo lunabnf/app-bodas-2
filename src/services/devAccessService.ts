@@ -1,13 +1,15 @@
 import { supabaseConfig } from "./supabaseConfig";
 import type { GuestSession } from "../domain/guest";
 
-import { isLocalDev } from "../config/appEnv";
+import { appEnvironment, isLocalDev } from "../config/appEnv";
 
 // Demo access never applies to real weddings, staging, or a remote data session.
-export const DEV_OPEN_PUBLIC_WEDDING = isLocalDev && !supabaseConfig.enabled;
+const isolatedDemo = appEnvironment === "demo" && !import.meta.env.DEV &&
+  !supabaseConfig.configured && !supabaseConfig.client && !supabaseConfig.url && !supabaseConfig.key;
+export const DEV_OPEN_PUBLIC_WEDDING = (isLocalDev || isolatedDemo) && !supabaseConfig.enabled;
 
 export function canOpenWeddingAdminInDev(weddingSlug?: string): boolean {
-  return isLocalDev && !supabaseConfig.enabled && weddingSlug?.trim().toLowerCase() === "demo";
+  return DEV_OPEN_PUBLIC_WEDDING && weddingSlug?.trim().toLowerCase() === "demo";
 }
 
 export type DevGuestRole = "holder" | "companion";
@@ -31,7 +33,7 @@ export function resolvePublicGuestSession(
 
   return {
     token: `dev-open-${slug}-${tokenSuffix}`,
-    nombre: devRole === "companion" ? "Acompañante de revisión" : "Titular de revisión",
+    nombre: devRole === "companion" ? "Acompañante de revisión" : "Invitado de prueba",
     tipo: "Adulto",
     grupoTipo: "otros",
     esAdulto: true,

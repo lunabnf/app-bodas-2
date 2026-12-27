@@ -1,5 +1,6 @@
+import { canOpenWeddingAdminInDev } from "../services/devAccessService";
 import { useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Navigate, Link, useNavigate, useParams } from "react-router-dom";
 import { useAuth } from "../store/useAuth";
 
 export default function Login() {
@@ -11,6 +12,8 @@ export default function Login() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
+
+  if (canOpenWeddingAdminInDev(slug)) return <Navigate to="/w/demo/admin" replace />;
 
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
