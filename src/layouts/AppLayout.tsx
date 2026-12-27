@@ -1,6 +1,8 @@
 import { NavLink, Outlet, useParams } from "react-router-dom";
 import Navbar from "../components/Navbar";
 import { buildEventSitePaths } from "../eventSite/paths";
+import { getWeddingAccentStyle } from "../lib/weddingAccent";
+import { getWeddingSettings } from "../services/weddingSettingsService";
 
 export default function AppLayout() {
   const { slug } = useParams();
@@ -9,7 +11,7 @@ export default function AppLayout() {
     `app-nav-link ${isActive ? "app-nav-link-active" : ""}`;
 
   return (
-    <div className="app-shell">
+    <div className="app-shell" style={getWeddingAccentStyle(getWeddingSettings().color)}>
       <Navbar />
 
       <div className="relative flex min-h-screen flex-1 pt-[4.5rem]">

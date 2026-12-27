@@ -85,6 +85,15 @@ export default function Home() {
     settings.guestHome.botonSecundarioTexto === defaultGuestHomeSettings.botonSecundarioTexto
       ? "Confirmar asistencia"
       : settings.guestHome.botonSecundarioTexto.trim() || "Abrir mi resumen";
+  // Los textos de fábrica describen la app, no la boda: solo se muestra lo que escriben los novios.
+  const ownText = (key: "bloqueSecundarioTitulo" | "bloqueSecundarioTexto") => {
+    const value = settings.guestHome[key].trim();
+    return value === defaultGuestHomeSettings[key] ? "" : value;
+  };
+  const secondaryBlockTitle = ownText("bloqueSecundarioTitulo");
+  const secondaryBlockText = ownText("bloqueSecundarioTexto");
+  const showSecondaryBlock =
+    settings.guestHome.mostrarBloqueSecundario && Boolean(secondaryBlockTitle || secondaryBlockText);
   const guestModules = [
     {
       label: "Programa",
@@ -170,6 +179,19 @@ export default function Home() {
           ) : null}
         </div>
       </div>
+
+      {showSecondaryBlock ? (
+        <section className="app-surface-soft p-4 sm:p-8">
+          {secondaryBlockTitle ? (
+            <h2 className="break-words text-2xl font-semibold tracking-[-0.04em]">{secondaryBlockTitle}</h2>
+          ) : null}
+          {secondaryBlockText ? (
+            <p className={`${secondaryBlockTitle ? "mt-3 " : ""}max-w-3xl whitespace-pre-line break-words leading-7 text-[var(--app-muted)]`}>
+              {secondaryBlockText}
+            </p>
+          ) : null}
+        </section>
+      ) : null}
 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         <article className="app-surface-soft flex flex-col justify-between p-4 sm:min-h-56 sm:p-6 md:col-span-2 xl:col-span-1">

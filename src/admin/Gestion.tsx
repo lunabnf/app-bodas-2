@@ -1,4 +1,5 @@
 import AdminDisclosure from "../components/AdminDisclosure";
+import UnsavedChangesGuard from "../components/UnsavedChangesGuard";
 import { persistentAction } from "../services/eventPersistenceService";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
@@ -10,6 +11,7 @@ import {
 } from "../application/adminActivityService";
 import { loadWeddingInsights, type WeddingInsights } from "../application/weddingInsightsService";
 import type {
+  GestionDocument,
   GestionRelatedModule,
   GestionTask,
   GestionTaskCategory,
@@ -94,6 +96,10 @@ function toneClasses(tone: "done" | "late" | "neutral") {
   return "border-[var(--app-line)] bg-[rgba(255,255,255,0.72)]";
 }
 
+function serializeDraft(openingDate: string, tasks: GestionTask[]) {
+  return JSON.stringify([openingDate, tasks]);
+}
+
 export default function Gestion({ initialTab = "general" }: GestionProps) {
   const { slug } = useParams();
   const activeEvent = getEventScope();
@@ -105,6 +111,8 @@ export default function Gestion({ initialTab = "general" }: GestionProps) {
   const [recentActivity, setRecentActivity] = useState<TimelineItem[]>([]);
   const [guestOpeningDate, setGuestOpeningDate] = useState<string>("");
   const [tasks, setTasks] = useState<GestionTask[]>([]);
+  const [savedDraft, setSavedDraft] = useState(() => serializeDraft("", []));
+  const [saveError, setSaveError] = useState("");
   const [agendaNotice, setAgendaNotice] = useState<string>("");
   const [checklistCategoryFilter, setChecklistCategoryFilter] = useState<GestionTaskCategory | "todas">("todas");
   const [checklistStateFilter, setChecklistStateFilter] = useState<ChecklistStateFilter>("pendientes");
@@ -129,8 +137,7 @@ export default function Gestion({ initialTab = "general" }: GestionProps) {
       if (!mounted) return;
 
       setInsights(nextInsights);
-      setGuestOpeningDate(gestionDocument.guestOpeningDate ?? "");
-      setTasks(gestionDocument.tasks);
+      showSavedDocument(gestionDocument);
       setRecentActivity(
         filterTimelineItems(activityData.timeline, {
           category: "todas",
@@ -150,15 +157,50 @@ export default function Gestion({ initialTab = "general" }: GestionProps) {
   const baseDates = useMemo(() => getGestionBaseDates(), []);
   const openingLeadDays = useMemo(() => getGestionOpeningLeadDays(), []);
 
-  async function persistTasks(nextTasks: GestionTask[], message?: string, nextOpeningDate = guestOpeningDate) {
-    await saveGestionDocument({
-      ...(nextOpeningDate ? { guestOpeningDate: nextOpeningDate } : {}),
-      tasks: nextTasks,
-      updatedAt: Date.now(),
-    });
+  const dirty = serializeDraft(guestOpeningDate, tasks) !== savedDraft;
+
+  function showSavedDocument(document: GestionDocument) {
+    const openingDate = document.guestOpeningDate ?? "";
+    setGuestOpeningDate(openingDate);
+    setTasks(document.tasks);
+    setSavedDraft(serializeDraft(openingDate, document.tasks));
+  }
+
+  async function persistTasks(nextTasks: GestionTask[], message = "") {
+    setSaveError("");
+    try {
+      await saveGestionDocument({
+        ...(guestOpeningDate ? { guestOpeningDate } : {}),
+        tasks: nextTasks,
+        updatedAt: Date.now(),
+      });
+      showSavedDocument(getGestionDocument());
+      setAgendaNotice(message);
+    } catch (error) {
+      setSaveError(error instanceof Error ? error.message : "No se pudo guardar la agenda.");
+    }
+  }
+
+  /** Escribir solo cambia el borrador: cada guardado bloquea la pantalla y afecta a otras sesiones. */
+  function editDraft(nextTasks: GestionTask[]) {
     setTasks(nextTasks);
-    setGuestOpeningDate(nextOpeningDate);
-    if (message) setAgendaNotice(message);
+    setAgendaNotice("");
+    setSaveError("");
+  }
+
+  /** Con textos a medias, las demás acciones esperan en el mismo borrador para no guardarlos. */
+  function applyTasks(nextTasks: GestionTask[], message?: string) {
+    if (dirty) editDraft(nextTasks);
+    else void persistTasks(nextTasks, message);
+  }
+
+  function handleSaveDraft() {
+    const untitled = tasks.find((task) => !task.title.trim());
+    if (untitled) {
+      setSaveError(`Hay una tarea sin título en «${getGestionPhaseLabel(untitled.phase)}». Escríbelo o borra la tarea.`);
+      return;
+    }
+    void persistTasks(tasks, "Cambios guardados.");
   }
 
   function handleTaskChange(taskId: string, patch: Partial<GestionTask>) {
@@ -177,18 +219,20 @@ export default function Gestion({ initialTab = "general" }: GestionProps) {
         ...(completedAt ? { completedAt } : {}),
       };
     });
-    persistTasks(nextTasks);
+    const isTyping = "title" in patch || "notes" in patch || "dueDate" in patch;
+    if (isTyping) editDraft(nextTasks);
+    else applyTasks(nextTasks);
   }
 
   function handleDeleteTask(taskId: string) {
-    persistTasks(
+    applyTasks(
       tasks.filter((task) => task.id !== taskId).map((task, index) => ({ ...task, order: index })),
       "Tarea eliminada."
     );
   }
 
   function handleMoveTask(taskId: string, direction: "up" | "down") {
-    persistTasks(moveGestionTask(tasks, taskId, direction), "Orden actualizado.");
+    applyTasks(moveGestionTask(tasks, taskId, direction), "Orden actualizado.");
   }
 
   function handleRelatedModuleChange(taskId: string, value: string) {
@@ -204,7 +248,7 @@ export default function Gestion({ initialTab = "general" }: GestionProps) {
         relatedModule: value as GestionRelatedModule,
       };
     });
-    persistTasks(nextTasks);
+    applyTasks(nextTasks);
   }
 
   function handleAddManualTask() {
@@ -216,14 +260,15 @@ export default function Gestion({ initialTab = "general" }: GestionProps) {
       priority: newTaskPriority,
       phase: "post_apertura",
     };
-    persistTasks([...tasks, nextTask], "Tarea añadida.");
+    applyTasks([...tasks, nextTask], "Tarea añadida.");
     setNewTaskTitle("");
     setNewTaskCategory("otros");
     setNewTaskPriority("media");
   }
 
   function handleGuestOpeningDateChange(value: string) {
-    persistTasks(tasks, "Fecha de apertura actualizada.", value);
+    setGuestOpeningDate(value);
+    editDraft(tasks);
   }
 
   const progress = useMemo(() => {
@@ -949,6 +994,18 @@ export default function Gestion({ initialTab = "general" }: GestionProps) {
           </section>
         </div>
       ) : null}
+
+      {/* Hueco para que la barra fija no tape la última tarea. */}
+      {dirty || saveError ? <div className="h-20" /> : null}
+      <div className={dirty || saveError ? "fixed inset-x-3 bottom-3 z-30 flex flex-wrap items-center justify-between gap-2 rounded-[20px] border border-[var(--app-line-strong)] bg-white p-3 shadow-lg md:left-auto md:right-6" : ""}>
+        <UnsavedChangesGuard dirty={dirty} />
+        {saveError ? <p role="alert" className="text-sm text-red-700">{saveError}</p> : null}
+        {dirty ? (
+          <button type="button" onClick={handleSaveDraft} className="app-button-primary">
+            Guardar cambios
+          </button>
+        ) : null}
+      </div>
     </div>
   );
 }

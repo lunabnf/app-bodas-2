@@ -353,7 +353,7 @@ export default function Ajustes() {
             />
           </label>
           <div className="rounded-[22px] border border-[var(--app-line)] bg-[rgba(255,255,255,0.72)] p-4 text-sm text-[var(--app-muted)]">
-            Estilo visual general controlado: la personalización afecta a tipografía y superficies sin romper la identidad base.
+            El color se aplica a los botones principales y a la opción activa del menú en la web de invitados. El blanco mantiene el estilo original. Los tamaños y opacidades se aplican también a este panel.
           </div>
           <label className="space-y-2">
             <span className="text-sm font-medium text-[var(--app-muted)]">
@@ -559,7 +559,7 @@ export default function Ajustes() {
               <div>
                 <h3 className="text-lg font-semibold">Bloque secundario</h3>
                 <p className="mt-1 text-sm text-[var(--app-muted)]">
-                  Mensaje adicional bajo la cabecera principal.
+                  Mensaje adicional bajo la cabecera principal. Se publica cuando cambias el título o el texto de ejemplo.
                 </p>
               </div>
               <label className="inline-flex items-center gap-2 text-sm">
