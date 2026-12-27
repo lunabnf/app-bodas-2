@@ -20,7 +20,7 @@ import {
   obtenerInvitadoPorTokenSync,
 } from "./invitadosService";
 import { guardarMesas, obtenerMesas } from "./mesasService";
-import { guardarRSVP } from "./rsvpService";
+import { guardarRSVP, obtenerRSVP } from "./rsvpService";
 import { registrarActividad } from "./actividadService";
 import { DEV_OPEN_PUBLIC_WEDDING } from "./devAccessService";
 
@@ -304,6 +304,51 @@ export async function reconcileInvitationIntegrity(
   return { guests, repairedRecords, repairedGuests };
 }
 
+async function releaseTableSeats(tokens: string[]): Promise<void> {
+  const mesas = await obtenerMesas();
+  await guardarMesas(
+    mesas.map((mesa) => ({
+      ...mesa,
+      invitadosTokens: mesa.invitadosTokens.filter((token) => !tokens.includes(token)),
+      captainToken: mesa.captainToken && tokens.includes(mesa.captainToken) ? null : (mesa.captainToken ?? null),
+    }))
+  );
+}
+
+/** Quita a un acompañante de la invitación y del RSVP guardado para que el titular pueda volver a responder. */
+async function detachCompanionFromInvitation(guestToken: string): Promise<void> {
+  const records = readAllInvitationRecords();
+  const affected = records.filter(
+    (record) => record.holderToken !== guestToken && record.linkedGuestTokens.includes(guestToken)
+  );
+  if (affected.length === 0) return;
+
+  writeAllInvitationRecords(
+    records.map((record) =>
+      affected.includes(record)
+        ? {
+            ...record,
+            linkedGuestTokens: record.linkedGuestTokens.filter((token) => token !== guestToken),
+            attendees: record.attendees.filter((attendee) => attendee.token !== guestToken),
+            updatedAt: Date.now(),
+          }
+        : record
+    )
+  );
+
+  for (const record of affected) {
+    const rsvp = await obtenerRSVP(record.holderToken);
+    const removed = rsvp?.detalles.find((detail) => detail.guestToken === guestToken);
+    if (!rsvp || !removed) continue;
+    await guardarRSVP({
+      ...rsvp,
+      detalles: rsvp.detalles.filter((detail) => detail !== removed),
+      adultos: removed.tipo === "Niño" ? rsvp.adultos : Math.max(0, rsvp.adultos - 1),
+      ninos: removed.tipo === "Niño" ? Math.max(0, rsvp.ninos - 1) : rsvp.ninos,
+    });
+  }
+}
+
 export async function safeRemoveGuestFromInvitation(guestToken: string): Promise<{
   mode: "deleted" | "cancelled";
   updatedGuests: Guest[];
@@ -316,6 +361,8 @@ export async function safeRemoveGuestFromInvitation(guestToken: string): Promise
   if (!isHolder) {
     const updatedGuests = guests.filter((item) => item.token !== guestToken);
     await guardarInvitados(updatedGuests);
+    await detachCompanionFromInvitation(guestToken);
+    await releaseTableSeats([guestToken]);
     return { mode: "deleted", updatedGuests };
   }
 
@@ -337,6 +384,7 @@ export async function safeRemoveGuestFromInvitation(guestToken: string): Promise
   });
 
   await guardarInvitados(updatedGuests);
+  await releaseTableSeats([...linkedTokens]);
 
   if (record) {
     const records = readAllInvitationRecords().map((entry) =>
@@ -358,6 +406,57 @@ export async function safeRemoveGuestFromInvitation(guestToken: string): Promise
   }
 
   return { mode: "cancelled", updatedGuests };
+}
+
+export function canReopenInvitation(guest: Guest): boolean {
+  return guest.tipo === "Adulto" && guest.invitationRole !== "acompanante" && guest.estado === "rechazado";
+}
+
+/**
+ * Devuelve una invitación rechazada o cancelada a "pendiente", con el mismo enlace.
+ * Los acompañantes siguen cancelados hasta que el titular vuelva a responder.
+ */
+export async function reopenInvitation(holderToken: string): Promise<boolean> {
+  const guests = await obtenerInvitados();
+  const holder = guests.find((guest) => guest.token === holderToken);
+  if (!holder || !canReopenInvitation(holder)) return false;
+
+  const pendingHolder: Guest = {
+    ...holder,
+    estado: "pendiente",
+    personaEstado: "creada",
+    accessState: "codigo_disponible",
+    assignmentState: "sin_asignar",
+  };
+  delete pendingHolder.mesa;
+  delete pendingHolder.ceremonySeat;
+  await guardarInvitados(guests.map((guest) => (guest.token === holderToken ? pendingHolder : guest)));
+
+  const records = readAllInvitationRecords();
+  const reopened: InvitationRecord = {
+    ...ensureRecord(records, holderToken),
+    status: "pendiente",
+    updatedAt: Date.now(),
+  };
+  delete reopened.rejectionReason;
+  writeAllInvitationRecords([...records.filter((record) => record.holderToken !== holderToken), reopened]);
+
+  const rsvp = await obtenerRSVP(holderToken);
+  if (rsvp) {
+    const pendingRsvp: GuestRsvp = { ...rsvp, attending: "", invitationStatus: "pendiente" };
+    delete pendingRsvp.nota;
+    delete pendingRsvp.rejectionReason;
+    await guardarRSVP(pendingRsvp);
+  }
+
+  await registrarActividad({
+    id: createId(),
+    timestamp: Date.now(),
+    tipo: "invitacion_reabierta",
+    mensaje: `Se ha reabierto la invitación de ${holder.nombre}`,
+    tokenInvitado: holderToken,
+  });
+  return true;
 }
 
 export function canGuestManageInvitation(guestToken: string): boolean {
@@ -477,10 +576,21 @@ export type ProcessInvitationRsvpResult = {
 export async function processInvitationRsvp(
   input: ProcessInvitationRsvpInput
 ): Promise<ProcessInvitationRsvpResult> {
+  if (!input.attending) {
+    throw new Error("Debes indicar si asistirás o no.");
+  }
+  // Un "sí" sin personas es un formulario incompleto, nunca un rechazo.
+  if (input.attending === "si" && input.adults.length + input.children.length === 0) {
+    throw new Error("Indica al menos una persona que asistirá.");
+  }
+
   const now = Date.now();
   const ensured = await ensureHolderGuestForRsvp(input.holderToken, input.holderName);
   const allGuests = ensured.guests;
   const holder = ensured.holder;
+  if (holder?.invitationRole === "acompanante") {
+    throw new Error("Solo el titular puede responder la invitación.");
+  }
   if (!holder) {
     throw new Error("No existe el titular de la invitación.");
   }
@@ -488,11 +598,15 @@ export async function processInvitationRsvp(
   const records = readAllInvitationRecords();
   const baseRecord = ensureRecord(records, input.holderToken);
   const formAttendees = attendeeInputsFromForms(input.adults, input.children);
-  const hasPositiveAttendance = input.attending === "si" && formAttendees.length > 0;
-  const isRejection = input.attending === "no" || !hasPositiveAttendance;
+  const isRejection = input.attending === "no";
 
   const nextGuests = [...allGuests];
-  const linkedTokens = new Set(baseRecord.linkedGuestTokens);
+  // Ignora acompañantes que los novios ya eliminaron: el servidor rechazaría la respuesta.
+  const existingTokens = new Set(allGuests.map((guest) => guest.token));
+  const linkedTokens = new Set([
+    input.holderToken,
+    ...baseRecord.linkedGuestTokens.filter((token) => existingTokens.has(token)),
+  ]);
   const activeGuestTokens: string[] = [];
   const cancelledGuestTokens: string[] = [];
   const nextAttendees: InvitationAttendee[] = [];
@@ -589,17 +703,22 @@ export async function processInvitationRsvp(
   }
 
   let idSeed = nextGuestId(nextGuests);
-  const previousActiveAttendees = baseRecord.attendees.filter((attendee) => attendee.active);
+  // Los activos tienen prioridad; los cancelados se recuperan con su mismo enlace.
+  const previousCompanions = baseRecord.attendees
+    .filter((attendee) => attendee.token !== input.holderToken && existingTokens.has(attendee.token))
+    .sort((a, b) => Number(b.active) - Number(a.active));
 
   for (let index = 0; index < formAttendees.length; index += 1) {
     const attendee = formAttendees[index];
     if (!attendee) continue;
-    const role: InvitationRole = index === 0 ? "titular" : "acompanante";
+    // Los adultos van primero: solo un adulto puede ocupar el lugar del titular.
+    const isHolder = index === 0 && attendee.tipo === "Adulto";
+    const role: InvitationRole = isHolder ? "titular" : "acompanante";
 
-    let targetToken = index === 0 ? input.holderToken : "";
+    let targetToken = isHolder ? input.holderToken : "";
 
-    if (index > 0) {
-      const matchedPrevious = previousActiveAttendees.find(
+    if (!isHolder) {
+      const matchedPrevious = previousCompanions.find(
         (entry) => normalize(entry.name) === normalize(attendee.name) && entry.tipo === attendee.tipo && !activeGuestTokens.includes(entry.token)
       );
       if (matchedPrevious) {
@@ -667,11 +786,13 @@ export async function processInvitationRsvp(
     const guestWithoutMesa = { ...guest };
     delete guestWithoutMesa.mesa;
     delete guestWithoutMesa.ceremonySeat;
+    // Si solo asisten niños, el titular no ocupa plaza pero conserva el acceso para gestionar la invitación.
+    const keepsAccess = token === input.holderToken;
     nextGuests[guestIndex] = {
       ...guestWithoutMesa,
-      estado: "rechazado",
+      estado: keepsAccess ? "confirmado" : "rechazado",
       personaEstado: "cancelada",
-      accessState: "bloqueado",
+      accessState: keepsAccess ? "activado" : "bloqueado",
       assignmentState: "sin_asignar",
     };
     cancelledGuestTokens.push(token);
@@ -682,7 +803,7 @@ export async function processInvitationRsvp(
       tipo: guest.tipo,
       role: guest.invitationRole === "acompanante" ? "acompanante" : "titular",
       personaEstado: "cancelada",
-      accessState: "bloqueado",
+      accessState: keepsAccess ? "activado" : "bloqueado",
       menuEstado: guest.menuEstado ?? getMenuStateByType(guest.tipo),
       assignmentState: "sin_asignar",
       active: false,

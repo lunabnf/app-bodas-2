@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { z } from "zod";
 import { getElementById } from "../lib/browser";
+import { deviceTimeZone, instantToDateTimeLocal } from "../lib/dateTimeLocal";
 import { readStorageWithSchema, writeStorage } from "../lib/storage";
 import {
   applyAppearanceSettings,
@@ -352,7 +353,7 @@ export default function Ajustes() {
             />
           </label>
           <div className="rounded-[22px] border border-[var(--app-line)] bg-[rgba(255,255,255,0.72)] p-4 text-sm text-[var(--app-muted)]">
-            Estilo visual general controlado: la personalización afecta a tipografía y superficies sin romper la identidad base.
+            El color se aplica a los botones principales y a la opción activa del menú en la web de invitados. El blanco mantiene el estilo original. Los tamaños y opacidades se aplican también a este panel.
           </div>
           <label className="space-y-2">
             <span className="text-sm font-medium text-[var(--app-muted)]">
@@ -558,7 +559,7 @@ export default function Ajustes() {
               <div>
                 <h3 className="text-lg font-semibold">Bloque secundario</h3>
                 <p className="mt-1 text-sm text-[var(--app-muted)]">
-                  Mensaje adicional bajo la cabecera principal.
+                  Mensaje adicional bajo la cabecera principal. Se publica cuando cambias el título o el texto de ejemplo.
                 </p>
               </div>
               <label className="inline-flex items-center gap-2 text-sm">
@@ -648,10 +649,11 @@ export default function Ajustes() {
             <span className="text-sm font-medium text-[var(--app-muted)]">Fecha de apertura de mesas</span>
             <input
               type="datetime-local"
-              value={settingsDraft.mesasPublishAt ?? ""}
+              value={instantToDateTimeLocal(settingsDraft.mesasPublishAt)}
               onChange={(event) => updateSettings("mesasPublishAt", event.target.value || null)}
               className="w-full p-3"
             />
+            <span className="block text-xs text-[var(--app-muted)]">Hora de tu dispositivo ({deviceTimeZone()})</span>
           </label>
           <div className="rounded-[22px] border border-[var(--app-line)] bg-[rgba(255,255,255,0.72)] p-4 text-sm text-[var(--app-muted)] lg:col-span-2">
             Programa y mesas se publican desde aquí. Ceremonia, chat, música, alojamientos, desplazamientos y fotos siguen gestionándose desde sus módulos y quedan listos para una fase siguiente de centralización.

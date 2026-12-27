@@ -2,8 +2,11 @@ import AdminDisclosure from "../../../components/AdminDisclosure";
 import { persistentAction } from "../../../services/eventPersistenceService";
 import { useEffect, useMemo, useState } from "react";
 import type { GuestTransportRequest, TransportNotice, TransportTrip } from "../types";
+import { getRequestTripId, isTransportProfile } from "../../../domain/transportRequests";
+import { confirmDialog } from "../../../lib/browser";
 import { createId } from "../../../lib/id";
 import {
+  borrarTransporte as borrarTransporteUnpersisted,
   guardarAvisoTransporte as guardarAvisoTransporteUnpersisted,
   guardarSolicitudTransporte as guardarSolicitudTransporteUnpersisted,
   guardarTransporte as guardarTransporteUnpersisted,
@@ -11,9 +14,10 @@ import {
   obtenerSolicitudesTransporte,
   obtenerTransportes,
 } from "../../../services/transporteService";
-import { deriveCarpoolOffers, deriveTransportDashboardStats, deriveTransportIncidents, getTripRemainingSeats, sortNotices } from "../utils";
+import { buildTripFromDraft, deriveCarpoolOffers, deriveTransportDashboardStats, deriveTransportIncidents, getTripRemainingSeats, sortNotices } from "../utils";
 import { TransportKpiCard } from "../components/TransportKpiCard";
 import { TransportStatusBadge } from "../components/TransportStatusBadge";
+const borrarTransporte = persistentAction(borrarTransporteUnpersisted);
 const guardarAvisoTransporte = persistentAction(guardarAvisoTransporteUnpersisted);
 const guardarSolicitudTransporte = persistentAction(guardarSolicitudTransporteUnpersisted);
 const guardarTransporte = persistentAction(guardarTransporteUnpersisted);
@@ -107,6 +111,9 @@ export default function AdminTransportPage() {
     })();
   }, []);
 
+  const editingTrip = trips.find((trip) => trip.id === tripDraft.id);
+  const tripTitles = useMemo(() => new Map(trips.map((trip) => [trip.id, trip.titulo])), [trips]);
+
   const stats = useMemo(() => deriveTransportDashboardStats(trips, requests), [trips, requests]);
   const incidents = useMemo(() => deriveTransportIncidents(trips, requests), [trips, requests]);
   const carpoolOffers = useMemo(() => deriveCarpoolOffers(requests), [requests]);
@@ -120,17 +127,25 @@ export default function AdminTransportPage() {
   }, [requests, query]);
 
   async function handleSaveTrip() {
-    const nextTrip: TransportTrip = {
-      ...tripDraft,
-      nombre: tripDraft.titulo.trim() || tripDraft.nombre.trim() || "Trayecto",
-      hora: tripDraft.horaSalida,
-      capacidad: tripDraft.plazasDisponibles,
-      notas: tripDraft.observaciones,
-    };
-    await guardarTransporte(nextTrip);
+    await guardarTransporte(buildTripFromDraft(tripDraft, editingTrip));
     const loadedTrips = await obtenerTransportes();
     setTrips(loadedTrips);
     setTripDraft(createEmptyTrip());
+  }
+
+  async function handleDeleteTrip(trip: TransportTrip) {
+    const seats = trip.plazasOcupadas;
+    const confirmed = confirmDialog(
+      seats > 0
+        ? `¿Eliminar "${trip.titulo}"? También se cancelarán ${seats} plaza(s) solicitadas.`
+        : `¿Eliminar "${trip.titulo}"?`
+    );
+    if (!confirmed) return;
+    await borrarTransporte(trip.id);
+    const [loadedTrips, loadedRequests] = await Promise.all([obtenerTransportes(), obtenerSolicitudesTransporte()]);
+    setTrips(loadedTrips);
+    setRequests(loadedRequests);
+    setTripDraft((current) => (current.id === trip.id ? createEmptyTrip() : current));
   }
 
   async function handleSaveNotice() {
@@ -145,7 +160,9 @@ export default function AdminTransportPage() {
       status,
       updatedAt: Date.now(),
     });
-    setRequests(await obtenerSolicitudesTransporte());
+    const [loadedTrips, loadedRequests] = await Promise.all([obtenerTransportes(), obtenerSolicitudesTransporte()]);
+    setTrips(loadedTrips);
+    setRequests(loadedRequests);
   }
 
   return (
@@ -176,6 +193,14 @@ export default function AdminTransportPage() {
           </div>
 
           <AdminDisclosure title="Añadir o editar trayecto" open={tripEditorOpen} onOpenChange={setTripEditorOpen}>
+{editingTrip ? (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-sm font-semibold">Editando {editingTrip.titulo}</p>
+              <button type="button" className="app-button-secondary" onClick={() => setTripDraft(createEmptyTrip())}>
+                Cancelar edición
+              </button>
+            </div>
+          ) : null}
 <div className="grid gap-3 md:grid-cols-2">
             <input className="w-full p-3" placeholder="Título" value={tripDraft.titulo} onChange={(e) => setTripDraft({ ...tripDraft, titulo: e.target.value })} />
             <select className="w-full p-3" value={tripDraft.tipoTransporte} onChange={(e) => setTripDraft({ ...tripDraft, tipoTransporte: e.target.value as TransportTrip["tipoTransporte"] })}>
@@ -219,9 +244,17 @@ export default function AdminTransportPage() {
                   <div>
                     <h3 className="text-lg font-semibold">{trip.titulo}</h3>
                     <p className="mt-1 text-sm text-[var(--app-muted)]">{trip.origen} {"->"} {trip.destino}</p>
-                    <p className="mt-1 text-sm text-[var(--app-muted)]">{trip.fecha} · {trip.horaSalida} · {getTripRemainingSeats(trip)} plazas libres</p>
+                    <p className="mt-1 text-sm text-[var(--app-muted)]">{trip.fecha} · {trip.horaSalida} · {trip.plazasOcupadas} de {trip.plazasDisponibles} plazas ocupadas · {getTripRemainingSeats(trip)} plazas libres</p>
                   </div>
                   <TransportStatusBadge tone={trip.estado} />
+                </div>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <button type="button" className="app-button-secondary" onClick={() => { setTripDraft(trip); setTripEditorOpen(true); }}>
+                    Editar
+                  </button>
+                  <button type="button" className="app-button-secondary" onClick={() => void handleDeleteTrip(trip)}>
+                    Eliminar
+                  </button>
                 </div>
               </article>
             ))}
@@ -309,6 +342,11 @@ export default function AdminTransportPage() {
                   </p>
                   <p className="mt-1 text-sm text-[var(--app-muted)]">
                     {request.origin || "Origen no indicado"} · {request.peopleCount} persona(s)
+                  </p>
+                  <p className="mt-1 text-sm text-[var(--app-muted)]">
+                    {isTransportProfile(request)
+                      ? "Situación general"
+                      : `Reserva: ${tripTitles.get(getRequestTripId(request)) ?? "trayecto no disponible"} · ${request.seats} plaza(s)`}
                   </p>
                 </div>
                 <TransportStatusBadge tone={request.status} />

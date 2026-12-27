@@ -99,12 +99,12 @@ function PublicWeddingRoute({ children }: { children: ReactElement }) {
 }
 
 function ScrollToTopOnRouteChange() {
-  const { pathname, search } = useLocation();
+  const { pathname } = useLocation();
 
   useEffect(() => {
     scrollWindowToTop();
-    trackRouteView(`${pathname}${search}`);
-  }, [pathname, search]);
+    trackRouteView(pathname);
+  }, [pathname]);
 
   return null;
 }

@@ -4,6 +4,10 @@
 
 Claude revisó develop 0b8cfae. Codex contrastó el informe con los servicios, la migración 002 y los [PR 9](https://github.com/lunabnf/app-bodas-2/pull/9) y [PR 7](https://github.com/lunabnf/app-bodas-2/pull/7). El código de los PR aún no forma parte de develop. El recorrido móvil de Claude a 375 px y las 13 vistas históricas son muestras distintas. Falta validar en staging con identidades independientes.
 
+### Entrega de integración RSVP en revisión
+
+Rama codex/rsvp-integracion sobre a41204c. Incluye el PR 9, las pruebas útiles del 7 y la validación del titular en el servicio. Se sustituyó la expectativa de rechazo con cero personas y se convirtió el fallo esperado del acompañante en una prueba obligatoria. El componente se prueba al seleccionar Sí en la demo. La migración 20261227_001 conserva el acceso del titular ausente y libera mesa, capitanía y asiento de ceremonia en el siguiente RSVP. No corrige retroactivamente registros existentes. Se reprodujeron ambos fallos antes de corregirlos. Pasan 80 pruebas locales, lint y build. SQL probado solo en PGlite. La revisión inicial siguiente corresponde a las ramas originales.
+
 ### Bloqueos del piloto
 
 1. **RSVP afirmativo con cero asistentes.** El PR 9 exige al menos una persona y reserva el rechazo para una respuesta negativa. Falta automatizar el estado inicial del formulario. Comprobar que añadir una nota con cero asistentes conserva el enlace y no escribe.

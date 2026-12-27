@@ -50,7 +50,7 @@ after(() => server.close());
 const { supabaseConfig } = await server.ssrLoadModule(
   "/src/services/supabaseConfig.ts",
 );
-const { useAuth, watchAdminSession } = await server.ssrLoadModule(
+const { useAuth, watchAdminSession, revalidateAdminSession } = await server.ssrLoadModule(
   "/src/store/useAuth.ts",
 );
 const { readAdminAccess } = await server.ssrLoadModule(
@@ -325,4 +325,47 @@ test("invitation IDs remain cryptographic UUIDs when randomUUID is unavailable",
     Object.defineProperty(globalThis, "crypto", { configurable: true, value: undefined });
     assert.throws(createId, /identificadores seguros/);
   } finally { Object.defineProperty(globalThis, "crypto", descriptor); }
+});
+
+test("same identity retains mounted admin state, revoked membership clears it", async () => {
+  await useAuth.getState().loginEventAdmin("a@example.test", "test", "boda-a");
+  const stop = watchAdminSession();
+  const original = useAuth.getState();
+  callback("SIGNED_IN", { user });
+  await revalidateAdminSession();
+  assert.equal(useAuth.getState(), original);
+  rpc = async () => ({ data: null, error: null });
+  await revalidateAdminSession();
+  assert.equal(useAuth.getState().esAdmin, false);
+  assert.ok(useAuth.getState().authRevision > original.authRevision);
+  stop();
+});
+
+test("a late focus check cannot restore a signed-out admin", async () => {
+  await useAuth.getState().loginEventAdmin("a@example.test", "test", "boda-a");
+  const pending = revalidateAdminSession();
+  useAuth.getState().logout();
+  await pending;
+  assert.equal(useAuth.getState().esAdmin, false);
+});
+
+test("publication requires a known status and only allows local demo offline", async () => {
+  const { readPublication } = await server.ssrLoadModule("/src/services/publicationService.ts");
+  const previous = { ...supabaseConfig };
+  try {
+    supabaseConfig.enabled = false;
+    assert.equal(await readPublication("demo"), "demo");
+    assert.equal(await readPublication("boda-a"), "unavailable");
+    supabaseConfig.enabled = true;
+    for (const status of ["active", "draft", "paused", "other"]) {
+      client.from = () => ({ select: () => ({ eq: () => ({
+        single: async () => ({ data: { status }, error: null }),
+      }) }) });
+      assert.equal(await readPublication("boda-a"), status === "other" ? "unavailable" : status);
+    }
+    client.from = () => { throw new Error("offline"); };
+    assert.equal(await readPublication("demo"), "unavailable");
+  } finally {
+    Object.assign(supabaseConfig, previous);
+  }
 });

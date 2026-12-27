@@ -44,7 +44,19 @@ function getDefaultStore() {
 }
 
 function loadStore() {
-  return readStorageWithSchema(ANALYTICS_STORAGE_KEY, analyticsSchema, getDefaultStore());
+  const store = readStorageWithSchema(ANALYTICS_STORAGE_KEY, analyticsSchema, getDefaultStore());
+  let changed = false;
+  for (const session of store.sessions) {
+    for (const action of session.actions) {
+      const screen = screenPath(action.path);
+      if (screen !== action.path) {
+        action.path = screen;
+        changed = true;
+      }
+    }
+  }
+  if (changed) saveStore(store.sessions);
+  return store;
 }
 
 function saveStore(sessions: AnalyticsSession[]) {
@@ -63,7 +75,27 @@ function getOrCreateSessionId() {
   return created;
 }
 
-export function trackRouteView(path: string) {
+// Solo se conservan segmentos conocidos. También se aplica al historial antiguo.
+function screenPath(raw: string): string {
+  const path = raw.split(/[?#]/)[0]?.toLowerCase() ?? "";
+  if (["/", "/demo", "/pricing"].includes(path)) return path;
+  const [, area, slug, page, section] = path.split("/");
+  if (area === "backoffice") {
+    return slug && ["dashboard", "marketing", "pricing", "weddings", "content", "settings"].includes(slug)
+      ? "/backoffice/" + slug : "/backoffice";
+  }
+  if ((area !== "w" && area !== "evento") || !slug) return "/otra";
+  if (page === "admin") {
+    const sections = ["invitados", "programa", "alojamientos", "desplazamientos", "chat",
+      "presupuesto", "ajustes", "actividad", "checklist", "agenda", "archivos", "ceremonia", "mesas", "musica"];
+    return section && sections.includes(section) ? "/w/:slug/admin/" + section : "/w/:slug/admin";
+  }
+  const pages = ["programa", "rsvp", "alojamientos", "desplazamientos", "mesas", "chat", "musica", "fotos"];
+  return page && pages.includes(page) ? "/w/:slug/" + page : "/w/:slug";
+}
+
+export function trackRouteView(raw: string) {
+  const path = screenPath(raw);
   if (!isBrowser()) return;
 
   const sessionId = getOrCreateSessionId();

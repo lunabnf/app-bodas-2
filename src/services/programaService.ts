@@ -82,11 +82,13 @@ function timeValue(value: string) {
   return normalized;
 }
 
+/** Numera los elementos en el orden recibido. */
+function numberProgramItems(items: WeddingProgramItem[]) {
+  return items.map((item, index) => ({ ...item, orden: index }));
+}
+
 function reindexProgramItems(items: WeddingProgramItem[]) {
-  return sortProgramItems(items).map((item, index) => ({
-    ...item,
-    orden: index,
-  }));
+  return numberProgramItems(sortProgramItems(items));
 }
 
 function normalizeDocument(source: ProgramStorageShape): WeddingProgramDocument {
@@ -175,7 +177,7 @@ export function moveProgramItem(
 
   next[index] = target;
   next[targetIndex] = current;
-  return reindexProgramItems(next);
+  return numberProgramItems(next);
 }
 
 export function sortProgramItemsByHour(items: WeddingProgramItem[]) {
@@ -185,7 +187,7 @@ export function sortProgramItemsByHour(items: WeddingProgramItem[]) {
     return a.orden - b.orden;
   });
 
-  return reindexProgramItems(next);
+  return numberProgramItems(next);
 }
 
 export function getProgramCategoryOptions(): Array<{ value: WeddingProgramCategory; label: string }> {

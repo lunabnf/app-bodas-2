@@ -1,4 +1,5 @@
 import AdminDisclosure from "../components/AdminDisclosure";
+import UnsavedChangesGuard from "../components/UnsavedChangesGuard";
 import { persistentAction } from "../services/eventPersistenceService";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
@@ -10,6 +11,7 @@ import {
 } from "../application/adminActivityService";
 import { loadWeddingInsights, type WeddingInsights } from "../application/weddingInsightsService";
 import type {
+  GestionDocument,
   GestionRelatedModule,
   GestionTask,
   GestionTaskCategory,
@@ -94,6 +96,10 @@ function toneClasses(tone: "done" | "late" | "neutral") {
   return "border-[var(--app-line)] bg-[rgba(255,255,255,0.72)]";
 }
 
+function serializeDraft(openingDate: string, tasks: GestionTask[]) {
+  return JSON.stringify([openingDate, tasks]);
+}
+
 export default function Gestion({ initialTab = "general" }: GestionProps) {
   const { slug } = useParams();
   const activeEvent = getEventScope();
@@ -105,6 +111,8 @@ export default function Gestion({ initialTab = "general" }: GestionProps) {
   const [recentActivity, setRecentActivity] = useState<TimelineItem[]>([]);
   const [guestOpeningDate, setGuestOpeningDate] = useState<string>("");
   const [tasks, setTasks] = useState<GestionTask[]>([]);
+  const [savedDraft, setSavedDraft] = useState(() => serializeDraft("", []));
+  const [saveError, setSaveError] = useState("");
   const [agendaNotice, setAgendaNotice] = useState<string>("");
   const [checklistCategoryFilter, setChecklistCategoryFilter] = useState<GestionTaskCategory | "todas">("todas");
   const [checklistStateFilter, setChecklistStateFilter] = useState<ChecklistStateFilter>("pendientes");
@@ -129,8 +137,7 @@ export default function Gestion({ initialTab = "general" }: GestionProps) {
       if (!mounted) return;
 
       setInsights(nextInsights);
-      setGuestOpeningDate(gestionDocument.guestOpeningDate ?? "");
-      setTasks(gestionDocument.tasks);
+      showSavedDocument(gestionDocument);
       setRecentActivity(
         filterTimelineItems(activityData.timeline, {
           category: "todas",
@@ -150,15 +157,50 @@ export default function Gestion({ initialTab = "general" }: GestionProps) {
   const baseDates = useMemo(() => getGestionBaseDates(), []);
   const openingLeadDays = useMemo(() => getGestionOpeningLeadDays(), []);
 
-  async function persistTasks(nextTasks: GestionTask[], message?: string, nextOpeningDate = guestOpeningDate) {
-    await saveGestionDocument({
-      ...(nextOpeningDate ? { guestOpeningDate: nextOpeningDate } : {}),
-      tasks: nextTasks,
-      updatedAt: Date.now(),
-    });
+  const dirty = serializeDraft(guestOpeningDate, tasks) !== savedDraft;
+
+  function showSavedDocument(document: GestionDocument) {
+    const openingDate = document.guestOpeningDate ?? "";
+    setGuestOpeningDate(openingDate);
+    setTasks(document.tasks);
+    setSavedDraft(serializeDraft(openingDate, document.tasks));
+  }
+
+  async function persistTasks(nextTasks: GestionTask[], message = "") {
+    setSaveError("");
+    try {
+      await saveGestionDocument({
+        ...(guestOpeningDate ? { guestOpeningDate } : {}),
+        tasks: nextTasks,
+        updatedAt: Date.now(),
+      });
+      showSavedDocument(getGestionDocument());
+      setAgendaNotice(message);
+    } catch (error) {
+      setSaveError(error instanceof Error ? error.message : "No se pudo guardar la agenda.");
+    }
+  }
+
+  /** Escribir solo cambia el borrador: cada guardado bloquea la pantalla y afecta a otras sesiones. */
+  function editDraft(nextTasks: GestionTask[]) {
     setTasks(nextTasks);
-    setGuestOpeningDate(nextOpeningDate);
-    if (message) setAgendaNotice(message);
+    setAgendaNotice("");
+    setSaveError("");
+  }
+
+  /** Con textos a medias, las demás acciones esperan en el mismo borrador para no guardarlos. */
+  function applyTasks(nextTasks: GestionTask[], message?: string) {
+    if (dirty) editDraft(nextTasks);
+    else void persistTasks(nextTasks, message);
+  }
+
+  function handleSaveDraft() {
+    const untitled = tasks.find((task) => !task.title.trim());
+    if (untitled) {
+      setSaveError(`Hay una tarea sin título en «${getGestionPhaseLabel(untitled.phase)}». Escríbelo o borra la tarea.`);
+      return;
+    }
+    void persistTasks(tasks, "Cambios guardados.");
   }
 
   function handleTaskChange(taskId: string, patch: Partial<GestionTask>) {
@@ -177,18 +219,20 @@ export default function Gestion({ initialTab = "general" }: GestionProps) {
         ...(completedAt ? { completedAt } : {}),
       };
     });
-    persistTasks(nextTasks);
+    const isTyping = "title" in patch || "notes" in patch || "dueDate" in patch;
+    if (isTyping) editDraft(nextTasks);
+    else applyTasks(nextTasks);
   }
 
   function handleDeleteTask(taskId: string) {
-    persistTasks(
+    applyTasks(
       tasks.filter((task) => task.id !== taskId).map((task, index) => ({ ...task, order: index })),
       "Tarea eliminada."
     );
   }
 
   function handleMoveTask(taskId: string, direction: "up" | "down") {
-    persistTasks(moveGestionTask(tasks, taskId, direction), "Orden actualizado.");
+    applyTasks(moveGestionTask(tasks, taskId, direction), "Orden actualizado.");
   }
 
   function handleRelatedModuleChange(taskId: string, value: string) {
@@ -204,7 +248,7 @@ export default function Gestion({ initialTab = "general" }: GestionProps) {
         relatedModule: value as GestionRelatedModule,
       };
     });
-    persistTasks(nextTasks);
+    applyTasks(nextTasks);
   }
 
   function handleAddManualTask() {
@@ -216,14 +260,15 @@ export default function Gestion({ initialTab = "general" }: GestionProps) {
       priority: newTaskPriority,
       phase: "post_apertura",
     };
-    persistTasks([...tasks, nextTask], "Tarea añadida.");
+    applyTasks([...tasks, nextTask], "Tarea añadida.");
     setNewTaskTitle("");
     setNewTaskCategory("otros");
     setNewTaskPriority("media");
   }
 
   function handleGuestOpeningDateChange(value: string) {
-    persistTasks(tasks, "Fecha de apertura actualizada.", value);
+    setGuestOpeningDate(value);
+    editDraft(tasks);
   }
 
   const progress = useMemo(() => {
@@ -617,6 +662,7 @@ export default function Gestion({ initialTab = "general" }: GestionProps) {
                   <p className="text-sm text-[var(--app-muted)]">Apertura a invitados</p>
                   <input
                     type="date"
+                    aria-label="Apertura a invitados"
                     value={guestOpeningDate}
                     onChange={(event) => handleGuestOpeningDateChange(event.target.value)}
                     className="mt-3 w-full p-3"
@@ -652,12 +698,14 @@ export default function Gestion({ initialTab = "general" }: GestionProps) {
               <p className="app-kicker">Añadir tarea</p>
               <div className="mt-4 space-y-3">
                 <input
+                  aria-label="Título de la nueva tarea"
                   value={newTaskTitle}
                   onChange={(event) => setNewTaskTitle(event.target.value)}
                   placeholder="Ej. Revisar seating con padres"
                   className="w-full p-3"
                 />
                 <select
+                  aria-label="Categoría de la nueva tarea"
                   value={newTaskCategory}
                   onChange={(event) => setNewTaskCategory(event.target.value as GestionTaskCategory)}
                   className="w-full p-3"
@@ -669,6 +717,7 @@ export default function Gestion({ initialTab = "general" }: GestionProps) {
                   ))}
                 </select>
                 <select
+                  aria-label="Prioridad de la nueva tarea"
                   value={newTaskPriority}
                   onChange={(event) => setNewTaskPriority(event.target.value as GestionTaskPriority)}
                   className="w-full p-3"
@@ -708,7 +757,7 @@ export default function Gestion({ initialTab = "general" }: GestionProps) {
 <AdminDisclosure title="Ver y editar tareas de esta fase">
                 <div className="mt-5 grid gap-3">
                   {phase.items.length > 0 ? phase.items.map((task) => (
-                    <article key={task.id} className={`rounded-[22px] border p-4 ${toneClasses(getTaskTone(task))}`}>
+                    <article key={task.id} aria-label={task.title || "Tarea sin título"} className={`rounded-[22px] border p-4 ${toneClasses(getTaskTone(task))}`}>
                       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_14rem_12rem_auto]">
                         <div className="space-y-3">
                           <div className="flex flex-wrap gap-2">
@@ -720,12 +769,14 @@ export default function Gestion({ initialTab = "general" }: GestionProps) {
                             </span>
                           </div>
                           <input
+                            aria-label="Título de la tarea"
                             value={task.title}
                             onChange={(event) => handleTaskChange(task.id, { title: event.target.value })}
                             className="w-full p-3 text-lg font-semibold"
                           />
                           <div className="grid gap-3 md:grid-cols-2">
                             <select
+                              aria-label="Categoría"
                               value={task.category}
                               onChange={(event) => handleTaskChange(task.id, { category: event.target.value as GestionTaskCategory })}
                               className="w-full p-3"
@@ -737,6 +788,7 @@ export default function Gestion({ initialTab = "general" }: GestionProps) {
                               ))}
                             </select>
                             <select
+                              aria-label="Prioridad"
                               value={task.priority}
                               onChange={(event) => handleTaskChange(task.id, { priority: event.target.value as GestionTaskPriority })}
                               className="w-full p-3"
@@ -749,6 +801,7 @@ export default function Gestion({ initialTab = "general" }: GestionProps) {
                             </select>
                           </div>
                           <textarea
+                            aria-label="Notas"
                             value={task.notes ?? ""}
                             onChange={(event) => handleTaskChange(task.id, { notes: event.target.value })}
                             placeholder="Notas internas o contexto de la tarea"
@@ -758,15 +811,17 @@ export default function Gestion({ initialTab = "general" }: GestionProps) {
                         </div>
 
                         <div className="space-y-3">
-                          <label className="block text-sm text-[var(--app-muted)]">Fecha</label>
+                          <label htmlFor={`fecha-${task.id}`} className="block text-sm text-[var(--app-muted)]">Fecha</label>
                           <input
+                            id={`fecha-${task.id}`}
                             type="date"
                             value={task.dueDate ?? ""}
                             onChange={(event) => handleTaskChange(task.id, { dueDate: event.target.value })}
                             className="w-full p-3"
                           />
-                          <label className="block text-sm text-[var(--app-muted)]">Fase</label>
+                          <label htmlFor={`fase-${task.id}`} className="block text-sm text-[var(--app-muted)]">Fase</label>
                           <select
+                            id={`fase-${task.id}`}
                             value={task.phase}
                             onChange={(event) => handleTaskChange(task.id, { phase: event.target.value as GestionTask["phase"] })}
                             className="w-full p-3"
@@ -777,8 +832,9 @@ export default function Gestion({ initialTab = "general" }: GestionProps) {
                               </option>
                             ))}
                           </select>
-                          <label className="block text-sm text-[var(--app-muted)]">Módulo relacionado</label>
+                          <label htmlFor={`modulo-${task.id}`} className="block text-sm text-[var(--app-muted)]">Módulo relacionado</label>
                           <select
+                            id={`modulo-${task.id}`}
                             value={task.relatedModule ?? ""}
                             onChange={(event) => handleRelatedModuleChange(task.id, event.target.value)}
                             className="w-full p-3"
@@ -869,6 +925,7 @@ export default function Gestion({ initialTab = "general" }: GestionProps) {
               </div>
               <div className="grid w-full gap-3 sm:w-auto sm:grid-cols-2">
                 <select
+                  aria-label="Filtrar por estado"
                   value={checklistStateFilter}
                   onChange={(event) => setChecklistStateFilter(event.target.value as ChecklistStateFilter)}
                   className="w-full p-3"
@@ -879,6 +936,7 @@ export default function Gestion({ initialTab = "general" }: GestionProps) {
                   <option value="vencidas">Solo vencidas</option>
                 </select>
                 <select
+                  aria-label="Filtrar por categoría"
                   value={checklistCategoryFilter}
                   onChange={(event) => setChecklistCategoryFilter(event.target.value as GestionTaskCategory | "todas")}
                   className="w-full p-3"
@@ -936,6 +994,18 @@ export default function Gestion({ initialTab = "general" }: GestionProps) {
           </section>
         </div>
       ) : null}
+
+      {/* Hueco para que la barra fija no tape la última tarea. */}
+      {dirty || saveError ? <div className="h-20" /> : null}
+      <div className={dirty || saveError ? "fixed inset-x-3 bottom-3 z-30 flex flex-wrap items-center justify-between gap-2 rounded-[20px] border border-[var(--app-line-strong)] bg-white p-3 shadow-lg md:left-auto md:right-6" : ""}>
+        <UnsavedChangesGuard dirty={dirty} />
+        {saveError ? <p role="alert" className="text-sm text-red-700">{saveError}</p> : null}
+        {dirty ? (
+          <button type="button" onClick={handleSaveDraft} className="app-button-primary">
+            Guardar cambios
+          </button>
+        ) : null}
+      </div>
     </div>
   );
 }

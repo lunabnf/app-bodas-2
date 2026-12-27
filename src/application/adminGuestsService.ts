@@ -15,6 +15,7 @@ import {
   buildInvitationSummaryByGuestTokens,
   createBaseInvitationForHolderGuest,
   reconcileInvitationIntegrity,
+  reopenInvitation,
   safeRemoveGuestFromInvitation,
   type InvitationAdminSummary,
 } from "../services/invitationWorkflowService";
@@ -128,6 +129,15 @@ export async function removeGuest(token: string, nombre: string): Promise<void> 
         : `Eliminó invitado: ${nombre}`
     );
   }
+}
+
+export async function reopenGuestInvitation(token: string, nombre: string): Promise<boolean> {
+  const reopened = await reopenInvitation(token);
+  const usuario = getUsuarioActual();
+  if (reopened && usuario) {
+    await addLog(usuario.nombre, `Reabrió la invitación de: ${nombre}`);
+  }
+  return reopened;
 }
 
 export async function assignGuestToTable(

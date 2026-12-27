@@ -2,7 +2,9 @@
 
 [Demo pública](https://lunabnf.github.io/app-bodas-2/) · [Acuerdo de equipo](EQUIPO.md) · [CI y despliegues](https://github.com/lunabnf/app-bodas-2/actions)
 
-La rama conjunta es develop. Incluye los cambios acumulados hasta 0b8cfae sobre panel, formularios, invitados, persistencia y control de acceso. main se mantiene separada.
+La demo conjunta de develop reúne la versión local d805e6d y la entrega de Claude 231b373. [Alcance y pruebas](docs/demo-pages.md). La rama main y Supabase quedan separados. Para continuar, consultar ROADMAP.md y partir de origin/develop actualizado.
+
+## Histórico anterior a la demo conjunta
 
 - PR #3 de Claude (d1af605). Se adaptaron pruebas, CI, tratamiento de invitados y redirección RSVP. Se mantiene la separación por boda. Las claves antiguas sin identificador no se importan automáticamente.
 - PR #4 de Claude (c8c495d). Se admite la clave pública alternativa. Se conserva el acceso de servidor por get_admin_access y las tablas privadas de permisos. No aplicar el SQL alternativo ni los accesos demo de la PR. Ver [permisos](docs/auth-permissions.md) y [persistencia](docs/persistence-isolation.md).
@@ -24,3 +26,7 @@ La rama local de preparación parte de origin/develop en 0b8cfae. La versión an
 [Informe técnico](AUDITORIA-TECNICA.md) · [Informe funcional](AUDITORIA-FUNCIONAL.md) · [Acceso y privacidad](AUDITORIA-SEGURIDAD.md)
 
 El piloto sigue pendiente de recuperación real, aislamiento entre cuentas y validación de los flujos de invitación. No se han autorizado despliegues ni cambios en la base remota.
+
+## Continuidad después de integrar el PR 10
+
+Base compartida a41204c. El [PR 13](https://github.com/lunabnf/app-bodas-2/pull/13) reúne el 9 y las pruebas adaptadas del 7, con 80 pruebas locales. La rama codex/guardado-invitados aborda el bloqueo simultáneo de chat y RSVP, con 56 pruebas locales. Aplicando ambos cambios en una copia independiente pasan 83 pruebas, lint y build. El SQL nuevo se probó solo con PGlite. Siguiente paso: revisar ambos PR antes de integrarlos y verificar dos sesiones independientes en staging con Luis. No fusionar por duplicado los PR 7 y 9.

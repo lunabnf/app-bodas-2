@@ -3,6 +3,7 @@ import type { LodgingOption, LodgingRequest } from "../domain/lodging";
 import type { MusicSongSummary } from "../domain/music";
 import type { GuestRsvp } from "../domain/rsvp";
 import type { TransportNotice, TransportTrip, TransportRequest } from "../domain/transport";
+import { getRequestTripId, groupTransportDemand } from "../domain/transportRequests";
 import { buildEventSitePaths } from "../eventSite/paths";
 import { obtenerActividad, type EventoActividad } from "../services/actividadService";
 import {
@@ -50,7 +51,7 @@ export interface GuestSummaryData {
   };
   logistics: {
     transportRequest: TransportRequest | null;
-    assignedTrip: TransportTrip | null;
+    transportTrips: Array<{ request: TransportRequest; trip: TransportTrip }>;
     transportNotices: TransportNotice[];
     lodgingInterests: Array<{
       request: LodgingRequest;
@@ -141,17 +142,16 @@ function buildAttendeeNames(guest: Guest, rsvp: GuestRsvp | null): string[] {
 }
 
 function buildRelevantTransportNotices(
-  request: TransportRequest | null,
+  requests: TransportRequest[],
   notices: TransportNotice[]
 ): TransportNotice[] {
-  if (!request) return [];
+  if (requests.length === 0) return [];
+  const tripIds = new Set(requests.flatMap((request) => [request.transportId, request.assignedTripId]));
 
   return notices
     .filter(
       (notice) =>
-        !notice.trayectoRelacionado ||
-        notice.trayectoRelacionado === request.transportId ||
-        notice.trayectoRelacionado === request.assignedTripId
+        !notice.trayectoRelacionado || tripIds.has(notice.trayectoRelacionado)
     )
     .slice(0, 3);
 }
@@ -337,10 +337,11 @@ export async function getGuestSummary(
   const votedSongs = songSummaries.filter((song) =>
     songVotes.some((vote) => vote.proposalId === song.id && vote.guestToken === storedGuest.token)
   );
-  const request = transportRequests[0] ?? null;
-  const assignedTrip = request
-    ? transportTrips.find((trip) => trip.id === (request.assignedTripId || request.transportId)) ?? null
-    : null;
+  const request = groupTransportDemand(transportRequests)[0]?.base ?? null;
+  const requestedTrips = transportRequests.flatMap((item) => {
+    const trip = transportTrips.find((candidate) => candidate.id === getRequestTripId(item));
+    return trip ? [{ request: item, trip }] : [];
+  });
   const lodgingById = new Map(lodgingOptions.map((item) => [item.id, item]));
   const lodgingSummary = lodgingInterests.map((interest) => {
     const lodging = interest.accommodationId ? lodgingById.get(interest.accommodationId) : undefined;
@@ -349,13 +350,13 @@ export async function getGuestSummary(
       ...(lodging ? { lodging } : {}),
     };
   });
-  const relatedNotices = buildRelevantTransportNotices(request, transportNotices);
+  const relatedNotices = buildRelevantTransportNotices(transportRequests, transportNotices);
   const groupAttendees = buildAttendeeNames(storedGuest, rsvp);
   const relevantHistory = buildRecentHistory(activity, storedGuest.token, request);
 
   const timestamps = [
     rsvp?.timestamp,
-    request?.updatedAt,
+    ...transportRequests.map((item) => item.updatedAt),
     ...lodgingInterests.map((item) => item.updatedAt),
     ...proposals.map((item) => item.createdAt),
     ...votedSongs.map((item) => item.createdAt),
@@ -378,7 +379,7 @@ export async function getGuestSummary(
     },
     logistics: {
       transportRequest: request,
-      assignedTrip,
+      transportTrips: requestedTrips,
       transportNotices: relatedNotices,
       lodgingInterests: lodgingSummary,
       ...(visibleTableName ? { tableName: visibleTableName } : {}),

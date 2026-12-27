@@ -5,11 +5,11 @@ import type { LodgingOption, LodgingRequest } from "../domain/lodging";
 import {
   createEmptyLodgingDraft,
   createLodgingDraftFromUrl,
-  createLodgingOption as createLodgingOptionUnpersisted,
   loadAdminCatalogData,
   removeLodgingOption as removeLodgingOptionUnpersisted,
+  saveLodgingOption as saveLodgingOptionUnpersisted,
 } from "../application/adminCatalogService";
-const createLodgingOption = persistentAction(createLodgingOptionUnpersisted);
+const saveLodgingOption = persistentAction(saveLodgingOptionUnpersisted);
 const removeLodgingOption = persistentAction(removeLodgingOptionUnpersisted);
 
 
@@ -107,17 +107,22 @@ export default function AlojamientoAdmin() {
     });
   }, [demandByAccommodation, filterType, onlyDemand, query]);
 
+  const editing = alojamientos.find((item) => item.id === draft.id);
+
   const topDemand = filteredDemand.slice(0, 3);
 
   async function handleSave() {
-    const lodging = await createLodgingOption(alojamientos, draft);
+    const lodging = await saveLodgingOption(draft);
     if (!lodging) {
       setNotice({ type: "error", text: "Indica al menos el nombre del alojamiento." });
       return;
     }
 
-    const next = [...alojamientos.filter((item) => item.id !== lodging.id), lodging];
-    setAlojamientos(next);
+    setAlojamientos((current) =>
+      current.some((item) => item.id === lodging.id)
+        ? current.map((item) => (item.id === lodging.id ? lodging : item))
+        : [...current, lodging]
+    );
     setDraft(createEmptyLodgingDraft());
     setSourceUrl("");
     setNotice({ type: "success", text: "Alojamiento guardado correctamente." });
@@ -126,6 +131,7 @@ export default function AlojamientoAdmin() {
   async function handleDelete(id: string) {
     await removeLodgingOption(alojamientos, id);
     setAlojamientos((current) => current.filter((item) => item.id !== id));
+    if (draft.id === id) setDraft(createEmptyLodgingDraft());
     setNotice({ type: "success", text: "Alojamiento eliminado." });
   }
 
@@ -136,10 +142,7 @@ export default function AlojamientoAdmin() {
     }
 
     setEditorOpen(true);
-    setDraft((current) => ({
-      ...current,
-      ...createLodgingDraftFromUrl(sourceUrl),
-    }));
+    setDraft(createLodgingDraftFromUrl(sourceUrl));
     setNotice({ type: "success", text: "Borrador autocompletado desde enlace. Revisa y completa los campos." });
   }
 
@@ -195,7 +198,7 @@ export default function AlojamientoAdmin() {
       <AdminDisclosure title="Añadir o editar alojamiento" open={editorOpen} onOpenChange={setEditorOpen}>
 <section className="app-panel space-y-4 p-4">
         <div>
-          <h2 className="app-section-heading">Editor de alojamiento</h2>
+          <h2 className="app-section-heading">{editing ? `Editando ${editing.nombre}` : "Nuevo alojamiento"}</h2>
           <p className="mt-1 text-sm text-[var(--app-muted)]">
             Catálogo visible para invitados. Un mismo alojamiento sirve como fuente única para catálogo e intereses.
           </p>
@@ -236,6 +239,11 @@ export default function AlojamientoAdmin() {
         <button className="app-button-primary" onClick={() => void handleSave()}>
           Guardar alojamiento
         </button>
+        {editing ? (
+          <button type="button" className="app-button-secondary ml-2" onClick={() => setDraft(createEmptyLodgingDraft())}>
+            Cancelar edición
+          </button>
+        ) : null}
       </section>
 </AdminDisclosure>
 
@@ -246,8 +254,9 @@ export default function AlojamientoAdmin() {
           <h2 className="mt-2 text-2xl font-semibold tracking-[-0.03em]">Ranking de interés</h2>
           </div>
           <input
-            className="rounded-xl border border-[var(--app-line)] bg-[rgba(255,255,255,0.86)] px-3 py-2"
-            placeholder="Buscar por nombre o municipio"
+            aria-label="Buscar por nombre o municipio"
+            className="w-full sm:w-80 rounded-xl border border-[var(--app-line)] bg-[rgba(255,255,255,0.86)] px-3 py-2"
+            placeholder="Nombre o municipio"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
           />

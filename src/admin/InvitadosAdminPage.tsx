@@ -1,9 +1,10 @@
 import AdminDisclosure from "../components/AdminDisclosure";
 import { persistentAction } from "../services/eventPersistenceService";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useRef } from "react";
+import { readPublication, publicationLabels, type Publication } from "../services/publicationService";
 import { QRCodeCanvas } from "qrcode.react";
 import { useParams } from "react-router-dom";
-import { getBrowserLocation } from "../lib/browser";
+import { confirmDialog, getBrowserLocation } from "../lib/browser";
 import type { Guest, GuestStatus, GuestType } from "../domain/guest";
 import {
   createEmptyGuestDraft,
@@ -12,10 +13,17 @@ import {
   type GuestDraft,
   loadGuestsAdminData,
   removeGuest as removeGuestUnpersisted,
+  reopenGuestInvitation as reopenGuestInvitationUnpersisted,
 } from "../application/adminGuestsService";
+import { canReopenInvitation } from "../services/invitationWorkflowService";
 
 const createGuest = persistentAction(createGuestUnpersisted);
 const removeGuest = persistentAction(removeGuestUnpersisted);
+const reopenGuestInvitation = persistentAction(reopenGuestInvitationUnpersisted);
+
+/** Titular que confirma a sus niños pero no asiste: conserva el acceso sin contar como asistente. */
+const isManagingOnly = (guest: Guest) => guest.estado === "confirmado" && guest.personaEstado === "cancelada";
+const guestStatusLabel = (guest: Guest) => (isManagingOnly(guest) ? "no asiste, gestiona" : guest.estado);
 
 export default function Invitados() {
   const { slug } = useParams();
@@ -24,6 +32,38 @@ export default function Invitados() {
   const [invitados, setInvitados] = useState<Guest[]>([]);
   const [mostrarModal, setMostrarModal] = useState(false);
   const [nuevoInvitado, setNuevoInvitado] = useState<GuestDraft>(createEmptyGuestDraft());
+
+  const [publication, setPublication] = useState<Publication>("checking");
+  const checks = useRef({ id: 0 }).current;
+  const shareable = publication === "active" || publication === "demo";
+
+  useEffect(() => {
+    const refresh = () => {
+      const id = ++checks.id;
+      setPublication("checking");
+      setMostrarQR(false);
+      void readPublication(slug).then(status => {
+        if (id === checks.id) setPublication(status);
+      });
+    };
+    refresh();
+    window.addEventListener("focus", refresh);
+    return () => {
+      ++checks.id;
+      window.removeEventListener("focus", refresh);
+    };
+  }, [slug, checks]);
+
+  async function showInvitation(guest: Guest) {
+    const id = ++checks.id;
+    setPublication("checking");
+    const status = await readPublication(slug);
+    if (id !== checks.id) return;
+    setPublication(status);
+    if (status !== "active" && status !== "demo") return;
+    setInvitadoQR(guest);
+    setMostrarQR(true);
+  }
 
   const [mostrarQR, setMostrarQR] = useState(false);
   const [invitadoQR, setInvitadoQR] = useState<Guest | null>(null);
@@ -54,11 +94,11 @@ export default function Invitados() {
     acc[inv.grupoTipo] = (acc[inv.grupoTipo] || 0) + 1;
     return acc;
   }, {} as Record<string, number>);
-  const confirmedCount = invitados.filter((guest) => guest.estado === "confirmado").length;
+  const confirmedCount = invitados.filter((guest) => guest.estado === "confirmado" && !isManagingOnly(guest)).length;
   const pendingCount = invitados.filter((guest) => guest.estado === "pendiente").length;
   const rejectedCount = invitados.filter((guest) => guest.estado === "rechazado").length;
   const responseRate =
-    invitados.length === 0 ? 0 : Math.round(((confirmedCount + rejectedCount) / invitados.length) * 100);
+    invitados.length === 0 ? 0 : Math.round(((invitados.length - pendingCount) / invitados.length) * 100);
 
   const abrirModal = () => {
     setNuevoInvitado(createEmptyGuestDraft());
@@ -77,6 +117,27 @@ export default function Invitados() {
     setNuevoInvitado(createEmptyGuestDraft());
   };
 
+  const recargarInvitados = async () => {
+    const { invitados: loadedInvitados } = await loadGuestsAdminData();
+    setInvitados(loadedInvitados);
+    setInvitationSummaryByGuest(mapInvitationSummaryByGuest(loadedInvitados));
+  };
+
+  const quitarInvitado = async (guest: Guest) => {
+    const message =
+      guest.invitationRole !== "acompanante"
+        ? `¿Cancelar la invitación de ${guest.nombre}? Su grupo perderá el acceso y las mesas asignadas. Podrás reabrirla después.`
+        : `¿Eliminar a ${guest.nombre}? Esta acción no se puede deshacer.`;
+    if (!confirmDialog(message)) return;
+    await removeGuest(guest.token, guest.nombre);
+    await recargarInvitados();
+  };
+
+  const reabrirInvitacion = async (guest: Guest) => {
+    await reopenGuestInvitation(guest.token, guest.nombre);
+    await recargarInvitados();
+  };
+
   return (
     <div className="space-y-3 text-[var(--app-ink)]">
       <header className="flex flex-wrap items-center justify-between gap-2">
@@ -85,6 +146,7 @@ export default function Invitados() {
           Añadir invitado
         </button>
       </header>
+      <p role="status" className="text-sm">{publicationLabels[publication]}</p>
 
       <section className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {[
@@ -159,7 +221,7 @@ export default function Invitados() {
                       <p className="mt-1 text-sm text-[var(--app-muted)]">{inv.grupo || inv.grupoTipo.replace(/_/g, " ")}</p>
                     </div>
                     <span className="rounded-full border border-[var(--app-line)] px-3 py-1 text-xs capitalize text-[var(--app-muted)]">
-                      {inv.estado}
+                      {guestStatusLabel(inv)}
                     </span>
                   </div>
                   <details className="mt-2">
@@ -177,26 +239,21 @@ export default function Invitados() {
                   <div className="mt-4 flex flex-wrap gap-2">
                     <button
                       type="button"
-                      onClick={() => {
-                        setInvitadoQR(inv);
-                        setMostrarQR(true);
-                      }}
+                      disabled={!shareable || inv.estado === "rechazado" || inv.accessState === "bloqueado" || inv.accessState === "no_permitido"}
+                      onClick={() => void showInvitation(inv)}
                       className="app-button-secondary"
                     >
                       Ver QR
                     </button>
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        await removeGuest(inv.token, inv.nombre);
-                        const { invitados: loadedInvitados } = await loadGuestsAdminData();
-                        setInvitados(loadedInvitados);
-                        setInvitationSummaryByGuest(mapInvitationSummaryByGuest(loadedInvitados));
-                      }}
-                      className="app-button-secondary"
-                    >
-                      {inv.invitationRole !== "acompanante" ? "Cancelar" : "Eliminar"}
-                    </button>
+                    {canReopenInvitation(inv) ? (
+                      <button type="button" onClick={() => void reabrirInvitacion(inv)} className="app-button-secondary">
+                        Reabrir invitación
+                      </button>
+                    ) : (
+                      <button type="button" onClick={() => void quitarInvitado(inv)} className="app-button-secondary">
+                        {inv.invitationRole !== "acompanante" ? "Cancelar" : "Eliminar"}
+                      </button>
+                    )}
                   </div>
                   </details>
                 </article>
@@ -226,7 +283,7 @@ export default function Invitados() {
                       <td>{inv.grupo || inv.grupoTipo.replace(/_/g, " ")}</td>
                       <td>
                         <span className="rounded-full border border-[var(--app-line)] bg-white/70 px-3 py-1 text-xs capitalize">
-                          {inv.estado}
+                          {guestStatusLabel(inv)}
                         </span>
                       </td>
                       <td className="capitalize">
@@ -241,26 +298,21 @@ export default function Invitados() {
                         <div className="flex gap-2">
                           <button
                             type="button"
-                            onClick={() => {
-                              setInvitadoQR(inv);
-                              setMostrarQR(true);
-                            }}
+                            disabled={!shareable || inv.estado === "rechazado" || inv.accessState === "bloqueado" || inv.accessState === "no_permitido"}
+                            onClick={() => void showInvitation(inv)}
                             className="app-button-secondary !min-h-9 !px-2 !py-1 text-sm"
                           >
                             Ver QR
                           </button>
-                          <button
-                            type="button"
-                            onClick={async () => {
-                              await removeGuest(inv.token, inv.nombre);
-                              const { invitados: loadedInvitados } = await loadGuestsAdminData();
-                              setInvitados(loadedInvitados);
-                              setInvitationSummaryByGuest(mapInvitationSummaryByGuest(loadedInvitados));
-                            }}
-                            className="app-button-secondary !min-h-9 !px-2 !py-1 text-sm"
-                          >
-                            {inv.invitationRole !== "acompanante" ? "Cancelar" : "Eliminar"}
-                          </button>
+                          {canReopenInvitation(inv) ? (
+                            <button type="button" onClick={() => void reabrirInvitacion(inv)} className="app-button-secondary !min-h-9 !px-2 !py-1 text-sm">
+                              Reabrir invitación
+                            </button>
+                          ) : (
+                            <button type="button" onClick={() => void quitarInvitado(inv)} className="app-button-secondary !min-h-9 !px-2 !py-1 text-sm">
+                              {inv.invitationRole !== "acompanante" ? "Cancelar" : "Eliminar"}
+                            </button>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -436,7 +488,7 @@ export default function Invitados() {
         </div>
       )}
 
-      {mostrarQR && invitadoQR && (
+      {shareable && mostrarQR && invitadoQR && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(24,24,23,0.28)] p-4 backdrop-blur-sm">
           <div className="app-surface w-full max-w-sm p-6 text-center sm:p-8">
             <p className="app-kicker">Invitación personal</p>

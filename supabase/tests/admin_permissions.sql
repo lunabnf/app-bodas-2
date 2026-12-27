@@ -9,10 +9,8 @@ insert into public.weddings(id, slug, event_name, status) values
  ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'security-test-a', 'A', 'draft'),
  ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', 'security-test-b', 'B', 'draft'),
  ('cccccccc-cccc-4ccc-8ccc-cccccccccccc', 'security-test-public', 'Public', 'active');
-insert into public.wedding_settings(wedding_id, guest_home_enabled, mostrar_programa)
- select id, true, true from public.weddings where slug like 'security-test-%';
-insert into public.wedding_program_items(wedding_id, title)
- select id, 'Program' from public.weddings where slug like 'security-test-%';
+update public.wedding_state set documents = '{"wedding.programa":{"items":[{"title":"Program","visible":true}]}}'
+ where wedding_id='cccccccc-cccc-4ccc-8ccc-cccccccccccc';
 insert into app_private.wedding_admins values
  ('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');
 insert into app_private.platform_admins values ('33333333-3333-4333-8333-333333333333');
@@ -22,8 +20,20 @@ do $$
 begin
   if (select count(*) from public.weddings where slug like 'security-test-%') <> 1 then
     raise exception 'Anonymous reader can see private weddings'; end if;
-  if (select count(*) from public.wedding_program_items where title = 'Program') <> 1 then
-    raise exception 'Anonymous program visibility is incorrect'; end if;
+  if public.get_wedding_state('security-test-public') #>> '{documents,wedding.programa,items,0,title}' is distinct from 'Program' then
+    raise exception 'Public program missing'; end if;
+  begin
+    perform * from public.wedding_program_items;
+    raise exception 'Unexpected permission at %', current_user;
+  exception when insufficient_privilege then null; end;
+  begin
+    perform * from public.wedding_state;
+    raise exception 'Unexpected permission at %', current_user;
+  exception when insufficient_privilege then null; end;
+  begin
+    perform public.save_wedding_state('cccccccc-cccc-4ccc-8ccc-cccccccccccc',0,'{"wedding.settings":{"novio":"OK"}}',true);
+    raise exception 'Unexpected permission at %', current_user;
+  exception when insufficient_privilege then null; end;
   begin
     perform public.get_admin_access('security-test-a');
     raise exception 'Anonymous RPC unexpectedly allowed';
@@ -46,12 +56,37 @@ begin
     raise exception 'Admin can enter another wedding/backoffice'; end if;
   if (select count(*) from public.weddings where slug like 'security-test-%') <> 2 then
     raise exception 'Admin read isolation incorrect'; end if;
-  update public.wedding_settings set novio = 'Authorized' where wedding_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
-  if not found then raise exception 'Authorized update denied'; end if;
-  update public.wedding_settings set novio = 'Unauthorized' where wedding_id = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
-  if found then raise exception 'Cross-wedding update allowed'; end if;
-  delete from public.weddings where id = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
-  if found then raise exception 'Cross-wedding delete allowed'; end if;
+  begin
+    update public.wedding_settings set novio='Bad' where wedding_id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+    raise exception 'Unexpected permission at %', current_user;
+  exception when insufficient_privilege then null; end;
+  begin
+    update public.wedding_settings set novio='Bad' where wedding_id='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+    raise exception 'Unexpected permission at %', current_user;
+  exception when insufficient_privilege then null; end;
+  begin
+    delete from public.weddings where id='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+    raise exception 'Unexpected permission at %', current_user;
+  exception when insufficient_privilege then null; end;
+  begin
+    perform * from public.wedding_state;
+    raise exception 'Unexpected permission at %', current_user;
+  exception when insufficient_privilege then null; end;
+  begin
+    perform public.manage_wedding('list');
+    raise exception 'Unexpected permission at %', current_user;
+  exception when insufficient_privilege then null; end;
+  begin
+    perform public.get_wedding_state('security-test-b',true);
+    raise exception 'Unexpected permission at %', current_user;
+  exception when insufficient_privilege then null; end;
+  begin
+    perform public.save_wedding_state('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',0,'{"wedding.settings":{"novio":"OK"}}',true);
+    raise exception 'Unexpected permission at %', current_user;
+  exception when insufficient_privilege then null; end;
+  perform public.save_wedding_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',0,'{"wedding.settings":{"novio":"OK"}}',true);
+  if public.get_wedding_state('security-test-a',true) #>> '{documents,wedding.settings,novio}' is distinct from 'OK' then
+    raise exception 'Member RPC write missing'; end if;
   begin
     insert into public.wedding_program_items(wedding_id, title) values ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', 'Unauthorized');
     raise exception 'Cross-wedding insert allowed';
@@ -83,8 +118,14 @@ do $$
 begin
   if public.get_admin_access('security-test-a') is not null or public.get_admin_access(null) is not null then
     raise exception 'Non-member has admin access'; end if;
-  update public.wedding_settings set novio = 'Outsider' where wedding_id = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
-  if found then raise exception 'Public visibility grants write access'; end if;
+  begin
+    update public.wedding_settings set novio='Outsider';
+    raise exception 'Unexpected permission at %', current_user;
+  exception when insufficient_privilege then null; end;
+  begin
+    perform public.save_wedding_state('cccccccc-cccc-4ccc-8ccc-cccccccccccc',0,'{"wedding.settings":{"novio":"OK"}}',true);
+    raise exception 'Unexpected permission at %', current_user;
+  exception when insufficient_privilege then null; end;
 end;
 $$;
 reset role;
@@ -96,9 +137,20 @@ begin
   if public.get_admin_access(null)->>'role' is distinct from 'super_admin' then raise exception 'Platform admin denied'; end if;
   if public.get_admin_access('security-test-b')->'event'->>'slug' is distinct from 'security-test-b' then
     raise exception 'Platform wedding access denied'; end if;
-  update public.wedding_settings set novio = 'Platform' where wedding_id = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
-  if not found then raise exception 'Platform update denied'; end if;
-  insert into public.weddings(slug, event_name) values ('security-test-created', 'Created');
+  begin
+    update public.wedding_settings set novio='Platform';
+    raise exception 'Unexpected permission at %', current_user;
+  exception when insufficient_privilege then null; end;
+  begin
+    insert into public.weddings(slug,event_name) values ('security-test-direct','Bad');
+    raise exception 'Unexpected permission at %', current_user;
+  exception when insufficient_privilege then null; end;
+  perform public.save_wedding_state('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',0,'{"wedding.settings":{"novio":"OK"}}',true);
+  if public.get_wedding_state('security-test-b',true) #>> '{documents,wedding.settings,novio}' is distinct from 'OK' then
+    raise exception 'Platform write missing'; end if;
+  perform public.manage_wedding('create',null,'{"slug":"security-test-created","coupleLabel":"Created"}');
+  if not exists(select 1 from public.weddings where slug='security-test-created') then
+    raise exception 'Creation missing'; end if;
 end;
 $$;
 reset role;
@@ -110,17 +162,28 @@ set local role authenticated;
 do $$
 begin
   if public.get_admin_access('security-test-a') is not null then raise exception 'Revoked admin still authorized'; end if;
-  update public.wedding_settings set novio = 'Revoked' where wedding_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
-  if found then raise exception 'Revoked admin still writes'; end if;
+  begin
+    update public.wedding_settings set novio='Revoked';
+    raise exception 'Unexpected permission at %', current_user;
+  exception when insufficient_privilege then null; end;
+  begin
+    perform public.save_wedding_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',1,'{"wedding.settings":{"novio":"OK"}}',true);
+    raise exception 'Unexpected permission at %', current_user;
+  exception when insufficient_privilege then null; end;
+  begin
+    perform public.get_wedding_state('security-test-a',true);
+    raise exception 'Unexpected permission at %', current_user;
+  exception when insufficient_privilege then null; end;
 end;
 $$;
 reset role;
 
-update public.wedding_settings set mostrar_programa = false where wedding_id = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+update public.wedding_state set documents = documents || '{"wedding.settings":{"mostrarPrograma":false}}'
+ where wedding_id='cccccccc-cccc-4ccc-8ccc-cccccccccccc';
 set local role anon;
 do $$
 begin
-  if exists (select 1 from public.wedding_program_items where title = 'Program') then
+  if (public.get_wedding_state('security-test-public')->'documents') ? 'wedding.programa' then
     raise exception 'Hidden program remains public'; end if;
 end;
 $$;

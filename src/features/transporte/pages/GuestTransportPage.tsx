@@ -7,19 +7,22 @@ import {
   obtenerAvisosTransporte,
   obtenerSolicitudesTransportePorInvitado,
   obtenerTransportes,
+  reservarTransporte as reservarTransporteUnpersisted,
 } from "../../../services/transporteService";
 import { useAuth } from "../../../store/useAuth";
 import { DEV_OPEN_PUBLIC_WEDDING, resolvePublicGuestSession } from "../../../services/devAccessService";
 import type { GuestTransportRequest, TransportNotice, TransportTrip } from "../types";
 import { getGuestTransportStatus, getTripRemainingSeats, sortNotices, sortTripsForGuests } from "../utils";
+import { isTransportProfile, transportProfileId } from "../../../domain/transportRequests";
 import { TransportStatusBadge } from "../components/TransportStatusBadge";
 const borrarSolicitudTransporte = persistentAction(borrarSolicitudTransporteUnpersisted);
 const guardarSolicitudTransporte = persistentAction(guardarSolicitudTransporteUnpersisted);
+const reservarTransporte = persistentAction(reservarTransporteUnpersisted);
 
 
 function createEmptyRequest(guestToken: string, guestName: string): GuestTransportRequest {
   return {
-    id: `transport-profile-${guestToken}`,
+    id: transportProfileId(guestToken),
     guestToken,
     guestName,
     transportId: "",
@@ -38,6 +41,30 @@ function createEmptyRequest(guestToken: string, guestName: string): GuestTranspo
   };
 }
 
+function resolveProfile(
+  requests: GuestTransportRequest[],
+  guestToken: string,
+  guestName: string
+): GuestTransportRequest {
+  const profile = requests.find(isTransportProfile);
+  if (profile) return profile;
+  // Datos antiguos: la única solicitud guardada contiene también el perfil.
+  const legacy = requests[0];
+  if (!legacy) return createEmptyRequest(guestToken, guestName);
+  const next: GuestTransportRequest = {
+    ...legacy,
+    id: transportProfileId(guestToken),
+    transportId: "",
+    status: "pendiente",
+  };
+  delete next.assignedTripId;
+  return next;
+}
+
+function visibleTrips(trips: TransportTrip[]) {
+  return sortTripsForGuests(trips.filter((trip) => trip.estado === "activo" || trip.estado === "completo"));
+}
+
 export default function GuestTransportPage() {
   const { slug } = useParams();
   const { invitado } = useAuth();
@@ -48,6 +75,7 @@ export default function GuestTransportPage() {
   const [guestRequests, setGuestRequests] = useState<GuestTransportRequest[]>([]);
   const [form, setForm] = useState<GuestTransportRequest | null>(null);
   const [saved, setSaved] = useState(false);
+  const [error, setError] = useState("");
 
   useEffect(() => {
     void (async () => {
@@ -55,59 +83,74 @@ export default function GuestTransportPage() {
         obtenerTransportes(),
         obtenerAvisosTransporte(),
       ]);
-      setTrips(sortTripsForGuests(loadedTrips.filter((trip) => trip.estado === "activo" || trip.estado === "completo")));
+      setTrips(visibleTrips(loadedTrips));
       setNotices(sortNotices(loadedNotices));
 
       if (!effectiveGuest) return;
       const existing = await obtenerSolicitudesTransportePorInvitado(effectiveGuest.token);
       setGuestRequests(existing);
-      const profile = existing.find((entry) => entry.id === `transport-profile-${effectiveGuest.token}`) ?? existing[0];
-      setForm(profile ?? createEmptyRequest(effectiveGuest.token, effectiveGuest.nombre));
+      setForm(resolveProfile(existing, effectiveGuest.token, effectiveGuest.nombre));
     })();
   }, [effectiveGuest]);
 
   const currentStatus = useMemo(() => {
     if (!form) return "no_respondido" as const;
-    return getGuestTransportStatus(form);
-  }, [form]);
+    return getGuestTransportStatus(form, guestRequests.filter((entry) => !isTransportProfile(entry)));
+  }, [form, guestRequests]);
 
   function getTripRequest(tripId: string) {
-    return guestRequests.find((entry) => entry.transportId === tripId && entry.needsTransport);
+    return guestRequests.find((entry) => !isTransportProfile(entry) && entry.transportId === tripId && entry.needsTransport);
+  }
+
+  async function refresh(guestToken: string) {
+    const [loadedTrips, loadedRequests] = await Promise.all([
+      obtenerTransportes(),
+      obtenerSolicitudesTransportePorInvitado(guestToken),
+    ]);
+    setTrips(visibleTrips(loadedTrips));
+    setGuestRequests(loadedRequests);
+    return loadedRequests;
+  }
+
+  async function runAndRefresh(guestToken: string, action: () => Promise<unknown>) {
+    setError("");
+    setSaved(false);
+    try {
+      await action();
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "No se ha podido guardar.");
+      await refresh(guestToken);
+      return null;
+    }
+    return refresh(guestToken);
+  }
+
+  function showSaved() {
+    setSaved(true);
+    setTimeout(() => setSaved(false), 2200);
   }
 
   async function handleSaveProfile() {
     if (!form || !effectiveGuest) return;
-    const next = { ...form, updatedAt: Date.now() };
-    await guardarSolicitudTransporte(next);
-    setForm(next);
-    setGuestRequests(await obtenerSolicitudesTransportePorInvitado(effectiveGuest.token));
-    setSaved(true);
-    setTimeout(() => setSaved(false), 2200);
+    const requests = await runAndRefresh(effectiveGuest.token, () =>
+      guardarSolicitudTransporte({ ...form, updatedAt: Date.now() })
+    );
+    if (!requests) return;
+    setForm(resolveProfile(requests, effectiveGuest.token, effectiveGuest.nombre));
+    showSaved();
   }
 
   async function handleTripReservation(trip: TransportTrip) {
     if (!effectiveGuest || !form) return;
-    const tripRequest: GuestTransportRequest = {
-      ...form,
-      id: `${effectiveGuest.token}-${trip.id}`,
-      transportId: trip.id,
-      seats: Math.max(1, form.peopleCount),
-      needsTransport: true,
-      status: getTripRemainingSeats(trip) > 0 ? "solicitado" : "sin_solucion",
-      createdAt: Date.now(),
-      updatedAt: Date.now(),
-    };
-
-    await guardarSolicitudTransporte(tripRequest);
-    setGuestRequests(await obtenerSolicitudesTransportePorInvitado(effectiveGuest.token));
-    setSaved(true);
-    setTimeout(() => setSaved(false), 2200);
+    const requests = await runAndRefresh(effectiveGuest.token, () => reservarTransporte(trip.id, form));
+    if (!requests) return;
+    setForm(resolveProfile(requests, effectiveGuest.token, effectiveGuest.nombre));
+    showSaved();
   }
 
   async function handleCancelTrip(tripId: string) {
     if (!effectiveGuest) return;
-    await borrarSolicitudTransporte(effectiveGuest.token, tripId);
-    setGuestRequests(await obtenerSolicitudesTransportePorInvitado(effectiveGuest.token));
+    await runAndRefresh(effectiveGuest.token, () => borrarSolicitudTransporte(effectiveGuest.token, tripId));
   }
 
   return (
@@ -125,6 +168,7 @@ export default function GuestTransportPage() {
         <div className="mt-4 flex flex-wrap items-center gap-3">
           <TransportStatusBadge tone={currentStatus} />
           {saved ? <p className="text-sm text-emerald-600">Cambios guardados.</p> : null}
+          {error ? <p role="alert" className="text-sm text-red-700">{error}</p> : null}
         </div>
       </section>
 
@@ -220,7 +264,8 @@ export default function GuestTransportPage() {
                       <button type="button" onClick={() => void handleCancelTrip(trip.id)} className="app-button-secondary">
                         Cancelar solicitud
                       </button>
-                      <p className="text-sm text-[var(--app-muted)]">Solicitud activa para este trayecto.</p>
+                      <p className="text-sm text-[var(--app-muted)]">Solicitud de {tripRequest.seats} plaza(s) para este trayecto.</p>
+                      <TransportStatusBadge tone={tripRequest.status} />
                     </>
                   ) : remaining > 0 ? (
                     <button type="button" onClick={() => void handleTripReservation(trip)} className="app-button-primary">

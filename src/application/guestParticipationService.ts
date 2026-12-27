@@ -145,14 +145,15 @@ export async function submitGuestRsvp({
   children,
   nota,
 }: SubmitGuestRsvpInput): Promise<{ status: "confirmed" | "rejected" }> {
-  const hasAttendees = adults.length + children.length > 0;
-  const isRejection = attending === "no" || !hasAttendees;
-
   if (!attending) {
     throw new Error("Debes indicar si asistirás o no.");
   }
 
-  if (isRejection && !nota.trim()) {
+  if (attending === "si" && adults.length + children.length === 0) {
+    throw new Error("Indica al menos una persona que asistirá.");
+  }
+
+  if (attending === "no" && !nota.trim()) {
     throw new Error("Indica el motivo de no asistencia.");
   }
 

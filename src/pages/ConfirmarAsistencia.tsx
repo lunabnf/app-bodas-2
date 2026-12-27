@@ -195,6 +195,13 @@ export default function ConfirmarAsistencia() {
     return [...adultsCards, ...childrenCards];
   }, [attending, adults, children]);
 
+  function handleAttendingYes() {
+    setAttending("si");
+    if (numAdults + numChildren > 0) return;
+    setNumAdults(1);
+    setAdults([{ fullName: effectiveGuest?.nombre ?? "", hasAllergy: false, allergies: [] }]);
+  }
+
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!effectiveGuest) return;
@@ -290,6 +297,7 @@ export default function ConfirmarAsistencia() {
           </h2>
           <p className="mt-3 text-sm text-[var(--app-muted)]">
             Hemos guardado vuestra respuesta. Esta invitación queda cerrada y no tendrá acceso a la app.
+            Si cambiáis de planes, pedid a los novios que la reabran.
           </p>
         </div>
       ) : (
@@ -318,7 +326,7 @@ export default function ConfirmarAsistencia() {
                     name="attending"
                     value="si"
                     checked={attending === "si"}
-                    onChange={() => setAttending("si")}
+                    onChange={handleAttendingYes}
                     required
                     className="sr-only"
                   />

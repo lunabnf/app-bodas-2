@@ -12,6 +12,7 @@ for (const name of [
   "20260320_001_phase_1_1_public_weddings.sql",
   "20261211_001_admin_auth_permissions.sql",
   "20261211_002_event_persistence.sql",
+  "20261227_001_rsvp_seats.sql",
 ]) {
   if (name === "20261211_002_event_persistence.sql")
     await db.exec(`insert into public.weddings(id,slug,event_name,status) values('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee','legacy','Legacy','active');
@@ -26,6 +27,11 @@ for (const name of [
     ).replace("create extension if not exists pgcrypto;", ""),
   );
 }
+await test("SQL permission matrix rolls back before the persistence fixtures", async () => {
+  await db.exec(await readFile(new URL("../supabase/tests/admin_permissions.sql", import.meta.url), "utf8"));
+  assert.equal((await db.query("select id from public.weddings where slug like 'security-test-%'")).rows.length, 0);
+});
+
 const A = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
   B = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 const U = "11111111-1111-4111-8111-111111111111",
@@ -347,6 +353,74 @@ test("real guest chat persists, cannot forge other authors or write private docu
     /editar mensajes/,
   );
 });
+test("concurrent guest messages survive once without repeating the action", async () => {
+  user = null;
+  await open("boda-a", false, T);
+  const chat = await load("application/chatApplicationService");
+  const key = "wedding.chat.messages";
+  await save({ [key]: [{ id: "parallel", authorToken: O, roomId: "general", body: "Otro" }] },
+    { admin: false, token: O });
+  let calls = 0;
+  await persistence.persistEventAction(() => {
+    calls++;
+    return chat.sendGuestChatMessage({ selectedRoomId: "general", draft: "Mi mensaje",
+      esAdmin: false, invitado: guest(T, "Titular") });
+  });
+  assert.equal(calls, 1);
+  const messages = (await state("boda-a", false, T)).documents[key];
+  assert.equal(messages.filter(m => m.body === "Mi mensaje").length, 1);
+  assert.equal(messages.filter(m => m.id === "parallel").length, 1);
+});
+
+test("RSVP retries unrelated changes but never overwrites a newer answer", async () => {
+  user = null;
+  await open("boda-a", false, O);
+  const workflow = await load("services/invitationWorkflowService");
+  const reply = note => persistence.persistEventAction(() => workflow.processInvitationRsvp({
+    holderToken: O, holderName: "Otra persona", attending: "si", note,
+    adults: [{ fullName: "Otra persona", hasAllergy: false, allergies: [] }], children: [],
+  }));
+  await save({ "wedding.chat.messages": [{ id: "parallel2", authorToken: T, roomId: "general", body: "Hola" }] },
+    { admin: false, token: T });
+  await reply("Primera");
+  const current = await state("boda-a", false, O);
+  const key = "wedding.rsvps";
+  await save({ [key]: current.documents[key].map(r => ({ ...r, nota: "Más reciente" })) },
+    { admin: false, token: O });
+  await assert.rejects(reply("Obsoleta"), /Otra sesión/);
+  assert.equal((await state("boda-a", false, O)).documents[key][0].nota, "Más reciente");
+});
+
+test("guest retry stops at a second conflict or a change of identity", async () => {
+  user = null;
+  for (const switchGuest of [false, true]) {
+    const initial = await open("boda-a", false, T);
+    let saves = 0;
+    supabaseConfig.client = {
+      async rpc(name) {
+        if (name === "save_wedding_state") {
+          saves++;
+          return { error: { message: "revision conflict" } };
+        }
+        assert.equal(name, "get_wedding_state");
+        if (switchGuest) scope.activateEventScope({ ...scope.getEventScope(), token: O });
+        return { data: { ...initial, revision: initial.revision + 1 } };
+      },
+    };
+    try {
+      const key = scope.scopedStorageKey("wedding.chat.messages");
+      await assert.rejects(persistence.persistEventAction(() => {
+        storage.writeStorage(key, [...initial.documents["wedding.chat.messages"],
+          { id: "retry-once", authorToken: T, roomId: "general", body: "Texto" }]);
+      }), switchGuest ? /sesión ha cambiado/ : /Otra sesión/);
+      assert.equal(saves, switchGuest ? 1 : 2);
+    } finally {
+      supabaseConfig.client = { rpc };
+    }
+  }
+  await open("boda-a", false, T);
+});
+
 test("guest transport, lodging and votes merge without erasing others", async () => {
   user = U;
   await save({
@@ -940,4 +1014,94 @@ test("file preparation cancels on wedding changes and enforces the upload limit"
     if (OriginalReader === undefined) delete globalThis.FileReader;
     else globalThis.FileReader = OriginalReader;
   }
+});
+test("invitation fixes hold on the server: children-only RSVP, removed companion and reopened rejection", async () => {
+  const slug = "boda-invitaciones";
+  await db.exec("reset role");
+  await db.exec(`insert into public.weddings(id,slug,event_name,status) values('cccccccc-cccc-4ccc-8ccc-cccccccccccc','${slug}','I','active');
+ insert into app_private.wedding_admins values('${U}','cccccccc-cccc-4ccc-8ccc-cccccccccccc');`);
+  const workflow = await load("services/invitationWorkflowService");
+  const admins = await load("application/adminGuestsService");
+  const act = persistence.persistEventAction;
+  const asAdmin = async (action) => {
+    user = U;
+    await open(slug);
+    return act(action);
+  };
+  const adult = (fullName) => ({ fullName, hasAllergy: false, allergies: [] });
+  const holder = await asAdmin(() =>
+    admins.createGuest([], {
+      nombre: "Ana",
+      tipo: "Adulto",
+      grupo: "Familia",
+      grupoTipo: "otros",
+      estado: "pendiente",
+      mesa: "",
+    }),
+  );
+  const respond = async (attending, adults = [], children = []) => {
+    user = null;
+    await open(slug, false, holder.token);
+    return act(() =>
+      workflow.processInvitationRsvp({
+        holderToken: holder.token,
+        holderName: "Ana",
+        attending,
+        adults: adults.map(adult),
+        children: children.map(adult),
+      }),
+    );
+  };
+  const documents = async () => {
+    user = U;
+    return (await state(slug)).documents;
+  };
+  const named = (docs, name) =>
+    docs["wedding.invitados"].find((guest) => guest.nombre === name);
+
+  await assert.rejects(respond("si"), /al menos una persona/);
+  assert.equal(named(await documents(), "Ana").estado, "pendiente");
+
+  await respond("si", ["Ana"]);
+  user = U;
+  const seated = await state(slug);
+  await save({
+    "wedding.invitados": seated.documents["wedding.invitados"].map(g => ({
+      ...g, mesa: "A", assignmentState: "asignada", ceremonySeat: { row: 1, seat: 1 },
+    })),
+    "wedding.tables": [{ id: "A", invitadosTokens: [holder.token], captainToken: holder.token }],
+  }, { id: seated.wedding.id, revision: seated.revision });
+  assert.equal((await documents())["wedding.tables"][0].captainToken, holder.token);
+  await respond("si", [], ["Lucía"]);
+  let docs = await documents();
+  assert.equal(named(docs, "Ana").mesa, undefined);
+  assert.equal(named(docs, "Ana").ceremonySeat, undefined);
+  assert.equal(named(docs, "Ana").assignmentState, "sin_asignar");
+  assert.equal(docs["wedding.tables"][0].captainToken, null);
+  assert.deepEqual(docs["wedding.tables"][0].invitadosTokens, []);
+  assert.equal(named(docs, "Ana").tipo, "Adulto");
+  assert.equal(docs["wedding.guest-budget"].adultosConfirmados, 0);
+  assert.equal(docs["wedding.guest-budget"].ninosConfirmados, 1);
+
+  await respond("si", ["Ana", "Pedro"], ["Lucía"]);
+  const pedro = named(await documents(), "Pedro").token;
+  await asAdmin(() => admins.removeGuest(pedro, "Pedro"));
+  await respond("si", ["Ana"], ["Lucía"]);
+  docs = await documents();
+  assert.equal(named(docs, "Pedro"), undefined);
+  assert.equal(docs["wedding.guest-budget"].totalConfirmados, 2);
+
+  const lucia = named(docs, "Lucía").token;
+  await respond("no");
+  user = null;
+  await denied("get_wedding_state", { p_slug: slug, p_token: holder.token }, /Invitación/);
+  assert.equal(
+    await asAdmin(() => admins.reopenGuestInvitation(holder.token, "Ana")),
+    true,
+  );
+  await respond("si", ["Ana"], ["Lucía"]);
+  docs = await documents();
+  assert.equal(named(docs, "Ana").estado, "confirmado");
+  assert.equal(named(docs, "Lucía").token, lucia);
+  assert.equal(docs["wedding.invitados"].length, 2);
 });
