@@ -941,3 +941,78 @@ test("file preparation cancels on wedding changes and enforces the upload limit"
     else globalThis.FileReader = OriginalReader;
   }
 });
+test("invitation fixes hold on the server: children-only RSVP, removed companion and reopened rejection", async () => {
+  const slug = "boda-invitaciones";
+  await db.exec("reset role");
+  await db.exec(`insert into public.weddings(id,slug,event_name,status) values('cccccccc-cccc-4ccc-8ccc-cccccccccccc','${slug}','I','active');
+ insert into app_private.wedding_admins values('${U}','cccccccc-cccc-4ccc-8ccc-cccccccccccc');`);
+  const workflow = await load("services/invitationWorkflowService");
+  const admins = await load("application/adminGuestsService");
+  const act = persistence.persistEventAction;
+  const asAdmin = async (action) => {
+    user = U;
+    await open(slug);
+    return act(action);
+  };
+  const adult = (fullName) => ({ fullName, hasAllergy: false, allergies: [] });
+  const holder = await asAdmin(() =>
+    admins.createGuest([], {
+      nombre: "Ana",
+      tipo: "Adulto",
+      grupo: "Familia",
+      grupoTipo: "otros",
+      estado: "pendiente",
+      mesa: "",
+    }),
+  );
+  const respond = async (attending, adults = [], children = []) => {
+    user = null;
+    await open(slug, false, holder.token);
+    return act(() =>
+      workflow.processInvitationRsvp({
+        holderToken: holder.token,
+        holderName: "Ana",
+        attending,
+        adults: adults.map(adult),
+        children: children.map(adult),
+      }),
+    );
+  };
+  const documents = async () => {
+    user = U;
+    return (await state(slug)).documents;
+  };
+  const named = (docs, name) =>
+    docs["wedding.invitados"].find((guest) => guest.nombre === name);
+
+  await assert.rejects(respond("si"), /al menos una persona/);
+  assert.equal(named(await documents(), "Ana").estado, "pendiente");
+
+  await respond("si", [], ["Lucía"]);
+  let docs = await documents();
+  assert.equal(named(docs, "Ana").tipo, "Adulto");
+  assert.equal(docs["wedding.guest-budget"].adultosConfirmados, 0);
+  assert.equal(docs["wedding.guest-budget"].ninosConfirmados, 1);
+
+  await respond("si", ["Ana", "Pedro"], ["Lucía"]);
+  const pedro = named(await documents(), "Pedro").token;
+  await asAdmin(() => admins.removeGuest(pedro, "Pedro"));
+  await respond("si", ["Ana"], ["Lucía"]);
+  docs = await documents();
+  assert.equal(named(docs, "Pedro"), undefined);
+  assert.equal(docs["wedding.guest-budget"].totalConfirmados, 2);
+
+  const lucia = named(docs, "Lucía").token;
+  await respond("no");
+  user = null;
+  await denied("get_wedding_state", { p_slug: slug, p_token: holder.token }, /Invitación/);
+  assert.equal(
+    await asAdmin(() => admins.reopenGuestInvitation(holder.token, "Ana")),
+    true,
+  );
+  await respond("si", ["Ana"], ["Lucía"]);
+  docs = await documents();
+  assert.equal(named(docs, "Ana").estado, "confirmado");
+  assert.equal(named(docs, "Lucía").token, lucia);
+  assert.equal(docs["wedding.invitados"].length, 2);
+});
