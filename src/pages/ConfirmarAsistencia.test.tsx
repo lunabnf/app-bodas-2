@@ -1,3 +1,4 @@
+import { resolvePublicGuestSession } from "../services/devAccessService";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
@@ -18,7 +19,9 @@ it("al elegir Sí en una invitación nueva incluye al titular por defecto", asyn
     expect(yes).not.toBeNull();
     await act(async () => yes!.click());
     expect(container.querySelector<HTMLInputElement>("#rsvp-adults")?.value).toBe("1");
-    expect([...container.querySelectorAll("input")].some(input => input.value === "Titular de revisión")).toBe(true);
+    const holder = resolvePublicGuestSession(null, "demo");
+    expect(holder?.nombre).toBeTruthy();
+    expect(container.querySelector<HTMLInputElement>("#adult-name-0")?.value).toBe(holder?.nombre);
   } finally {
     await act(async () => root.unmount());
     vi.unstubAllGlobals();
