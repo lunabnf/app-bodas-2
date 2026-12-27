@@ -24,3 +24,7 @@ La rama local de preparación parte de origin/develop en 0b8cfae. La versión an
 [Informe técnico](AUDITORIA-TECNICA.md) · [Informe funcional](AUDITORIA-FUNCIONAL.md) · [Acceso y privacidad](AUDITORIA-SEGURIDAD.md)
 
 El piloto sigue pendiente de recuperación real, aislamiento entre cuentas y validación de los flujos de invitación. No se han autorizado despliegues ni cambios en la base remota.
+
+## Continuidad después de integrar el PR 10
+
+Base compartida a41204c. El [PR 13](https://github.com/lunabnf/app-bodas-2/pull/13) reúne el 9 y las pruebas adaptadas del 7, con 80 pruebas locales. La rama codex/guardado-invitados aborda el bloqueo simultáneo de chat y RSVP, con 56 pruebas locales. Aplicando ambos cambios en una copia independiente pasan 83 pruebas, lint y build. El SQL nuevo se probó solo con PGlite. Siguiente paso: revisar ambos PR antes de integrarlos y verificar dos sesiones independientes en staging con Luis. No fusionar por duplicado los PR 7 y 9.
