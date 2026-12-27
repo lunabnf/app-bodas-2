@@ -181,7 +181,9 @@ export default function Home() {
             <p className="mt-3 text-sm leading-6 text-[var(--app-muted)]">
               {invitado
                 ? "Revisa tu confirmación, consulta los detalles y participa en los preparativos."
-                : "Accede desde tu invitación personal para confirmar asistencia y ver la información preparada para ti."}
+                 : isLocalDemoAdminOpen
+                  ? "Puedes confirmar como invitado y explorar el panel de novios sin cuenta. Usa datos ficticios. Los cambios se guardan en este navegador."
+                  : "Accede desde tu invitación personal para confirmar asistencia y ver la información preparada para ti."}
             </p>
           </div>
           <Link to={secondaryHref} className="mt-6 text-sm font-semibold">

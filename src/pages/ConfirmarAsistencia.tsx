@@ -304,7 +304,7 @@ export default function ConfirmarAsistencia() {
         <>
           {DEV_OPEN_PUBLIC_WEDDING && !invitado ? (
             <div className="w-full max-w-4xl rounded-[16px] border border-[var(--app-line)] bg-[rgba(255,255,255,0.72)] p-4 text-sm text-[var(--app-muted)]">
-              Modo desarrollo activo: formulario abierto sin identificación de invitado.
+              Boda de prueba. Participas como invitado sin cuenta. Usa solo datos ficticios.
             </div>
           ) : null}
           <form
