@@ -34,6 +34,8 @@ export default function ProgramaAdmin() {
   const [document, setDocument] = useState<WeddingProgramDocument>(() => getWeddingProgramDocument());
   const [savedDocument, setSavedDocument] = useState(() => JSON.stringify(document));
   const [notice, setNotice] = useState<Notice>(null);
+  const [newItemId, setNewItemId] = useState<string | null>(null);
+  const dirty = JSON.stringify(document) !== savedDocument;
 
   const visibleCount = useMemo(
     () => document.items.filter((item) => item.visible).length,
@@ -54,16 +56,33 @@ export default function ProgramaAdmin() {
     }
   }
 
+  /** Con cambios a medias, las acciones de lista se quedan en el borrador para no publicarlos. */
+  function applyListChange(nextDocument: WeddingProgramDocument, successText: string) {
+    if (!dirty) {
+      void persist(nextDocument, successText);
+      return;
+    }
+    setDocument(nextDocument);
+    setNotice(null);
+  }
+
   function handleSaveAll() {
-    persist(document, "Programa guardado correctamente.");
+    const untitledIndex = document.items.findIndex((item) => !item.titulo.trim());
+    if (untitledIndex !== -1) {
+      setNotice({
+        type: "error",
+        text: `Pon un título al evento ${untitledIndex + 1} o elimínalo antes de guardar el programa.`,
+      });
+      return;
+    }
+    void persist(document, "Programa guardado correctamente.");
   }
 
   function handleAddEvent() {
-    const nextDocument: WeddingProgramDocument = {
-      ...document,
-      items: [...document.items, createEmptyProgramItem(document.items.length)],
-    };
-    persist(nextDocument, "Nuevo bloque añadido al programa.");
+    const newItem = createEmptyProgramItem(document.items.length);
+    setDocument({ ...document, items: [...document.items, newItem] });
+    setNewItemId(newItem.id);
+    setNotice(null);
   }
 
   function handleDeleteEvent(itemId: string) {
@@ -73,7 +92,7 @@ export default function ProgramaAdmin() {
         .filter((item) => item.id !== itemId)
         .map((item, index) => ({ ...item, orden: index })),
     };
-    persist(nextDocument, "Evento eliminado del programa.");
+    applyListChange(nextDocument, "Evento eliminado del programa.");
   }
 
   function handleMove(itemIndex: number, direction: "up" | "down") {
@@ -81,7 +100,7 @@ export default function ProgramaAdmin() {
       ...document,
       items: moveProgramItem(document.items, itemIndex, direction),
     };
-    persist(nextDocument, "Orden del programa actualizado.");
+    applyListChange(nextDocument, "Orden del programa actualizado.");
   }
 
   function handleSortByHour() {
@@ -89,7 +108,7 @@ export default function ProgramaAdmin() {
       ...document,
       items: sortProgramItemsByHour(document.items),
     };
-    persist(nextDocument, "Programa ordenado cronológicamente por hora.");
+    applyListChange(nextDocument, "Programa ordenado cronológicamente por hora.");
   }
 
   function handleItemChange(itemId: string, patch: Partial<WeddingProgramItem>) {
@@ -102,7 +121,7 @@ export default function ProgramaAdmin() {
 
   return (
     <section className="space-y-3 text-[var(--app-ink)]">
-      <UnsavedChangesGuard dirty={JSON.stringify(document) !== savedDocument} />
+      <UnsavedChangesGuard dirty={dirty} />
       <div className="space-y-2">
         <h1 className="text-xl font-semibold">Programa del día</h1>
 
@@ -124,6 +143,7 @@ export default function ProgramaAdmin() {
 
       {notice ? (
         <div
+          role={notice.type === "error" ? "alert" : "status"}
           className={`app-panel p-4 text-sm ${
             notice.type === "error" ? "border-red-300/60 text-red-700" : "border-emerald-300/60 text-emerald-700"
           }`}
@@ -241,7 +261,7 @@ export default function ProgramaAdmin() {
                 </div>
               </div>
 
-<AdminDisclosure title="Editar este evento">
+<AdminDisclosure title="Editar este evento" {...(item.id === newItemId ? { open: true } : {})}>
               <div className="mt-4 rounded-[20px] border border-[var(--app-line)] bg-[rgba(255,255,255,0.52)] px-4 py-3 text-sm text-[var(--app-muted)]">
                 Timeline: <strong className="text-[var(--app-ink)]">{item.hora || "--:--"}</strong>
                 {" · "}
@@ -281,6 +301,7 @@ export default function ProgramaAdmin() {
                   <span className="text-sm text-[var(--app-muted)]">Título</span>
                   <input
                     className="w-full rounded-xl border border-[var(--app-line)] bg-[rgba(255,255,255,0.86)] px-3 py-2"
+                    autoFocus={item.id === newItemId}
                     value={item.titulo}
                     onChange={(event) => handleItemChange(item.id, { titulo: event.target.value })}
                   />

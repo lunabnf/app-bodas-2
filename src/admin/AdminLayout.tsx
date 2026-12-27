@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState, type KeyboardEvent } from "react";
 import { Outlet, Link, NavLink, useNavigate, useParams } from "react-router-dom";
 import { eventSitePaths } from "../eventSite/paths";
 import { getOwnerEventContext } from "../services/ownerEventContextService";
@@ -28,6 +28,7 @@ export default function AdminLayout() {
   const [menuOpen, setMenuOpen] = useState(false);
   const navigate = useNavigate();
   const logout = useAuth((state) => state.logout);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
   const closeMenu = () => setMenuOpen(false);
   const { slug } = useParams();
   const ownerEventContext = getOwnerEventContext();
@@ -35,6 +36,12 @@ export default function AdminLayout() {
   const publicWeddingPath = slug ? `/w/${slug}` : eventSitePaths.home;
   const adminLinkClass = ({ isActive }: { isActive: boolean }) =>
     `app-admin-link ${isActive ? "app-admin-link-active" : ""}`;
+
+  function handleMenuKeyDown(event: KeyboardEvent) {
+    if (event.key !== "Escape" || !menuOpen) return;
+    closeMenu();
+    menuButtonRef.current?.focus();
+  }
 
   function handleLogout() {
     logout();
@@ -44,26 +51,35 @@ export default function AdminLayout() {
 
   return (
     <div className="app-admin-shell text-[var(--app-ink)]">
-      <button
-        type="button"
-        onClick={() => setMenuOpen((current) => !current)}
-        className="fixed left-4 top-4 z-40 flex h-11 w-11 items-center justify-center rounded-full border border-[var(--app-line)] bg-[rgba(255,255,255,0.92)] text-lg text-[var(--app-ink)] shadow-[var(--app-shadow-soft)] md:hidden"
-        aria-label="Abrir menú del panel"
-      >
-        {menuOpen ? "✕" : "☰"}
-      </button>
-
-      <div
-        className={`fixed inset-0 z-20 bg-[rgba(24,24,23,0.18)] backdrop-blur-[2px] transition-opacity md:hidden ${
-          menuOpen ? "pointer-events-auto opacity-100" : "pointer-events-none opacity-0"
-        }`}
-        onClick={closeMenu}
-      />
-
       <div className="mx-auto w-full max-w-[1680px] md:grid md:grid-cols-[15rem_minmax(0,1fr)] md:items-start">
+        {/* Dentro de este contenedor: index.css anula fixed y z-index en los hijos directos de .app-admin-shell. */}
+        <button
+          ref={menuButtonRef}
+          type="button"
+          onClick={() => setMenuOpen((current) => !current)}
+          onKeyDown={handleMenuKeyDown}
+          className="fixed left-4 top-4 z-40 flex h-11 w-11 items-center justify-center rounded-full border border-[var(--app-line)] bg-[rgba(255,255,255,0.92)] text-lg text-[var(--app-ink)] shadow-[var(--app-shadow-soft)] md:hidden"
+          aria-label={menuOpen ? "Cerrar menú del panel" : "Abrir menú del panel"}
+          aria-expanded={menuOpen}
+          aria-controls="admin-menu"
+        >
+          {menuOpen ? "✕" : "☰"}
+        </button>
+
+        <div
+          className={`fixed inset-0 z-20 bg-[rgba(24,24,23,0.18)] backdrop-blur-[2px] transition-opacity md:hidden ${
+            menuOpen ? "pointer-events-auto opacity-100" : "pointer-events-none opacity-0"
+          }`}
+          onClick={closeMenu}
+          data-menu-backdrop
+        />
+
+        {/* Cerrado en móvil es invisible, no solo desplazado, para que no reciba el foco del teclado. */}
         <aside
-          className={`app-sidebar fixed inset-y-0 left-0 z-30 h-screen w-72 shrink-0 overflow-y-auto px-4 py-6 shadow-[var(--app-shadow)] transition-transform duration-300 md:sticky md:top-0 md:h-screen md:w-full md:translate-x-0 md:px-5 md:shadow-none ${
-            menuOpen ? "translate-x-0" : "-translate-x-full"
+          id="admin-menu"
+          onKeyDown={handleMenuKeyDown}
+          className={`app-sidebar fixed inset-y-0 left-0 z-30 h-screen w-72 shrink-0 overflow-y-auto px-4 pb-6 pt-20 shadow-[var(--app-shadow)] transition-[transform,translate,visibility] duration-300 md:visible md:sticky md:top-0 md:h-screen md:w-full md:translate-x-0 md:px-5 md:pt-6 md:shadow-none ${
+            menuOpen ? "visible translate-x-0" : "invisible -translate-x-full"
           }`}
         >
           <div className="space-y-4">
