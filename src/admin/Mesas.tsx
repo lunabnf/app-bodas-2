@@ -19,6 +19,7 @@ import {
   updateSeatingVisibility as updateSeatingVisibilityUnpersisted,
   updateTable as updateTableUnpersisted,
 } from "../application/adminSeatingService";
+import { deviceTimeZone, instantToDateTimeLocal } from "../lib/dateTimeLocal";
 import {
   defaultWeddingSettings,
   isMesasPublishedForGuests,
@@ -99,8 +100,9 @@ export default function MesasAdmin() {
         setInvitados(workspace.invitados);
         setMesas(workspace.mesas);
         setTableEditors(seedEditors(workspace.mesas));
-        setVisibilityMode(workspace.settings.mesasVisibilityMode);
-        setPublishAt(workspace.settings.mesasPublishAt ?? "");
+        // Ajustes puede ocultar las mesas sin cambiar el modo.
+        setVisibilityMode(workspace.settings.mostrarMesas ? workspace.settings.mesasVisibilityMode : "hidden");
+        setPublishAt(instantToDateTimeLocal(workspace.settings.mesasPublishAt));
       } catch {
         setNotice({ type: "error", text: "No se pudo cargar el módulo de mesas." });
       } finally {
@@ -205,7 +207,7 @@ export default function MesasAdmin() {
       mode: visibilityMode,
       publishAt: visibilityMode === "scheduled" ? publishAt || null : null,
     });
-    setPublishAt(nextSettings.mesasPublishAt ?? "");
+    setPublishAt(instantToDateTimeLocal(nextSettings.mesasPublishAt));
     setNotice({ type: "success", text: "Preferencias de publicación guardadas." });
   }
 
@@ -290,6 +292,7 @@ export default function MesasAdmin() {
             disabled={visibilityMode !== "scheduled"}
             className="w-full rounded-xl border border-[var(--app-line)] bg-[rgba(255,255,255,0.86)] px-3 py-2 text-sm disabled:opacity-50"
           />
+          <span className="block text-xs text-[var(--app-muted)]">Hora de tu dispositivo ({deviceTimeZone()})</span>
         </label>
         <button type="button" onClick={handleVisibilitySave} className="app-button-primary lg:col-span-3 lg:justify-self-end">
           Guardar publicación
