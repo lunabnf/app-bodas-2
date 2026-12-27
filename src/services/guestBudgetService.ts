@@ -28,8 +28,6 @@ export type GuestBudgetSnapshot = {
   updatedAt: number;
 };
 
-const DEFAULT_ADULT_COST = 120;
-const DEFAULT_CHILD_COST = 60;
 const guestBudgetSnapshotSchema = z.object({
   adultosConfirmados: z.number(),
   ninosConfirmados: z.number(),
@@ -93,9 +91,32 @@ function createTemplateItems(): BudgetItem[] {
   }));
 }
 
-const guestBudgetSnapshotFallback = computeFromGuests([]);
+type GuestUnitCosts = Pick<GuestBudgetSnapshot, "costeAdulto" | "costeNino">;
 
-function computeFromGuests(guests: Guest[]): GuestBudgetSnapshot {
+const guestBudgetSnapshotFallback = computeFromGuests([], { costeAdulto: 0, costeNino: 0 });
+
+/** Coste por asistente según los conceptos activos que dependen de las confirmaciones. */
+function getGuestUnitCosts(): GuestUnitCosts {
+  const costs: GuestUnitCosts = { costeAdulto: 0, costeNino: 0 };
+  for (const { active, type, variableConfig } of getBudgetDocument().items) {
+    if (!active || type !== "variable" || !variableConfig) continue;
+    const { sourceType, unitPrice } = variableConfig;
+    if (sourceType === "confirmedAdults" || sourceType === "confirmedGuests") costs.costeAdulto += unitPrice;
+    if (sourceType === "confirmedChildren" || sourceType === "confirmedGuests") costs.costeNino += unitPrice;
+  }
+  return costs;
+}
+
+function applyUnitCosts(snapshot: GuestBudgetSnapshot, costs: GuestUnitCosts): GuestBudgetSnapshot {
+  return {
+    ...snapshot,
+    ...costs,
+    totalEstimado:
+      snapshot.adultosConfirmados * costs.costeAdulto + snapshot.ninosConfirmados * costs.costeNino,
+  };
+}
+
+function computeFromGuests(guests: Guest[], costs: GuestUnitCosts): GuestBudgetSnapshot {
   const adultosConfirmados = guests.filter(
     (guest) => guest.estado === "confirmado" && guest.tipo === "Adulto" && guest.personaEstado !== "cancelada"
   ).length;
@@ -104,17 +125,14 @@ function computeFromGuests(guests: Guest[]): GuestBudgetSnapshot {
     (guest) => guest.estado === "confirmado" && guest.tipo === "Niño" && guest.personaEstado !== "cancelada"
   ).length;
 
-  const totalEstimado = adultosConfirmados * DEFAULT_ADULT_COST + ninosConfirmados * DEFAULT_CHILD_COST;
-
-  return {
+  return applyUnitCosts({
     adultosConfirmados,
     ninosConfirmados,
     totalConfirmados: adultosConfirmados + ninosConfirmados,
-    costeAdulto: DEFAULT_ADULT_COST,
-    costeNino: DEFAULT_CHILD_COST,
-    totalEstimado,
+    ...costs,
+    totalEstimado: 0,
     updatedAt: Date.now(),
-  };
+  }, costs);
 }
 
 function getVariableQuantity(sourceType: BudgetVariableSource, context: BudgetDynamicContext): number {
@@ -197,15 +215,17 @@ export function createEmptyBudgetItem(order: number): BudgetItem {
 }
 
 export function getGuestBudgetSnapshot(): GuestBudgetSnapshot {
-  return readStorageWithSchema(
+  const stored = readStorageWithSchema(
     scopedStorageKey(SNAPSHOT_STORAGE_KEY),
     guestBudgetSnapshotSchema,
     guestBudgetSnapshotFallback
   );
+  // El servidor guarda 120 € y 60 € fijos: solo se aprovechan los recuentos.
+  return applyUnitCosts(stored, getGuestUnitCosts());
 }
 
 export function recalculateGuestBudgetSnapshot(guests: Guest[]): GuestBudgetSnapshot {
-  const next = computeFromGuests(guests);
+  const next = computeFromGuests(guests, getGuestUnitCosts());
   writeStorage(scopedStorageKey(SNAPSHOT_STORAGE_KEY), next);
   return next;
 }
