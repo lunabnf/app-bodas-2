@@ -1,6 +1,8 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, useRef } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { createOwnerEvent, findOwnerEventBySlug, type OwnerEventPlan } from "../services/ownerEventsService";
+
+import { supabaseConfig } from "../services/supabaseConfig";
 
 const allowedPlans: OwnerEventPlan[] = ["free", "pro", "premium"];
 
@@ -18,6 +20,8 @@ export default function MarketingCreateEvent() {
   const [slug, setSlug] = useState("");
   const [plan, setPlan] = useState<OwnerEventPlan>(suggestedPlan);
   const [adminEmail, setAdminEmail] = useState("");
+  const submitting = useRef(false);
+  const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
 
   const planLabel = useMemo(
@@ -31,6 +35,7 @@ export default function MarketingCreateEvent() {
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (submitting.current || !supabaseConfig.enabled) return;
     if (!coupleLabel.trim()) {
       setError("Indica el nombre de la boda.");
       return;
@@ -49,23 +54,23 @@ export default function MarketingCreateEvent() {
       }
     }
 
+    submitting.current = true;
+    setPending(true);
+    setError("");
     try {
-    const created = await createOwnerEvent({
-      coupleLabel,
-      plan,
-      slug,
-      adminEmail,
-    });
-
-    if (slug.trim() && created.slug !== slug.trim()) {
-      // El servicio garantiza unicidad; aquí solo avisamos si se normalizó distinto.
-      setError(`Boda creada con slug "${created.slug}" (se ajustó automáticamente).`);
-    } else {
-      setError("");
+      const created = await createOwnerEvent({
+        coupleLabel: coupleLabel.trim(),
+        plan,
+        slug: slug.trim(),
+        adminEmail: adminEmail.trim(),
+      });
+      navigate(`/w/${encodeURIComponent(created.slug)}/admin`, { replace: true });
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "No se pudo crear la boda.");
+    } finally {
+      submitting.current = false;
+      setPending(false);
     }
-
-    navigate(`/w/${created.slug}/admin`);
-    } catch (reason) { setError(reason instanceof Error ? reason.message : "No se pudo crear la boda."); }
   }
 
   return (
@@ -75,7 +80,12 @@ export default function MarketingCreateEvent() {
           <p className="app-kicker">Alta de Boda</p>
           <h1 className="app-page-title mt-4">Prepara el borrador de tu boda.</h1>
           <p className="mt-5 app-subtitle max-w-3xl">
-            Plan seleccionado: <strong>{planLabel[plan]}</strong>. Inicia sesión antes de crear una boda. Las nuevas cuentas empiezan con el plan Esencial; el equipo de la plataforma gestiona los cambios de plan.
+            Plan seleccionado: <strong>{planLabel[plan]}</strong>. El alta es asistida. Si todavía no tienes cuenta, pide al equipo de Lazo que prepare tu acceso. El correo de contacto por sí solo no da acceso al panel.
+          </p>
+          <p className="mt-3">
+            {supabaseConfig.enabled
+              ? "Inicia sesión antes de crear el borrador. Las parejas empiezan con el plan Esencial. El equipo activa la web cuando esté lista."
+              : "Estás en la demostración. Aquí puedes probar el formulario sin crear una boda real."}
           </p>
         </div>
 
@@ -122,14 +132,14 @@ export default function MarketingCreateEvent() {
             />
           </label>
 
-          {error ? <p className="text-sm text-red-400 sm:col-span-2">{error}</p> : null}
+          {error ? <p role="alert" className="text-sm text-red-400 sm:col-span-2">{error}</p> : null}
 
           <div className="flex flex-col gap-3 sm:col-span-2 sm:flex-row">
-            <button type="submit" className="app-button-primary text-center">
-              Crear borrador
+            <button disabled={pending || !supabaseConfig.enabled} type="submit" className="app-button-primary text-center">
+              {pending ? "Creando…" : "Crear borrador"}
             </button>
-            <Link to="/login" className="app-button-secondary text-center">
-              Ya tengo acceso
+            <Link to={supabaseConfig.enabled ? "/login" : "/demo"} className="app-button-secondary text-center">
+              {supabaseConfig.enabled ? "Ya tengo acceso" : "Explorar la demo"}
             </Link>
           </div>
         </form>

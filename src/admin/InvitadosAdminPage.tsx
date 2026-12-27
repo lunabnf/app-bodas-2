@@ -1,6 +1,7 @@
 import AdminDisclosure from "../components/AdminDisclosure";
 import { persistentAction } from "../services/eventPersistenceService";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useRef } from "react";
+import { readPublication, publicationLabels, type Publication } from "../services/publicationService";
 import { QRCodeCanvas } from "qrcode.react";
 import { useParams } from "react-router-dom";
 import { confirmDialog, getBrowserLocation } from "../lib/browser";
@@ -31,6 +32,38 @@ export default function Invitados() {
   const [invitados, setInvitados] = useState<Guest[]>([]);
   const [mostrarModal, setMostrarModal] = useState(false);
   const [nuevoInvitado, setNuevoInvitado] = useState<GuestDraft>(createEmptyGuestDraft());
+
+  const [publication, setPublication] = useState<Publication>("checking");
+  const checks = useRef({ id: 0 }).current;
+  const shareable = publication === "active" || publication === "demo";
+
+  useEffect(() => {
+    const refresh = () => {
+      const id = ++checks.id;
+      setPublication("checking");
+      setMostrarQR(false);
+      void readPublication(slug).then(status => {
+        if (id === checks.id) setPublication(status);
+      });
+    };
+    refresh();
+    window.addEventListener("focus", refresh);
+    return () => {
+      ++checks.id;
+      window.removeEventListener("focus", refresh);
+    };
+  }, [slug, checks]);
+
+  async function showInvitation(guest: Guest) {
+    const id = ++checks.id;
+    setPublication("checking");
+    const status = await readPublication(slug);
+    if (id !== checks.id) return;
+    setPublication(status);
+    if (status !== "active" && status !== "demo") return;
+    setInvitadoQR(guest);
+    setMostrarQR(true);
+  }
 
   const [mostrarQR, setMostrarQR] = useState(false);
   const [invitadoQR, setInvitadoQR] = useState<Guest | null>(null);
@@ -113,6 +146,7 @@ export default function Invitados() {
           Añadir invitado
         </button>
       </header>
+      <p role="status" className="text-sm">{publicationLabels[publication]}</p>
 
       <section className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {[
@@ -205,10 +239,8 @@ export default function Invitados() {
                   <div className="mt-4 flex flex-wrap gap-2">
                     <button
                       type="button"
-                      onClick={() => {
-                        setInvitadoQR(inv);
-                        setMostrarQR(true);
-                      }}
+                      disabled={!shareable || inv.estado === "rechazado" || inv.accessState === "bloqueado" || inv.accessState === "no_permitido"}
+                      onClick={() => void showInvitation(inv)}
                       className="app-button-secondary"
                     >
                       Ver QR
@@ -266,10 +298,8 @@ export default function Invitados() {
                         <div className="flex gap-2">
                           <button
                             type="button"
-                            onClick={() => {
-                              setInvitadoQR(inv);
-                              setMostrarQR(true);
-                            }}
+                            disabled={!shareable || inv.estado === "rechazado" || inv.accessState === "bloqueado" || inv.accessState === "no_permitido"}
+                            onClick={() => void showInvitation(inv)}
                             className="app-button-secondary !min-h-9 !px-2 !py-1 text-sm"
                           >
                             Ver QR
@@ -458,7 +488,7 @@ export default function Invitados() {
         </div>
       )}
 
-      {mostrarQR && invitadoQR && (
+      {shareable && mostrarQR && invitadoQR && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(24,24,23,0.28)] p-4 backdrop-blur-sm">
           <div className="app-surface w-full max-w-sm p-6 text-center sm:p-8">
             <p className="app-kicker">Invitación personal</p>
