@@ -9,7 +9,7 @@ Base de integración develop · 0b8cfae. Mantener main y producción separadas. 
 | A · P0 | Codex | Inventario hecho, comparación exacta pendiente | Comparar definiciones SQL y permisos con Git a partir de una copia verificada. Registrar discrepancias antes de aplicar cambios |
 | B · P0 | Codex y Luis | Ensayo sintético superado | Crear juntos primera copia de staging, preservar la clave por separado y comprobar recuperación y dependencias de Auth |
 | C · P0 | Codex | En revisión | Analítica por pantalla sin identificadores, tokens ni consultas. Limpieza del historial local al leerlo. Validar en demo |
-| D · P0 | Codex | Cobertura local parcial | Ajustar el SQL de permisos al modelo 002, mantener denegaciones directas y comprobar operaciones por RPC |
+| D · P0 | Codex | Validada en local, en revisión | npm run test:persistence ejecuta admin_permissions.sql sobre el modelo 002. Mantener el ensayo real para E |
 | E · P0 | Codex y Luis | Pendiente de A, B y D | Validar dos bodas y cuentas independientes en staging. Acordar alcance del propietario, comprobar revocación y separación de paneles |
 | F · P1 | Claude y Codex | Informe recibido | [Reparto de los nueve P1](AUDITORIA-FUNCIONAL.md). Claude empieza por alojamientos en un PR aislado. Codex revisa alta, publicación y sesiones |
 | G · P1 | Codex | Pendiente de C, E y F | Ensayar publicación, invitación, RSVP, mesas y recuperación tras desconexión desde dos dispositivos |
@@ -18,4 +18,10 @@ Base de integración develop · 0b8cfae. Mantener main y producción separadas. 
 
 ## Siguiente trabajo sin acceso a datos reales
 
-Primero validar RSVP y simultaneidad en ramas independientes. Después abordar D y C. No solapar archivos con la revisión de Claude. B queda pendiente de Luis. Antes del piloto registrar versión, entorno, evidencias, riesgos y decisión de salida. Repetir npm test, npm run lint y npm run build en Node 22 por entrega. No publicar automáticamente desde las ramas de trabajo.
+En la copia de integración local se probaron RSVP (#13), simultaneidad (#14) y privacidad (#17). La primera copia real (B) queda pendiente de Luis. Para F, revisar el doble envío del alta, publicación y sesiones. Coordinar con Claude antes de modificar MarketingCreateEvent.tsx.
+
+## Evidencia local de D y revisión de Claude
+
+Sobre develop a41204c, el ensayo SQL comprueba lecturas y escrituras por RPC, denegaciones de acceso directo, aislamiento, revocación y visibilidad del programa. Se ejecuta en PGlite con identidad simulada y revierte sus datos antes de las demás pruebas. No se modificaron migraciones. La validación en staging requiere A y B.
+
+En una copia temporal de a6fd8a0 con D se combinaron [#12](https://github.com/lunabnf/app-bodas-2/pull/12) (24ccf4a, alojamientos, transporte y archivos) y [#16](https://github.com/lunabnf/app-bodas-2/pull/16) (127ac68, navegación móvil, formularios y programa). Con Node 22 pasaron 131 pruebas, lint y build. Falta probar descargas y navegación en móvil real. El botón de alta sigue activo durante la solicitud. Verificar con red lenta antes del piloto. Estas pruebas no implican fusión en develop ni despliegue.

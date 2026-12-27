@@ -27,6 +27,11 @@ for (const name of [
     ).replace("create extension if not exists pgcrypto;", ""),
   );
 }
+await test("SQL permission matrix rolls back before the persistence fixtures", async () => {
+  await db.exec(await readFile(new URL("../supabase/tests/admin_permissions.sql", import.meta.url), "utf8"));
+  assert.equal((await db.query("select id from public.weddings where slug like 'security-test-%'")).rows.length, 0);
+});
+
 const A = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
   B = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 const U = "11111111-1111-4111-8111-111111111111",
