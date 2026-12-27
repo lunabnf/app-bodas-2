@@ -178,7 +178,7 @@ export default function MiResumen() {
         title="Tu panel personal"
         body={
           DEV_OPEN_PUBLIC_WEDDING
-            ? "No encontramos una sesión real para este invitado. En modo desarrollo puedes seguir usando el acceso simulado."
+            ? "Estás explorando una invitación de prueba. Puedes seguir utilizando la demo."
             : "Necesitamos identificarte para mostrar tu estado, tus solicitudes y tu participación dentro de la boda."
         }
         actionLabel="Ir a identificarme"

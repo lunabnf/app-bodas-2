@@ -217,7 +217,7 @@ export default function AlojamientosPage() {
                     <div className="mt-5 rounded-[20px] border border-[var(--app-line)] bg-[rgba(255,255,255,0.74)] p-4">
                       {DEV_OPEN_PUBLIC_WEDDING && !invitado ? (
                         <p className="mb-3 text-sm text-[var(--app-muted)]">
-                          Modo desarrollo activo: simulando invitado para probar el interés.
+                          Puedes probar a solicitar alojamiento con datos ficticios.
                         </p>
                       ) : null}
                       <div className="grid gap-3 sm:grid-cols-2">

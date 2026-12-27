@@ -5,7 +5,7 @@ import {
   getWeddingSettings,
   type GuestHomeButtonTarget,
 } from "../services/weddingSettingsService";
-import { canOpenWeddingAdminInDev } from "../services/devAccessService";
+import { canOpenWeddingAdminInDev, isShowcase } from "../services/devAccessService";
 import { useAuth } from "../store/useAuth";
 
 function resolveGuestHomeTarget(
@@ -43,7 +43,7 @@ export default function Home() {
   const paths = buildEventSitePaths(slug);
   const settings = getWeddingSettings();
   const isDemoWedding = slug === "demo";
-  const isLocalDemoAdminOpen = canOpenWeddingAdminInDev(slug);
+  const isLocalDemoAdminOpen = !isShowcase && canOpenWeddingAdminInDev(slug);
   const adminPath = slug ? `/w/${slug}/admin` : "/w/demo/admin";
   const heroImage = settings.guestHome.imagenPrincipal || settings.portada;
   const primaryHref = esAdmin || isLocalDemoAdminOpen
@@ -66,7 +66,7 @@ export default function Home() {
         year: "numeric",
       })
     : isDemoWedding
-      ? "18 de julio de 2026"
+      ? (isShowcase ? "17 de julio de 2027" : "18 de julio de 2026")
       : "Fecha por confirmar";
   const weddingLocation = settings.ubicacion.trim() || (isDemoWedding ? "Finca El Olivar · Toledo" : "");
   const welcomeKicker =

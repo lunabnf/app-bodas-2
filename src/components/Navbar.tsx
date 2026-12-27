@@ -1,3 +1,4 @@
+import { isShowcase } from "../services/devAccessService";
 // src/components/Navbar.tsx
 import { useState } from "react";
 import { NavLink, useParams } from "react-router-dom";
@@ -125,10 +126,10 @@ export default function Navbar() {
             </>
           ) : (
             <NavLink
-              to="/buscar-boda"
+              to={isShowcase ? "/" : "/buscar-boda"}
               className="app-button-primary"
             >
-              Acceder
+              {isShowcase ? "Cambiar de vista" : "Acceder"}
             </NavLink>
           )}
         </div>
@@ -230,11 +231,11 @@ export default function Navbar() {
           </>
         ) : (
           <NavLink
-            to="/buscar-boda"
+            to={isShowcase ? "/" : "/buscar-boda"}
             onClick={() => setMenuOpen(false)}
             className="mt-2 block px-4 py-2 text-sm font-medium text-[var(--app-ink)]"
           >
-            Acceder
+            {isShowcase ? "Cambiar de vista" : "Acceder"}
           </NavLink>
         )}
       </div>

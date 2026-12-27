@@ -12,3 +12,5 @@ dist/
 *.age.partial
 *.agekey
 .pgpass
+
+.vercel/

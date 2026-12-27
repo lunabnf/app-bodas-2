@@ -1,13 +1,15 @@
 import { supabaseConfig } from "./supabaseConfig";
 import type { GuestSession } from "../domain/guest";
 
-import { isLocalDev } from "../config/appEnv";
+import { appEnvironment, isLocalDev } from "../config/appEnv";
 
-// Demo access never applies to real weddings, staging, or a remote data session.
-export const DEV_OPEN_PUBLIC_WEDDING = isLocalDev && !supabaseConfig.enabled;
+// Only the explicitly isolated showcase can simulate both roles online.
+export const isShowcase = appEnvironment === "demo" &&
+  import.meta.env["VITE_SHOWCASE"] === "true" && !supabaseConfig.configured;
+export const DEV_OPEN_PUBLIC_WEDDING = (isLocalDev && !supabaseConfig.enabled) || isShowcase;
 
 export function canOpenWeddingAdminInDev(weddingSlug?: string): boolean {
-  return isLocalDev && !supabaseConfig.enabled && weddingSlug?.trim().toLowerCase() === "demo";
+  return DEV_OPEN_PUBLIC_WEDDING && weddingSlug?.trim().toLowerCase() === "demo";
 }
 
 export type DevGuestRole = "holder" | "companion";

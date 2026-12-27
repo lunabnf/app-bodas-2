@@ -1,6 +1,8 @@
 import { legacyRsvpTokenTarget } from "./eventSite/paths";
 import { lazy, Suspense, type ReactElement, useEffect } from "react";
-import { createBrowserRouter, RouterProvider, Routes, Route, Navigate, useLocation, useParams } from "react-router-dom";
+import { isShowcase } from "./services/devAccessService";
+import BrandMark from "./components/BrandMark";
+import { Link, createBrowserRouter, RouterProvider, Routes, Route, Navigate, useLocation, useParams } from "react-router-dom";
 
 import { useAuth } from "./store/useAuth";
 import { scrollWindowToTop } from "./lib/browser";
@@ -103,13 +105,33 @@ function ScrollToTopOnRouteChange() {
 
   useEffect(() => {
     scrollWindowToTop();
-    trackRouteView(`${pathname}${search}`);
+    if (!isShowcase) trackRouteView(`${pathname}${search}`);
   }, [pathname, search]);
 
   return null;
 }
 
 function Root() {
+  const { pathname } = useLocation();
+  if (isShowcase && (!/^\/w\/demo(?:\/|$)/.test(pathname) ||
+      /^\/w\/demo\/(?:admin\/login|acceso|rsvp\/.+)(?:\/|$)/.test(pathname))) {
+    return (
+      <main className="grid min-h-dvh place-items-center px-5 py-10">
+        <section className="app-surface w-full max-w-lg p-7 text-center sm:p-12">
+          <BrandMark className="mx-auto h-12 w-auto" />
+          <p className="app-kicker mt-8">Boda de prueba</p>
+          <h1 className="mt-4 text-3xl font-semibold tracking-tight">¿Cómo quieres explorar Lazo?</h1>
+          <div className="mt-8 grid gap-3">
+            <Link to="/w/demo/admin" className="app-button-primary">Como novios</Link>
+            <Link to="/w/demo" className="app-button-secondary">Como invitado</Link>
+          </div>
+          <p className="mt-6 text-sm leading-6 text-[var(--app-muted)]">
+            Usa datos ficticios. Los cambios se guardan solo en este navegador y podrás verlos al cambiar de vista.
+          </p>
+        </section>
+      </main>
+    );
+  }
   return (
     <Suspense fallback={<RouteFallback />}>
       <Routes>

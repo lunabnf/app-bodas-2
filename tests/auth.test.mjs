@@ -268,10 +268,10 @@ test("logout during sign-in cannot be undone by the late authentication response
 });
 
 
-test("demo access stays local and cannot grant real-wedding or production access", async () => {
+test("only local or isolated showcase access can open the simulated wedding", async () => {
   const previousLocation = window.location;
   try {
-    for (const [environment, dev, hostname, remote, allowed] of [
+    for (const [environment, dev, hostname, remote, allowed, showcase = false] of [
       ["local", true, "localhost", false, true],
       ["local", true, "localhost", true, false],
       ["staging", true, "localhost", false, false],
@@ -279,12 +279,17 @@ test("demo access stays local and cannot grant real-wedding or production access
       ["demo", true, "localhost", false, false],
       ["local", false, "localhost", false, false],
       ["local", true, "example.test", false, false],
+      ["demo", false, "example.test", false, true, true],
+      ["demo", false, "example.test", true, false, true],
+      ["production", false, "example.test", false, false, true],
+      ["staging", false, "example.test", false, false, true],
     ]) {
       window.location = { hostname, pathname: "/w/demo/admin", search: "?preview=1" };
       const isolated = await createServer({
         configFile: false, envFile: false,
         define: {
           "import.meta.env.VITE_APP_ENV": JSON.stringify(environment),
+          "import.meta.env.VITE_SHOWCASE": JSON.stringify(String(showcase)),
           "import.meta.env.VITE_ENABLE_DEV_ADMIN_BYPASS": JSON.stringify("true"),
           "import.meta.env.DEV": JSON.stringify(dev),
         },
@@ -294,6 +299,7 @@ test("demo access stays local and cannot grant real-wedding or production access
       try {
         const { supabaseConfig: config } = await isolated.ssrLoadModule("/src/services/supabaseConfig.ts");
         config.enabled = remote;
+        config.configured = remote;
         const access = await isolated.ssrLoadModule("/src/services/devAccessService.ts");
         assert.equal(access.canOpenWeddingAdminInDev("demo"), allowed, `${environment}/${dev}/${hostname}/${remote}`);
         assert.equal(access.canOpenWeddingAdminInDev("boda-a"), false);

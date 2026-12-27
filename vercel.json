@@ -1,0 +1,7 @@
+{
+  "framework": "vite",
+  "buildCommand": "VITE_APP_ENV=demo VITE_SHOWCASE=true VITE_ENABLE_SUPABASE_DATA=false VITE_SUPABASE_URL='' VITE_SUPABASE_ANON_KEY='' VITE_SUPABASE_PUBLISHABLE_KEY='' npm run build",
+  "outputDirectory": "dist",
+  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }],
+  "headers": [{ "source": "/(.*)", "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }] }]
+}

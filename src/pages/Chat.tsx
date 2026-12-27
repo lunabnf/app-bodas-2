@@ -127,7 +127,7 @@ export default function ChatPage() {
         </p>
         {DEV_OPEN_PUBLIC_WEDDING ? (
           <p className="mt-3 text-sm text-[var(--app-muted)]">
-            Modo desarrollo activo: acceso abierto sin identificación.
+            Chat de prueba. Los mensajes solo se ven en este navegador.
           </p>
         ) : null}
       </div>

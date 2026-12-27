@@ -139,7 +139,7 @@ export default function GuestTransportPage() {
 
           {DEV_OPEN_PUBLIC_WEDDING && !invitado ? (
             <p className="text-sm text-[var(--app-muted)]">
-              Modo desarrollo activo: simulando respuesta de invitado.
+              Prueba una reserva con datos ficticios.
             </p>
           ) : null}
 
