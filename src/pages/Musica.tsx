@@ -234,7 +234,7 @@ export default function Musica() {
         ) : null}
         {isDevGuest ? (
           <p className="mt-4 text-sm text-[var(--app-muted)]">
-            Modo desarrollo activo: se permite participación simulada para revisar la experiencia.
+            Boda de prueba. Participas como invitado sin cuenta. Usa solo datos ficticios.
           </p>
         ) : null}
       </div>

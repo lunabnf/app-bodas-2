@@ -268,15 +268,20 @@ test("logout during sign-in cannot be undone by the late authentication response
 });
 
 
-test("demo access stays local and cannot grant real-wedding or production access", async () => {
+test("only local development and isolated demo builds can simulate both roles", async () => {
   const previousLocation = window.location;
   try {
-    for (const [environment, dev, hostname, remote, allowed] of [
+    for (const [environment, dev, hostname, remote, allowed, configured = remote] of [
       ["local", true, "localhost", false, true],
       ["local", true, "localhost", true, false],
       ["staging", true, "localhost", false, false],
       ["production", true, "localhost", false, false],
       ["demo", true, "localhost", false, false],
+      ["demo", false, "example.test", false, true],
+      ["demo", false, "example.test", false, false, true],
+      ["demo", false, "example.test", true, false],
+      ["production", false, "example.test", false, false],
+      ["staging", false, "example.test", false, false],
       ["local", false, "localhost", false, false],
       ["local", true, "example.test", false, false],
     ]) {
@@ -294,6 +299,7 @@ test("demo access stays local and cannot grant real-wedding or production access
       try {
         const { supabaseConfig: config } = await isolated.ssrLoadModule("/src/services/supabaseConfig.ts");
         config.enabled = remote;
+        config.configured = configured;
         const access = await isolated.ssrLoadModule("/src/services/devAccessService.ts");
         assert.equal(access.canOpenWeddingAdminInDev("demo"), allowed, `${environment}/${dev}/${hostname}/${remote}`);
         assert.equal(access.canOpenWeddingAdminInDev("boda-a"), false);

@@ -1,3 +1,4 @@
+import { canOpenWeddingAdminInDev } from "../services/devAccessService";
 // src/components/Navbar.tsx
 import { useState } from "react";
 import { NavLink, useParams } from "react-router-dom";
@@ -24,6 +25,7 @@ export default function Navbar() {
 
   const [menuOpen, setMenuOpen] = useState(false);
 
+  const demo = canOpenWeddingAdminInDev(slug);
   const adminPath = slug ? `/w/${slug}/admin` : "/w/demo/admin";
   const showWeddingAdminLink = Boolean(slug);
   const showStandaloneWeddingAdminLink = showWeddingAdminLink && !esAdmin;
@@ -125,10 +127,10 @@ export default function Navbar() {
             </>
           ) : (
             <NavLink
-              to="/buscar-boda"
+              to={demo ? "/w/demo/rsvp" : "/buscar-boda"}
               className="app-button-primary"
             >
-              Acceder
+              {demo ? "Confirmar asistencia" : "Acceder"}
             </NavLink>
           )}
         </div>
@@ -230,11 +232,11 @@ export default function Navbar() {
           </>
         ) : (
           <NavLink
-            to="/buscar-boda"
+            to={demo ? "/w/demo/rsvp" : "/buscar-boda"}
             onClick={() => setMenuOpen(false)}
             className="mt-2 block px-4 py-2 text-sm font-medium text-[var(--app-ink)]"
           >
-            Acceder
+            {demo ? "Confirmar asistencia" : "Acceder"}
           </NavLink>
         )}
       </div>
