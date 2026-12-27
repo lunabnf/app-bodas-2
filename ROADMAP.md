@@ -11,7 +11,7 @@ Base de integración develop · 0b8cfae. Mantener main y producción separadas. 
 | C · P0 | Codex | En revisión | Analítica por pantalla sin identificadores, tokens ni consultas. Limpieza del historial local al leerlo. Validar en demo |
 | D · P0 | Codex | Validada en local, en revisión | npm run test:persistence ejecuta admin_permissions.sql sobre el modelo 002. Mantener el ensayo real para E |
 | E · P0 | Codex y Luis | Pendiente de A, B y D | Validar dos bodas y cuentas independientes en staging. Acordar alcance del propietario, comprobar revocación y separación de paneles |
-| F · P1 | Claude y Codex | Informe recibido | [Reparto de los nueve P1](AUDITORIA-FUNCIONAL.md). Claude empieza por alojamientos en un PR aislado. Codex revisa alta, publicación y sesiones |
+| F · P1 | Claude y Codex | En revisión local | [Reparto de los nueve P1](AUDITORIA-FUNCIONAL.md). [Resultados del alta, publicación, sesiones y revisiones de Claude](docs/validacion-f.md). Pendientes cuentas reales y dos dispositivos |
 | G · P1 | Codex | Pendiente de C, E y F | Ensayar publicación, invitación, RSVP, mesas y recuperación tras desconexión desde dos dispositivos |
 | H · P2 | Equipo | Posterior al núcleo | Validar logística, presupuesto, ceremonia, actividad, música, chat y archivos antes de ofrecer cada módulo |
 | I · P3 | Luis y equipo | Antes de vender | Definir planes, límites, soporte y requisitos comerciales. No activar cobros en esta fase |

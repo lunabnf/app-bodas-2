@@ -135,8 +135,8 @@ export default function MarketingCreateEvent() {
           {error ? <p role="alert" className="text-sm text-red-400 sm:col-span-2">{error}</p> : null}
 
           <div className="flex flex-col gap-3 sm:col-span-2 sm:flex-row">
-            <button disabled={pending || !supabaseConfig.enabled} type="submit" className="app-button-primary text-center">
-              {pending ? "Creando…" : "Crear borrador"}
+            <button disabled={pending || !supabaseConfig.enabled} type="submit" className="app-button-primary text-center disabled:opacity-50 disabled:cursor-not-allowed">
+              {!supabaseConfig.enabled ? "Alta desactivada en demo" : pending ? "Creando…" : "Crear borrador"}
             </button>
             <Link to={supabaseConfig.enabled ? "/login" : "/demo"} className="app-button-secondary text-center">
               {supabaseConfig.enabled ? "Ya tengo acceso" : "Explorar la demo"}
