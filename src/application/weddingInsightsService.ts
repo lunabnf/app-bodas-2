@@ -9,6 +9,7 @@ import {
 import { obtenerSolicitudesAlojamiento } from "../services/alojamientosService";
 import { obtenerMusicSongSummaries } from "../services/musicaService";
 import { getWeddingProgramDocument } from "../services/programaService";
+import { groupTransportDemand } from "../domain/transportRequests";
 import { obtenerSolicitudesTransporte } from "../services/transporteService";
 import { getWeddingSettings, isMesasPublishedForGuests } from "../services/weddingSettingsService";
 import { obtenerActividad } from "../services/actividadService";
@@ -119,17 +120,7 @@ export async function loadWeddingInsights(): Promise<WeddingInsights> {
   const settings = getWeddingSettings();
   const programDocument = getWeddingProgramDocument();
   const interestedLodgingRequests = lodgingRequests.filter((request) => request.interested);
-  const transportNeeds = transportRequests.filter((request) => request.needsTransport);
-  const transportPending = transportNeeds.filter(
-    (request) => request.status === "pendiente" || request.status === "solicitado"
-  );
-  const transportResolved = transportNeeds.filter(
-    (request) => request.status === "resuelto" || request.status === "asignado"
-  );
-  const requestedTransportSeats = transportNeeds.reduce(
-    (sum, request) => sum + (request.peopleCount || request.seats || 0),
-    0
-  );
+  const transportDemand = groupTransportDemand(transportRequests);
   const ceremonyAssigned = confirmados.filter((guest) => guest.ceremonySeat).length;
   const visibleProgramItems = programDocument.items.filter((item) => item.visible);
 
@@ -158,11 +149,11 @@ export async function loadWeddingInsights(): Promise<WeddingInsights> {
       ),
     },
     transporte: {
-      solicitudes: transportNeeds.length,
-      pendientes: transportPending.length,
-      resueltos: transportResolved.length,
-      plazasSolicitadas: requestedTransportSeats,
-      conductores: transportRequests.filter((request) => request.hasCarOffer).length,
+      solicitudes: transportDemand.filter((guest) => guest.needs.length > 0).length,
+      pendientes: transportDemand.filter((guest) => guest.state === "pendiente").length,
+      resueltos: transportDemand.filter((guest) => guest.state === "resuelto").length,
+      plazasSolicitadas: transportDemand.reduce((sum, guest) => sum + guest.seats, 0),
+      conductores: transportDemand.filter((guest) => guest.base.hasCarOffer).length,
     },
     musica: {
       propuestas: musicSummaries.length,

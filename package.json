@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "test:auth": "node --test tests/auth.test.mjs",
     "test:persistence": "node --test tests/persistence.test.mjs",
-    "test": "vitest run && npm run test:auth && npm run test:persistence",
+    "test:logistics": "node --test tests/logistics.test.mjs",
+    "test": "vitest run && npm run test:auth && npm run test:persistence && npm run test:logistics",
     "test:watch": "vitest"
   },
   "dependencies": {

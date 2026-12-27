@@ -285,11 +285,11 @@ export default function MiResumen() {
                     {summary.logistics.transportRequest.origin ? (
                       <p>Salida desde {summary.logistics.transportRequest.origin}</p>
                     ) : null}
-                    {summary.logistics.assignedTrip ? (
-                      <p>
-                        Asignado a {summary.logistics.assignedTrip.titulo} · {summary.logistics.assignedTrip.horaSalida || "Hora pendiente"}
+                    {summary.logistics.transportTrips.map(({ request, trip }) => (
+                      <p key={request.id}>
+                        {request.status === "asignado" || request.status === "resuelto" ? "Asignado a" : "Solicitado"} {trip.titulo} · {trip.horaSalida || "Hora pendiente"}
                       </p>
-                    ) : null}
+                    ))}
                     {summary.logistics.transportRequest.comments ? (
                       <p>Comentario: {summary.logistics.transportRequest.comments}</p>
                     ) : null}

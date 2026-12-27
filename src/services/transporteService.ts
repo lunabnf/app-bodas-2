@@ -1,7 +1,14 @@
 import { z } from "zod";
 import type { TransportNotice, TransportOption, TransportRequest, TransportTrip, TransportType } from "../domain/transport";
+import {
+  isTransportProfile,
+  transportProfileId,
+  transportReservationId,
+  withOccupiedSeats,
+} from "../domain/transportRequests";
 import { cacheStorage, readStorageWithSchema, writeStorage } from "../lib/storage";
-import { scopedStorageKey, getActiveEventId } from "./eventScopeService";
+import { scopedStorageKey, getActiveEventId, getEventScope } from "./eventScopeService";
+import { supabaseConfig } from "./supabaseConfig";
 import {
   transportNoticesMock,
   transportRequestsMock,
@@ -91,8 +98,9 @@ function normalizeNotice(raw: Partial<TransportNotice>, index: number): Transpor
 
 function ensureSeededStore<T>(key: string, seed: T[], normalize: (entry: T, index: number) => T): T[] {
   const scopedKey = scopedStorageKey(key);
-  const existing = readStorageWithSchema<unknown[]>(scopedKey, z.array(z.unknown()), []);
-  if (existing.length > 0) {
+  const existing = readStorageWithSchema<unknown[] | null>(scopedKey, z.array(z.unknown()), null);
+  // Una lista vacía es válida: borrar el último elemento no debe restaurar los datos de demo.
+  if (existing) {
     const normalizedExisting = existing.map((entry, index) => normalize(entry as T, index));
     cacheStorage(scopedKey, normalizedExisting);
     return normalizedExisting;
@@ -104,11 +112,20 @@ function ensureSeededStore<T>(key: string, seed: T[], normalize: (entry: T, inde
 }
 
 export async function obtenerTransportes(): Promise<TransportOption[]> {
-  return ensureSeededStore(
+  const trips = ensureSeededStore(
       TRANSPORT_OPTIONS_KEY,
       transportTripsMock,
       normalizeTrip
     );
+  const computed = withOccupiedSeats(trips, await obtenerSolicitudesTransporte());
+  if (!supabaseConfig.enabled || getEventScope().admin) return computed;
+
+  // En remoto el invitado solo recibe sus propias solicitudes, así que el total
+  // tiene que venir del servidor; como mínimo se cuentan las plazas propias.
+  return computed.map((trip, index) => ({
+    ...trip,
+    plazasOcupadas: Math.max(trip.plazasOcupadas, trips[index]?.plazasOcupadas ?? 0),
+  }));
 }
 
 export async function guardarTransportes(lista: TransportOption[]) {
@@ -126,11 +143,38 @@ export async function guardarTransporte(item: TransportTrip) {
   return guardarTransportes(updated);
 }
 
+/** Borra el trayecto y sus reservas. El perfil de cada invitado se conserva. */
 export async function borrarTransporte(id: string) {
+  const requests = await obtenerSolicitudesTransporte();
   const lista = await obtenerTransportes();
-    const nueva = lista.filter((t) => t.id !== id);
-    writeStorage(scopedStorageKey(TRANSPORT_OPTIONS_KEY), nueva);
-    return true;
+  const guestsWithProfile = new Set(
+    requests.filter(isTransportProfile).map((request) => request.guestToken)
+  );
+  const remaining = requests.flatMap((request) => {
+    if (request.assignedTripId === id) {
+      request = { ...request, status: "pendiente" };
+      delete request.assignedTripId;
+    }
+    if (isTransportProfile(request) || request.transportId !== id) return [request];
+    if (guestsWithProfile.has(request.guestToken)) return [];
+    // Datos antiguos: la reserva era el único registro del invitado y contiene su perfil.
+    guestsWithProfile.add(request.guestToken);
+    const profile: TransportRequest = {
+      ...request,
+      id: transportProfileId(request.guestToken),
+      transportId: "",
+      status: "pendiente",
+      updatedAt: Date.now(),
+    };
+    return [profile];
+  });
+
+  writeStorage(scopedStorageKey(TRANSPORT_REQUESTS_KEY), remaining);
+  writeStorage(
+    scopedStorageKey(TRANSPORT_OPTIONS_KEY),
+    withOccupiedSeats(lista.filter((t) => t.id !== id), remaining)
+  );
+  return true;
 }
 
 export async function obtenerSolicitudesTransporte(): Promise<TransportRequest[]> {
@@ -150,9 +194,19 @@ export async function obtenerSolicitudesTransportePorInvitado(
 
 export async function guardarSolicitudTransporte(request: TransportRequest) {
   const requests = await obtenerSolicitudesTransporte();
-  const index = requests.findIndex((item) => item.guestToken === request.guestToken);
+  const sameId = requests.findIndex((item) => item.id === request.id);
+  // Un perfil por invitado y una reserva por invitado y trayecto.
+  const index = sameId !== -1 ? sameId : requests.findIndex(
+    (item) =>
+      item.guestToken === request.guestToken &&
+      isTransportProfile(item) === isTransportProfile(request) &&
+      (isTransportProfile(request) || item.transportId === request.transportId)
+  );
   const updated = [...requests];
-  const normalized = normalizeRequest(request, requests.length);
+  const normalized = normalizeRequest(
+    { ...request, id: requests[index]?.id ?? request.id },
+    requests.length
+  );
 
   if (index === -1) {
     updated.push(normalized);
@@ -164,11 +218,55 @@ export async function guardarSolicitudTransporte(request: TransportRequest) {
     return true;
 }
 
+/** Reserva un trayecto sin alterar las demás reservas y guarda el perfil actual del invitado. */
+export async function reservarTransporte(tripId: string, profile: TransportRequest) {
+  const trip = (await obtenerTransportes()).find((item) => item.id === tripId);
+  if (!trip || trip.estado !== "activo") {
+    throw new Error("Este trayecto ya no admite reservas.");
+  }
+
+  const requests = await obtenerSolicitudesTransportePorInvitado(profile.guestToken);
+  if (requests.some((item) => !isTransportProfile(item) && item.transportId === tripId)) {
+    throw new Error("Ya tienes una solicitud para este trayecto.");
+  }
+
+  const seats = Math.max(1, profile.peopleCount);
+  const free = Math.max(0, trip.plazasDisponibles - trip.plazasOcupadas);
+  if (seats > free) {
+    throw new Error(`Solo quedan ${free} plaza(s) libres y has indicado ${seats} persona(s).`);
+  }
+
+  const now = Date.now();
+  const savedProfile: TransportRequest = {
+    ...profile,
+    id: transportProfileId(profile.guestToken),
+    transportId: "",
+    updatedAt: now,
+  };
+  const reservation: TransportRequest = {
+    ...profile,
+    id: transportReservationId(profile.guestToken, tripId),
+    transportId: tripId,
+    seats,
+    needsTransport: true,
+    status: "solicitado",
+    // La oferta de coche pertenece al perfil; copiarla la duplicaría.
+    hasCarOffer: false,
+    offeredSeats: 0,
+    createdAt: now,
+    updatedAt: now,
+  };
+  delete savedProfile.assignedTripId;
+  delete reservation.assignedTripId;
+  await guardarSolicitudTransporte(savedProfile);
+  return guardarSolicitudTransporte(reservation);
+}
+
 export async function borrarSolicitudTransporte(guestToken: string, transportId?: string) {
   const requests = await obtenerSolicitudesTransporte();
   const updated = requests.filter((item) =>
     transportId
-      ? !(item.guestToken === guestToken && item.transportId === transportId)
+      ? isTransportProfile(item) || !(item.guestToken === guestToken && item.transportId === transportId)
       : item.guestToken !== guestToken
   );
 
