@@ -3,7 +3,7 @@ import { persistentAction } from "../services/eventPersistenceService";
 import { useEffect, useMemo, useState } from "react";
 import { QRCodeCanvas } from "qrcode.react";
 import { useParams } from "react-router-dom";
-import { getBrowserLocation } from "../lib/browser";
+import { confirmDialog, getBrowserLocation } from "../lib/browser";
 import type { Guest, GuestStatus, GuestType } from "../domain/guest";
 import {
   createEmptyGuestDraft,
@@ -12,10 +12,17 @@ import {
   type GuestDraft,
   loadGuestsAdminData,
   removeGuest as removeGuestUnpersisted,
+  reopenGuestInvitation as reopenGuestInvitationUnpersisted,
 } from "../application/adminGuestsService";
+import { canReopenInvitation } from "../services/invitationWorkflowService";
 
 const createGuest = persistentAction(createGuestUnpersisted);
 const removeGuest = persistentAction(removeGuestUnpersisted);
+const reopenGuestInvitation = persistentAction(reopenGuestInvitationUnpersisted);
+
+/** Titular que confirma a sus niños pero no asiste: conserva el acceso sin contar como asistente. */
+const isManagingOnly = (guest: Guest) => guest.estado === "confirmado" && guest.personaEstado === "cancelada";
+const guestStatusLabel = (guest: Guest) => (isManagingOnly(guest) ? "no asiste, gestiona" : guest.estado);
 
 export default function Invitados() {
   const { slug } = useParams();
@@ -54,11 +61,11 @@ export default function Invitados() {
     acc[inv.grupoTipo] = (acc[inv.grupoTipo] || 0) + 1;
     return acc;
   }, {} as Record<string, number>);
-  const confirmedCount = invitados.filter((guest) => guest.estado === "confirmado").length;
+  const confirmedCount = invitados.filter((guest) => guest.estado === "confirmado" && !isManagingOnly(guest)).length;
   const pendingCount = invitados.filter((guest) => guest.estado === "pendiente").length;
   const rejectedCount = invitados.filter((guest) => guest.estado === "rechazado").length;
   const responseRate =
-    invitados.length === 0 ? 0 : Math.round(((confirmedCount + rejectedCount) / invitados.length) * 100);
+    invitados.length === 0 ? 0 : Math.round(((invitados.length - pendingCount) / invitados.length) * 100);
 
   const abrirModal = () => {
     setNuevoInvitado(createEmptyGuestDraft());
@@ -75,6 +82,27 @@ export default function Invitados() {
     setInvitationSummaryByGuest(mapInvitationSummaryByGuest(updated));
     setMostrarModal(false);
     setNuevoInvitado(createEmptyGuestDraft());
+  };
+
+  const recargarInvitados = async () => {
+    const { invitados: loadedInvitados } = await loadGuestsAdminData();
+    setInvitados(loadedInvitados);
+    setInvitationSummaryByGuest(mapInvitationSummaryByGuest(loadedInvitados));
+  };
+
+  const quitarInvitado = async (guest: Guest) => {
+    const message =
+      guest.invitationRole !== "acompanante"
+        ? `¿Cancelar la invitación de ${guest.nombre}? Su grupo perderá el acceso y las mesas asignadas. Podrás reabrirla después.`
+        : `¿Eliminar a ${guest.nombre}? Esta acción no se puede deshacer.`;
+    if (!confirmDialog(message)) return;
+    await removeGuest(guest.token, guest.nombre);
+    await recargarInvitados();
+  };
+
+  const reabrirInvitacion = async (guest: Guest) => {
+    await reopenGuestInvitation(guest.token, guest.nombre);
+    await recargarInvitados();
   };
 
   return (
@@ -159,7 +187,7 @@ export default function Invitados() {
                       <p className="mt-1 text-sm text-[var(--app-muted)]">{inv.grupo || inv.grupoTipo.replace(/_/g, " ")}</p>
                     </div>
                     <span className="rounded-full border border-[var(--app-line)] px-3 py-1 text-xs capitalize text-[var(--app-muted)]">
-                      {inv.estado}
+                      {guestStatusLabel(inv)}
                     </span>
                   </div>
                   <details className="mt-2">
@@ -185,18 +213,15 @@ export default function Invitados() {
                     >
                       Ver QR
                     </button>
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        await removeGuest(inv.token, inv.nombre);
-                        const { invitados: loadedInvitados } = await loadGuestsAdminData();
-                        setInvitados(loadedInvitados);
-                        setInvitationSummaryByGuest(mapInvitationSummaryByGuest(loadedInvitados));
-                      }}
-                      className="app-button-secondary"
-                    >
-                      {inv.invitationRole !== "acompanante" ? "Cancelar" : "Eliminar"}
-                    </button>
+                    {canReopenInvitation(inv) ? (
+                      <button type="button" onClick={() => void reabrirInvitacion(inv)} className="app-button-secondary">
+                        Reabrir invitación
+                      </button>
+                    ) : (
+                      <button type="button" onClick={() => void quitarInvitado(inv)} className="app-button-secondary">
+                        {inv.invitationRole !== "acompanante" ? "Cancelar" : "Eliminar"}
+                      </button>
+                    )}
                   </div>
                   </details>
                 </article>
@@ -226,7 +251,7 @@ export default function Invitados() {
                       <td>{inv.grupo || inv.grupoTipo.replace(/_/g, " ")}</td>
                       <td>
                         <span className="rounded-full border border-[var(--app-line)] bg-white/70 px-3 py-1 text-xs capitalize">
-                          {inv.estado}
+                          {guestStatusLabel(inv)}
                         </span>
                       </td>
                       <td className="capitalize">
@@ -249,18 +274,15 @@ export default function Invitados() {
                           >
                             Ver QR
                           </button>
-                          <button
-                            type="button"
-                            onClick={async () => {
-                              await removeGuest(inv.token, inv.nombre);
-                              const { invitados: loadedInvitados } = await loadGuestsAdminData();
-                              setInvitados(loadedInvitados);
-                              setInvitationSummaryByGuest(mapInvitationSummaryByGuest(loadedInvitados));
-                            }}
-                            className="app-button-secondary !min-h-9 !px-2 !py-1 text-sm"
-                          >
-                            {inv.invitationRole !== "acompanante" ? "Cancelar" : "Eliminar"}
-                          </button>
+                          {canReopenInvitation(inv) ? (
+                            <button type="button" onClick={() => void reabrirInvitacion(inv)} className="app-button-secondary !min-h-9 !px-2 !py-1 text-sm">
+                              Reabrir invitación
+                            </button>
+                          ) : (
+                            <button type="button" onClick={() => void quitarInvitado(inv)} className="app-button-secondary !min-h-9 !px-2 !py-1 text-sm">
+                              {inv.invitationRole !== "acompanante" ? "Cancelar" : "Eliminar"}
+                            </button>
+                          )}
                         </div>
                       </td>
                     </tr>
