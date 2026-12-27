@@ -12,6 +12,7 @@ for (const name of [
   "20260320_001_phase_1_1_public_weddings.sql",
   "20261211_001_admin_auth_permissions.sql",
   "20261211_002_event_persistence.sql",
+  "20261227_001_rsvp_seats.sql",
 ]) {
   if (name === "20261211_002_event_persistence.sql")
     await db.exec(`insert into public.weddings(id,slug,event_name,status) values('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee','legacy','Legacy','active');
@@ -988,8 +989,23 @@ test("invitation fixes hold on the server: children-only RSVP, removed companion
   await assert.rejects(respond("si"), /al menos una persona/);
   assert.equal(named(await documents(), "Ana").estado, "pendiente");
 
+  await respond("si", ["Ana"]);
+  user = U;
+  const seated = await state(slug);
+  await save({
+    "wedding.invitados": seated.documents["wedding.invitados"].map(g => ({
+      ...g, mesa: "A", assignmentState: "asignada", ceremonySeat: { row: 1, seat: 1 },
+    })),
+    "wedding.tables": [{ id: "A", invitadosTokens: [holder.token], captainToken: holder.token }],
+  }, { id: seated.wedding.id, revision: seated.revision });
+  assert.equal((await documents())["wedding.tables"][0].captainToken, holder.token);
   await respond("si", [], ["Lucía"]);
   let docs = await documents();
+  assert.equal(named(docs, "Ana").mesa, undefined);
+  assert.equal(named(docs, "Ana").ceremonySeat, undefined);
+  assert.equal(named(docs, "Ana").assignmentState, "sin_asignar");
+  assert.equal(docs["wedding.tables"][0].captainToken, null);
+  assert.deepEqual(docs["wedding.tables"][0].invitadosTokens, []);
   assert.equal(named(docs, "Ana").tipo, "Adulto");
   assert.equal(docs["wedding.guest-budget"].adultosConfirmados, 0);
   assert.equal(docs["wedding.guest-budget"].ninosConfirmados, 1);

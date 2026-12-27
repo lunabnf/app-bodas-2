@@ -4,7 +4,7 @@ Base de integración develop · 0b8cfae. Mantener main y producción separadas. 
 
 | Prioridad | Responsable | Estado | Entrega y criterio de cierre |
 |---|---|---|---|
-| RSVP · P0 | Codex | PR 9 verificado, sin integrar | Resolver el solapamiento con el 7, probar formulario y liberar plaza del titular ausente sin bloquear su enlace |
+| RSVP · P0 | Codex | Integración local de PR 7 y 9 probada | Revisar codex/rsvp-integracion y la migración 20261227_001 antes de autorizar su despliegue. No aplicar en staging todavía |
 | Simultaneidad · P0 | Codex | Pendiente | Dos sesiones guardan sin perder datos, duplicar mensajes ni sobrescribir una respuesta posterior |
 | A · P0 | Codex | Inventario hecho, comparación exacta pendiente | Comparar definiciones SQL y permisos con Git a partir de una copia verificada. Registrar discrepancias antes de aplicar cambios |
 | B · P0 | Codex y Luis | Ensayo sintético superado | Crear juntos primera copia de staging, preservar la clave por separado y comprobar recuperación y dependencias de Auth |

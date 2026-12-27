@@ -588,6 +588,9 @@ export async function processInvitationRsvp(
   const ensured = await ensureHolderGuestForRsvp(input.holderToken, input.holderName);
   const allGuests = ensured.guests;
   const holder = ensured.holder;
+  if (holder?.invitationRole === "acompanante") {
+    throw new Error("Solo el titular puede responder la invitación.");
+  }
   if (!holder) {
     throw new Error("No existe el titular de la invitación.");
   }
