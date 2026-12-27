@@ -37,6 +37,10 @@ export type WeddingSettings = {
   ubicacion: string;
   color: string;
   mensajeInvitacion: string;
+  /** Contacto para invitados. Los ajustes son públicos: lo ve quien abra la web de la boda. */
+  contactoNombre: string;
+  contactoTelefono: string;
+  contactoEmail: string;
   portada: string | null;
   mostrarPrograma: boolean;
   mostrarMesas: boolean;
@@ -72,6 +76,9 @@ export const defaultWeddingSettings: WeddingSettings = {
   ubicacion: "",
   color: "#ffffff",
   mensajeInvitacion: "",
+  contactoNombre: "",
+  contactoTelefono: "",
+  contactoEmail: "",
   portada: null,
   mostrarPrograma: true,
   mostrarMesas: true,

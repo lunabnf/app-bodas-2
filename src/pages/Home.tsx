@@ -1,4 +1,5 @@
 import { Link, useParams } from "react-router-dom";
+import { getDemoWeddingDate } from "../eventSite/demoWedding";
 import { buildEventSitePaths } from "../eventSite/paths";
 import {
   defaultGuestHomeSettings,
@@ -59,15 +60,14 @@ export default function Home() {
         : isDemoWedding
           ? "María & Javier"
           : "Nuestra boda";
-  const weddingDate = settings.fecha
-    ? new Date(`${settings.fecha}T12:00:00`).toLocaleDateString("es-ES", {
+  const weddingDay = settings.fecha || (isDemoWedding ? getDemoWeddingDate() : "");
+  const weddingDate = weddingDay
+    ? new Date(`${weddingDay}T12:00:00`).toLocaleDateString("es-ES", {
         day: "numeric",
         month: "long",
         year: "numeric",
       })
-    : isDemoWedding
-      ? "18 de julio de 2026"
-      : "Fecha por confirmar";
+    : "Fecha por confirmar";
   const weddingLocation = settings.ubicacion.trim() || (isDemoWedding ? "Finca El Olivar · Toledo" : "");
   const welcomeKicker =
     settings.guestHome.mensajeDestacado === defaultGuestHomeSettings.mensajeDestacado
@@ -213,6 +213,13 @@ export default function Home() {
           </Link>
         ))}
       </div>
+
+      <p className="px-4 text-sm text-[var(--app-muted)] sm:px-0">
+        ¿Tienes alguna duda?{" "}
+        <Link to={paths.contacto} className="font-semibold underline underline-offset-4">
+          Contactar con los organizadores
+        </Link>
+      </p>
 
       {settings.guestHome.mostrarInstalacionApp ? (
         <details className="app-surface-soft p-6 sm:p-8">

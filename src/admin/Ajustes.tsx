@@ -1,6 +1,7 @@
 import UnsavedChangesGuard from "../components/UnsavedChangesGuard";
 import { fileDataUrl } from "../services/eventAssetsService";
 import { persistEventAction } from "../services/eventPersistenceService";
+import { emailHref, phoneHref } from "../lib/contactLinks";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { z } from "zod";
@@ -59,9 +60,9 @@ const sectionDefinitions: SettingsSection[] = [
   {
     id: "identidad",
     title: "Identidad de la boda",
-    description: "Nombres, fecha, hora, lugar, mensaje principal y portada general.",
+    description: "Nombres, fecha, hora, lugar, mensaje principal, contacto y portada general.",
     summary: "Novios, fecha, lugar, portada y frase principal.",
-    keywords: ["identidad", "boda", "novios", "fecha", "hora", "lugar", "portada", "mensaje"],
+    keywords: ["identidad", "boda", "novios", "fecha", "hora", "lugar", "portada", "mensaje", "contacto", "telefono", "correo"],
   },
   {
     id: "apariencia",
@@ -228,6 +229,14 @@ export default function Ajustes() {
   }
 
   async function handleSave() {
+    if (settingsDraft.contactoTelefono.trim() && !phoneHref(settingsDraft.contactoTelefono)) {
+      setNotice("No se ha guardado: revisa el teléfono de contacto.");
+      return;
+    }
+    if (settingsDraft.contactoEmail.trim() && !emailHref(settingsDraft.contactoEmail)) {
+      setNotice("No se ha guardado: revisa el correo de contacto.");
+      return;
+    }
     await persistEventAction(() => {
       saveWeddingSettingsUnpersisted(settingsDraft);
       saveAppearanceSettingsUnpersisted(appearanceDraft);
@@ -308,6 +317,39 @@ export default function Ajustes() {
               rows={4}
             />
           </label>
+          <fieldset className="grid gap-4 md:col-span-2 md:grid-cols-3">
+            <legend className="font-semibold">Contacto para invitados</legend>
+            <p className="text-sm text-[var(--app-muted)] md:col-span-3">
+              Opcional. Aparece en la página de Contacto y puede verlo cualquiera que abra la web de la boda.
+            </p>
+            <label className="space-y-2">
+              <span className="text-sm font-medium text-[var(--app-muted)]">Persona de contacto</span>
+              <input
+                type="text"
+                value={settingsDraft.contactoNombre}
+                onChange={(event) => updateSettings("contactoNombre", event.target.value)}
+                className="w-full p-3"
+              />
+            </label>
+            <label className="space-y-2">
+              <span className="text-sm font-medium text-[var(--app-muted)]">Teléfono de contacto</span>
+              <input
+                type="tel"
+                value={settingsDraft.contactoTelefono}
+                onChange={(event) => updateSettings("contactoTelefono", event.target.value)}
+                className="w-full p-3"
+              />
+            </label>
+            <label className="space-y-2">
+              <span className="text-sm font-medium text-[var(--app-muted)]">Correo de contacto</span>
+              <input
+                type="email"
+                value={settingsDraft.contactoEmail}
+                onChange={(event) => updateSettings("contactoEmail", event.target.value)}
+                className="w-full p-3"
+              />
+            </label>
+          </fieldset>
           <div className="md:col-span-2">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
@@ -834,7 +876,7 @@ export default function Ajustes() {
         </div>
 
         {notice ? (
-          <div className="mt-4 rounded-[18px] border border-[rgba(47,106,72,0.18)] bg-[rgba(84,153,111,0.08)] px-4 py-3 text-sm text-[var(--app-muted)]">
+          <div role="status" className="mt-4 rounded-[18px] border border-[rgba(47,106,72,0.18)] bg-[rgba(84,153,111,0.08)] px-4 py-3 text-sm text-[var(--app-muted)]">
             {notice}
           </div>
         ) : null}
