@@ -16,6 +16,7 @@ const USER_KEY = "wedding.user";
 const BLOCKED_KEY = "wedding.adminSignedOut";
 type EventContext = { eventId: string; slug: string; coupleLabel: string };
 const emptyAuth = {
+  adminUserId: null as string | null,
   invitado: null as GuestSession | null,
   esAdmin: false,
   esSuperAdmin: false,
@@ -58,7 +59,7 @@ function readGuest(): AuthSnapshot {
 function persist(snapshot: AuthSnapshot) {
   try {
     // Compatibility context for local data services, never an authorization source.
-    localStorage.setItem(AUTH_KEY, JSON.stringify(snapshot));
+    localStorage.setItem(AUTH_KEY, JSON.stringify({ ...snapshot, adminUserId: undefined }));
     localStorage.setItem(
       USER_KEY,
       JSON.stringify(
@@ -124,6 +125,7 @@ interface AuthState extends AuthSnapshot {
 function snapshotFor(access: AdminAccess): AuthSnapshot {
   return {
     ...emptyAuth,
+    adminUserId: access.userId,
     esAdmin: access.role === "event_admin",
     esSuperAdmin: access.role === "super_admin",
     role: access.role,
@@ -215,12 +217,34 @@ export const useAuth = create<AuthState>((set, get) => {
   };
 });
 
-// Subscribe once, outside React's render/effect lifecycle. No async Auth calls
-// inside this callback: the route guard revalidates after the revision changes.
+// Revalidate in place. A later navigation, logout or guest selection takes precedence.
+export async function revalidateAdminSession() {
+  const state = useAuth.getState();
+  if (!state.adminUserId || adminBlocked) return;
+  const version = requestVersion;
+  const access = await readAdminAccess(state.currentEventSlug ?? undefined).catch(() => null);
+  if (version !== requestVersion) return;
+  if (access && access.userId === state.adminUserId && access.role === state.role &&
+      (access.event?.eventId ?? null) === state.currentEventId) return;
+  ++requestVersion;
+  clearContext();
+  useAuth.setState({ ...emptyAuth, authRevision: state.authRevision + 1 });
+}
+
 export function watchAdminSession() {
+  const onFocus = () => { void revalidateAdminSession(); };
+  window.addEventListener?.("focus", onFocus);
+  let timer: ReturnType<typeof setTimeout> | undefined;
   const subscription = supabaseConfig.client?.auth.onAuthStateChange(
-    (event) => {
+    (event, session) => {
       if (event === "INITIAL_SESSION") return;
+      const id = useAuth.getState().adminUserId;
+      if (id && session?.user.id === id && (event === "SIGNED_IN" || event === "TOKEN_REFRESHED")) {
+        // Supabase releases its Auth lock after this callback returns.
+        clearTimeout(timer);
+        timer = setTimeout(onFocus, 0);
+        return;
+      }
       ++requestVersion;
       const state = useAuth.getState();
       // Signing out an admin must not erase a guest context selected meanwhile.
@@ -231,5 +255,9 @@ export function watchAdminSession() {
       });
     },
   ).data.subscription;
-  return () => subscription?.unsubscribe();
+  return () => {
+    clearTimeout(timer);
+    window.removeEventListener?.("focus", onFocus);
+    subscription?.unsubscribe();
+  };
 }

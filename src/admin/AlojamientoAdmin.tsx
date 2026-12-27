@@ -246,8 +246,9 @@ export default function AlojamientoAdmin() {
           <h2 className="mt-2 text-2xl font-semibold tracking-[-0.03em]">Ranking de interés</h2>
           </div>
           <input
-            className="rounded-xl border border-[var(--app-line)] bg-[rgba(255,255,255,0.86)] px-3 py-2"
-            placeholder="Buscar por nombre o municipio"
+            aria-label="Buscar por nombre o municipio"
+            className="w-full sm:w-80 rounded-xl border border-[var(--app-line)] bg-[rgba(255,255,255,0.86)] px-3 py-2"
+            placeholder="Nombre o municipio"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
           />
