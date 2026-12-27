@@ -4,10 +4,15 @@ import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import AdminLayout from "./admin/AdminLayout";
 import Agenda from "./admin/Agenda";
+import AlojamientoAdmin from "./admin/AlojamientoAdmin";
 import Checklist from "./admin/Checklist";
+import DesplazamientoAdmin from "./admin/DesplazamientoAdmin";
 import ProgramaAdmin from "./admin/ProgramaAdmin";
 import Navbar from "./components/Navbar";
+import Alojamientos from "./pages/Alojamientos";
+import Desplazamientos from "./pages/Desplazamientos";
 import MarketingCreateEvent from "./pages/MarketingCreateEvent";
+import { scopedStorageKey } from "./services/eventScopeService";
 import { getWeddingProgram, saveWeddingProgram, createEmptyProgramItem } from "./services/programaService";
 
 let root: Root;
@@ -101,7 +106,12 @@ describe("etiquetas de formularios", () => {
     ["Agenda", <Agenda />, 50],
     ["Check-list", <Checklist />, 3],
     ["Crear boda", <MarketingCreateEvent />, 4],
+    ["Alojamientos del panel", <AlojamientoAdmin />, 20],
+    ["Desplazamientos del panel", <DesplazamientoAdmin />, 22],
+    ["Alojamientos de invitados", <Alojamientos />, 2],
+    ["Desplazamientos de invitados", <Desplazamientos />, 10],
   ])("todos los campos de %s tienen nombre accesible", async (_name, element, minimum) => {
+    localStorage.setItem(scopedStorageKey("wedding.alojamientos"), JSON.stringify([{ id: "h", nombre: "Hotel" }]));
     await render(element);
     expect(container.querySelectorAll("input, select, textarea").length).toBeGreaterThanOrEqual(minimum);
     expect(unlabelledFields()).toEqual([]);

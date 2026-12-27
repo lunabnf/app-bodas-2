@@ -225,6 +225,7 @@ export default function AlojamientosPage() {
                           className="w-full p-3"
                           type="number"
                           min="1"
+                          aria-label={`Personas para ${item.nombre}`}
                           placeholder="Personas"
                           value={personsById[item.id] ?? ""}
                           onChange={(event) =>
@@ -234,6 +235,7 @@ export default function AlojamientosPage() {
                         <textarea
                           className="w-full p-3 sm:col-span-2"
                           rows={3}
+                          aria-label={`Comentario sobre ${item.nombre}`}
                           placeholder="Comentario opcional"
                           value={commentById[item.id] ?? ""}
                           onChange={(event) =>

@@ -1,4 +1,5 @@
 import AdminDisclosure from "../components/AdminDisclosure";
+import FormField from "../components/FormField";
 import { persistentAction } from "../services/eventPersistenceService";
 import { useEffect, useMemo, useState } from "react";
 import type { LodgingOption, LodgingRequest } from "../domain/lodging";
@@ -184,6 +185,7 @@ export default function AlojamientoAdmin() {
         <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_auto]">
           <input
             className="w-full rounded-xl border border-[var(--app-line)] bg-[rgba(255,255,255,0.86)] px-3 py-2"
+            aria-label="Enlace del alojamiento"
             placeholder="https://hotel-ejemplo.com/ficha"
             value={sourceUrl}
             onChange={(event) => setSourceUrl(event.target.value)}
@@ -205,24 +207,52 @@ export default function AlojamientoAdmin() {
         </div>
 
         <div className="grid gap-4 lg:grid-cols-2">
-          <input className="w-full p-3" placeholder="Nombre" value={draft.nombre} onChange={(e) => setDraft({ ...draft, nombre: e.target.value })} />
-          <select className="w-full p-3" value={draft.tipo} onChange={(e) => setDraft({ ...draft, tipo: e.target.value as LodgingOption["tipo"] })}>
-            {Object.entries(typeLabels).map(([value, label]) => (
-              <option key={value} value={value}>{label}</option>
-            ))}
-          </select>
-          <textarea className="w-full p-3 lg:col-span-2" rows={3} placeholder="Descripción" value={draft.descripcion} onChange={(e) => setDraft({ ...draft, descripcion: e.target.value })} />
-          <input className="w-full p-3" placeholder="Dirección" value={draft.direccion} onChange={(e) => setDraft({ ...draft, direccion: e.target.value })} />
-          <input className="w-full p-3" placeholder="Municipio" value={draft.municipio} onChange={(e) => setDraft({ ...draft, municipio: e.target.value })} />
-          <input className="w-full p-3" placeholder="Distancia a la boda (km)" value={draft.distanciaKm ?? ""} onChange={(e) => setDraft((current) => applyOptionalNumber(current, "distanciaKm", e.target.value))} />
-          <input className="w-full p-3" placeholder="Precio orientativo desde" value={draft.precioDesde ?? ""} onChange={(e) => setDraft((current) => applyOptionalNumber(current, "precioDesde", e.target.value))} />
-          <input className="w-full p-3" placeholder="Teléfono" value={draft.telefono} onChange={(e) => setDraft({ ...draft, telefono: e.target.value })} />
-          <input className="w-full p-3" placeholder="Email" value={draft.email} onChange={(e) => setDraft({ ...draft, email: e.target.value })} />
-          <input className="w-full p-3" placeholder="Web" value={draft.webUrl} onChange={(e) => setDraft({ ...draft, webUrl: e.target.value })} />
-          <input className="w-full p-3" placeholder="Enlace de reserva" value={draft.bookingUrl} onChange={(e) => setDraft({ ...draft, bookingUrl: e.target.value })} />
-          <input className="w-full p-3 lg:col-span-2" placeholder="URLs de imagen separadas por comas" value={draft.images.join(", ")} onChange={(e) => setDraft({ ...draft, images: e.target.value.split(",").map((item) => item.trim()).filter(Boolean) })} />
-          <textarea className="w-full p-3" rows={3} placeholder="Notas para invitados" value={draft.notas ?? ""} onChange={(e) => setDraft({ ...draft, notas: e.target.value })} />
-          <textarea className="w-full p-3" rows={3} placeholder="Notas privadas para novios" value={draft.notasPrivadas ?? ""} onChange={(e) => setDraft({ ...draft, notasPrivadas: e.target.value })} />
+          <FormField label="Nombre">
+            <input className="w-full p-3" placeholder="Nombre" value={draft.nombre} onChange={(e) => setDraft({ ...draft, nombre: e.target.value })} />
+          </FormField>
+          <FormField label="Tipo de alojamiento">
+            <select className="w-full p-3" value={draft.tipo} onChange={(e) => setDraft({ ...draft, tipo: e.target.value as LodgingOption["tipo"] })}>
+              {Object.entries(typeLabels).map(([value, label]) => (
+                <option key={value} value={value}>{label}</option>
+              ))}
+            </select>
+          </FormField>
+          <FormField label="Descripción" className="lg:col-span-2">
+            <textarea className="w-full p-3" rows={3} placeholder="Descripción" value={draft.descripcion} onChange={(e) => setDraft({ ...draft, descripcion: e.target.value })} />
+          </FormField>
+          <FormField label="Dirección">
+            <input className="w-full p-3" placeholder="Dirección" value={draft.direccion} onChange={(e) => setDraft({ ...draft, direccion: e.target.value })} />
+          </FormField>
+          <FormField label="Municipio">
+            <input className="w-full p-3" placeholder="Municipio" value={draft.municipio} onChange={(e) => setDraft({ ...draft, municipio: e.target.value })} />
+          </FormField>
+          <FormField label="Distancia a la boda (km)">
+            <input className="w-full p-3" placeholder="Distancia a la boda (km)" value={draft.distanciaKm ?? ""} onChange={(e) => setDraft((current) => applyOptionalNumber(current, "distanciaKm", e.target.value))} />
+          </FormField>
+          <FormField label="Precio orientativo desde (EUR)">
+            <input className="w-full p-3" placeholder="Precio orientativo desde" value={draft.precioDesde ?? ""} onChange={(e) => setDraft((current) => applyOptionalNumber(current, "precioDesde", e.target.value))} />
+          </FormField>
+          <FormField label="Teléfono">
+            <input className="w-full p-3" placeholder="Teléfono" value={draft.telefono} onChange={(e) => setDraft({ ...draft, telefono: e.target.value })} />
+          </FormField>
+          <FormField label="Email">
+            <input className="w-full p-3" placeholder="Email" value={draft.email} onChange={(e) => setDraft({ ...draft, email: e.target.value })} />
+          </FormField>
+          <FormField label="Web">
+            <input className="w-full p-3" placeholder="Web" value={draft.webUrl} onChange={(e) => setDraft({ ...draft, webUrl: e.target.value })} />
+          </FormField>
+          <FormField label="Enlace de reserva">
+            <input className="w-full p-3" placeholder="Enlace de reserva" value={draft.bookingUrl} onChange={(e) => setDraft({ ...draft, bookingUrl: e.target.value })} />
+          </FormField>
+          <FormField label="Imágenes (URLs separadas por comas)" className="lg:col-span-2">
+            <input className="w-full p-3" placeholder="URLs de imagen separadas por comas" value={draft.images.join(", ")} onChange={(e) => setDraft({ ...draft, images: e.target.value.split(",").map((item) => item.trim()).filter(Boolean) })} />
+          </FormField>
+          <FormField label="Notas para invitados">
+            <textarea className="w-full p-3" rows={3} placeholder="Notas para invitados" value={draft.notas ?? ""} onChange={(e) => setDraft({ ...draft, notas: e.target.value })} />
+          </FormField>
+          <FormField label="Notas privadas para novios">
+            <textarea className="w-full p-3" rows={3} placeholder="Notas privadas para novios" value={draft.notasPrivadas ?? ""} onChange={(e) => setDraft({ ...draft, notasPrivadas: e.target.value })} />
+          </FormField>
         </div>
 
         <div className="flex flex-wrap gap-4">
@@ -261,6 +291,7 @@ export default function AlojamientoAdmin() {
             onChange={(event) => setQuery(event.target.value)}
           />
           <select
+            aria-label="Filtrar por tipo de alojamiento"
             className="rounded-xl border border-[var(--app-line)] bg-[rgba(255,255,255,0.86)] px-3 py-2"
             value={filterType}
             onChange={(event) => setFilterType(event.target.value as "todos" | LodgingOption["tipo"])}

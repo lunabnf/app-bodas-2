@@ -1,4 +1,5 @@
 import AdminDisclosure from "../../../components/AdminDisclosure";
+import FormField from "../../../components/FormField";
 import { persistentAction } from "../../../services/eventPersistenceService";
 import { useEffect, useMemo, useState } from "react";
 import type { GuestTransportRequest, TransportNotice, TransportTrip } from "../types";
@@ -202,35 +203,63 @@ export default function AdminTransportPage() {
             </div>
           ) : null}
 <div className="grid gap-3 md:grid-cols-2">
-            <input className="w-full p-3" placeholder="Título" value={tripDraft.titulo} onChange={(e) => setTripDraft({ ...tripDraft, titulo: e.target.value })} />
-            <select className="w-full p-3" value={tripDraft.tipoTransporte} onChange={(e) => setTripDraft({ ...tripDraft, tipoTransporte: e.target.value as TransportTrip["tipoTransporte"] })}>
-              <option value="bus">Bus</option>
-              <option value="microbus">Microbús</option>
-              <option value="transfer">Transfer</option>
-              <option value="coche_compartido">Coche compartido</option>
-              <option value="otro">Otro</option>
-            </select>
-            <input className="w-full p-3" placeholder="Origen" value={tripDraft.origen} onChange={(e) => setTripDraft({ ...tripDraft, origen: e.target.value })} />
-            <input className="w-full p-3" placeholder="Destino" value={tripDraft.destino} onChange={(e) => setTripDraft({ ...tripDraft, destino: e.target.value })} />
-            <input className="w-full p-3" type="date" value={tripDraft.fecha} onChange={(e) => setTripDraft({ ...tripDraft, fecha: e.target.value })} />
-            <input className="w-full p-3" type="time" value={tripDraft.horaSalida} onChange={(e) => setTripDraft({ ...tripDraft, horaSalida: e.target.value })} />
-            <input className="w-full p-3" type="time" value={tripDraft.horaLlegadaEstimada} onChange={(e) => setTripDraft({ ...tripDraft, horaLlegadaEstimada: e.target.value })} />
-            <input className="w-full p-3" type="number" min="0" placeholder="Plazas" value={tripDraft.plazasDisponibles || ""} onChange={(e) => setTripDraft({ ...tripDraft, plazasDisponibles: Number(e.target.value || 0) })} />
-            <input className="w-full p-3" placeholder="Punto de encuentro" value={tripDraft.puntoEncuentro} onChange={(e) => setTripDraft({ ...tripDraft, puntoEncuentro: e.target.value })} />
-            <input className="w-full p-3" placeholder="Responsable" value={tripDraft.responsable} onChange={(e) => setTripDraft({ ...tripDraft, responsable: e.target.value })} />
-            <input className="w-full p-3" placeholder="Contacto" value={tripDraft.contacto} onChange={(e) => setTripDraft({ ...tripDraft, contacto: e.target.value })} />
-            <input className="w-full p-3" placeholder="Precio opcional" value={tripDraft.precioOpcional ?? ""} onChange={(e) => setTripDraft((current) => updateTripOptionalNumber(current, e.target.value))} />
+            <FormField label="Título">
+              <input className="w-full p-3" placeholder="Título" value={tripDraft.titulo} onChange={(e) => setTripDraft({ ...tripDraft, titulo: e.target.value })} />
+            </FormField>
+            <FormField label="Tipo de transporte">
+              <select className="w-full p-3" value={tripDraft.tipoTransporte} onChange={(e) => setTripDraft({ ...tripDraft, tipoTransporte: e.target.value as TransportTrip["tipoTransporte"] })}>
+                <option value="bus">Bus</option>
+                <option value="microbus">Microbús</option>
+                <option value="transfer">Transfer</option>
+                <option value="coche_compartido">Coche compartido</option>
+                <option value="otro">Otro</option>
+              </select>
+            </FormField>
+            <FormField label="Origen">
+              <input className="w-full p-3" placeholder="Origen" value={tripDraft.origen} onChange={(e) => setTripDraft({ ...tripDraft, origen: e.target.value })} />
+            </FormField>
+            <FormField label="Destino">
+              <input className="w-full p-3" placeholder="Destino" value={tripDraft.destino} onChange={(e) => setTripDraft({ ...tripDraft, destino: e.target.value })} />
+            </FormField>
+            <FormField label="Fecha">
+              <input className="w-full p-3" type="date" value={tripDraft.fecha} onChange={(e) => setTripDraft({ ...tripDraft, fecha: e.target.value })} />
+            </FormField>
+            <FormField label="Hora de salida">
+              <input className="w-full p-3" type="time" value={tripDraft.horaSalida} onChange={(e) => setTripDraft({ ...tripDraft, horaSalida: e.target.value })} />
+            </FormField>
+            <FormField label="Hora de llegada estimada">
+              <input className="w-full p-3" type="time" value={tripDraft.horaLlegadaEstimada} onChange={(e) => setTripDraft({ ...tripDraft, horaLlegadaEstimada: e.target.value })} />
+            </FormField>
+            <FormField label="Plazas">
+              <input className="w-full p-3" type="number" min="0" placeholder="Plazas" value={tripDraft.plazasDisponibles || ""} onChange={(e) => setTripDraft({ ...tripDraft, plazasDisponibles: Number(e.target.value || 0) })} />
+            </FormField>
+            <FormField label="Punto de encuentro">
+              <input className="w-full p-3" placeholder="Punto de encuentro" value={tripDraft.puntoEncuentro} onChange={(e) => setTripDraft({ ...tripDraft, puntoEncuentro: e.target.value })} />
+            </FormField>
+            <FormField label="Responsable">
+              <input className="w-full p-3" placeholder="Responsable" value={tripDraft.responsable} onChange={(e) => setTripDraft({ ...tripDraft, responsable: e.target.value })} />
+            </FormField>
+            <FormField label="Contacto">
+              <input className="w-full p-3" placeholder="Contacto" value={tripDraft.contacto} onChange={(e) => setTripDraft({ ...tripDraft, contacto: e.target.value })} />
+            </FormField>
+            <FormField label="Precio (opcional)">
+              <input className="w-full p-3" placeholder="Precio opcional" value={tripDraft.precioOpcional ?? ""} onChange={(e) => setTripDraft((current) => updateTripOptionalNumber(current, e.target.value))} />
+            </FormField>
             <label className="inline-flex items-center gap-2 text-sm">
               <input type="checkbox" checked={tripDraft.requiereReserva} onChange={(e) => setTripDraft({ ...tripDraft, requiereReserva: e.target.checked })} />
               Requiere reserva
             </label>
-            <select className="w-full p-3" value={tripDraft.estado} onChange={(e) => setTripDraft({ ...tripDraft, estado: e.target.value as TransportTrip["estado"] })}>
-              <option value="borrador">Borrador</option>
-              <option value="activo">Activo</option>
-              <option value="completo">Completo</option>
-              <option value="cancelado">Cancelado</option>
-            </select>
-            <textarea className="w-full p-3 md:col-span-2" rows={3} placeholder="Observaciones" value={tripDraft.observaciones} onChange={(e) => setTripDraft({ ...tripDraft, observaciones: e.target.value })} />
+            <FormField label="Estado del trayecto">
+              <select className="w-full p-3" value={tripDraft.estado} onChange={(e) => setTripDraft({ ...tripDraft, estado: e.target.value as TransportTrip["estado"] })}>
+                <option value="borrador">Borrador</option>
+                <option value="activo">Activo</option>
+                <option value="completo">Completo</option>
+                <option value="cancelado">Cancelado</option>
+              </select>
+            </FormField>
+            <FormField label="Observaciones" className="md:col-span-2">
+              <textarea className="w-full p-3" rows={3} placeholder="Observaciones" value={tripDraft.observaciones} onChange={(e) => setTripDraft({ ...tripDraft, observaciones: e.target.value })} />
+            </FormField>
             <button type="button" onClick={() => void handleSaveTrip()} className="app-button-primary md:col-span-2">
               Guardar trayecto
             </button>
@@ -268,20 +297,30 @@ export default function AdminTransportPage() {
               <p className="mt-1 text-sm text-[var(--app-muted)]">Mensajes visibles para invitados.</p>
             </div>
 <AdminDisclosure title="Publicar un aviso">
-            <input className="w-full p-3" placeholder="Título" value={noticeDraft.titulo} onChange={(e) => setNoticeDraft({ ...noticeDraft, titulo: e.target.value })} />
-            <textarea className="w-full p-3" rows={3} placeholder="Mensaje" value={noticeDraft.mensaje} onChange={(e) => setNoticeDraft({ ...noticeDraft, mensaje: e.target.value })} />
+            <FormField label="Título">
+              <input className="w-full p-3" placeholder="Título" value={noticeDraft.titulo} onChange={(e) => setNoticeDraft({ ...noticeDraft, titulo: e.target.value })} />
+            </FormField>
+            <FormField label="Mensaje">
+              <textarea className="w-full p-3" rows={3} placeholder="Mensaje" value={noticeDraft.mensaje} onChange={(e) => setNoticeDraft({ ...noticeDraft, mensaje: e.target.value })} />
+            </FormField>
             <div className="grid gap-3 md:grid-cols-2">
-              <select className="w-full p-3" value={noticeDraft.tipo} onChange={(e) => setNoticeDraft({ ...noticeDraft, tipo: e.target.value as TransportNotice["tipo"] })}>
-                <option value="info">Info</option>
-                <option value="importante">Importante</option>
-                <option value="urgente">Urgente</option>
-              </select>
-              <input className="w-full p-3" type="datetime-local" value={noticeDraft.fechaHora} onChange={(e) => setNoticeDraft({ ...noticeDraft, fechaHora: e.target.value })} />
+              <FormField label="Tipo de aviso">
+                <select className="w-full p-3" value={noticeDraft.tipo} onChange={(e) => setNoticeDraft({ ...noticeDraft, tipo: e.target.value as TransportNotice["tipo"] })}>
+                  <option value="info">Info</option>
+                  <option value="importante">Importante</option>
+                  <option value="urgente">Urgente</option>
+                </select>
+              </FormField>
+              <FormField label="Fecha y hora">
+                <input className="w-full p-3" type="datetime-local" value={noticeDraft.fechaHora} onChange={(e) => setNoticeDraft({ ...noticeDraft, fechaHora: e.target.value })} />
+              </FormField>
             </div>
-            <select className="w-full p-3" value={noticeDraft.trayectoRelacionado ?? ""} onChange={(e) => setNoticeDraft((current) => updateNoticeRelatedTrip(current, e.target.value))}>
-              <option value="">Sin trayecto relacionado</option>
-              {trips.map((trip) => <option key={trip.id} value={trip.id}>{trip.titulo}</option>)}
-            </select>
+            <FormField label="Trayecto relacionado">
+              <select className="w-full p-3" value={noticeDraft.trayectoRelacionado ?? ""} onChange={(e) => setNoticeDraft((current) => updateNoticeRelatedTrip(current, e.target.value))}>
+                <option value="">Sin trayecto relacionado</option>
+                {trips.map((trip) => <option key={trip.id} value={trip.id}>{trip.titulo}</option>)}
+              </select>
+            </FormField>
             <button type="button" onClick={() => void handleSaveNotice()} className="app-button-primary">Guardar aviso</button>
 
 </AdminDisclosure>
@@ -325,6 +364,7 @@ export default function AdminTransportPage() {
           </div>
           <input
             className="rounded-xl border border-[var(--app-line)] bg-[rgba(255,255,255,0.86)] px-3 py-2"
+            aria-label="Buscar invitado u origen"
             placeholder="Buscar invitado u origen"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
@@ -365,6 +405,7 @@ export default function AdminTransportPage() {
               <div className="mt-4">
                 <select
                   className="w-full rounded-xl border border-[var(--app-line)] bg-[rgba(255,255,255,0.86)] px-3 py-2"
+                  aria-label={`Estado de la solicitud de ${request.guestName}`}
                   value={request.status}
                   onChange={(event) => void handleRequestStatus(request, event.target.value as GuestTransportRequest["status"])}
                 >
