@@ -347,6 +347,74 @@ test("real guest chat persists, cannot forge other authors or write private docu
     /editar mensajes/,
   );
 });
+test("concurrent guest messages survive once without repeating the action", async () => {
+  user = null;
+  await open("boda-a", false, T);
+  const chat = await load("application/chatApplicationService");
+  const key = "wedding.chat.messages";
+  await save({ [key]: [{ id: "parallel", authorToken: O, roomId: "general", body: "Otro" }] },
+    { admin: false, token: O });
+  let calls = 0;
+  await persistence.persistEventAction(() => {
+    calls++;
+    return chat.sendGuestChatMessage({ selectedRoomId: "general", draft: "Mi mensaje",
+      esAdmin: false, invitado: guest(T, "Titular") });
+  });
+  assert.equal(calls, 1);
+  const messages = (await state("boda-a", false, T)).documents[key];
+  assert.equal(messages.filter(m => m.body === "Mi mensaje").length, 1);
+  assert.equal(messages.filter(m => m.id === "parallel").length, 1);
+});
+
+test("RSVP retries unrelated changes but never overwrites a newer answer", async () => {
+  user = null;
+  await open("boda-a", false, O);
+  const workflow = await load("services/invitationWorkflowService");
+  const reply = note => persistence.persistEventAction(() => workflow.processInvitationRsvp({
+    holderToken: O, holderName: "Otra persona", attending: "si", note,
+    adults: [{ fullName: "Otra persona", hasAllergy: false, allergies: [] }], children: [],
+  }));
+  await save({ "wedding.chat.messages": [{ id: "parallel2", authorToken: T, roomId: "general", body: "Hola" }] },
+    { admin: false, token: T });
+  await reply("Primera");
+  const current = await state("boda-a", false, O);
+  const key = "wedding.rsvps";
+  await save({ [key]: current.documents[key].map(r => ({ ...r, nota: "Más reciente" })) },
+    { admin: false, token: O });
+  await assert.rejects(reply("Obsoleta"), /Otra sesión/);
+  assert.equal((await state("boda-a", false, O)).documents[key][0].nota, "Más reciente");
+});
+
+test("guest retry stops at a second conflict or a change of identity", async () => {
+  user = null;
+  for (const switchGuest of [false, true]) {
+    const initial = await open("boda-a", false, T);
+    let saves = 0;
+    supabaseConfig.client = {
+      async rpc(name) {
+        if (name === "save_wedding_state") {
+          saves++;
+          return { error: { message: "revision conflict" } };
+        }
+        assert.equal(name, "get_wedding_state");
+        if (switchGuest) scope.activateEventScope({ ...scope.getEventScope(), token: O });
+        return { data: { ...initial, revision: initial.revision + 1 } };
+      },
+    };
+    try {
+      const key = scope.scopedStorageKey("wedding.chat.messages");
+      await assert.rejects(persistence.persistEventAction(() => {
+        storage.writeStorage(key, [...initial.documents["wedding.chat.messages"],
+          { id: "retry-once", authorToken: T, roomId: "general", body: "Texto" }]);
+      }), switchGuest ? /sesión ha cambiado/ : /Otra sesión/);
+      assert.equal(saves, switchGuest ? 1 : 2);
+    } finally {
+      supabaseConfig.client = { rpc };
+    }
+  }
+  await open("boda-a", false, T);
+});
+
 test("guest transport, lodging and votes merge without erasing others", async () => {
   user = U;
   await save({

@@ -121,6 +121,32 @@ export function onPersistenceRollback(action: () => Promise<void>) {
   transaction?.rollback.push(action);
 }
 
+// Guest projections contain only this invitation. Never rebase admin documents
+// or replay an action (it may create IDs, upload assets or have other effects).
+function guestRetryChanges(before: Documents, changes: Documents, latest: Documents, token: string): Documents | null {
+  const keys = Object.keys(changes).filter(k => k !== "wedding_actividad" && k !== "wedding.logs");
+  const chat = "wedding.chat.messages";
+  if (keys.length === 1 && keys[0] === chat) {
+    const old = before[chat] ?? [];
+    const next = changes[chat];
+    const remote = latest[chat];
+    if (!Array.isArray(old) || !Array.isArray(next) || !Array.isArray(remote)) return null;
+    const known = new Set(old.map(m => m.id));
+    const added = next.filter(m => !known.has(m.id));
+    const message = added[0];
+    if (added.length !== 1 || next.length !== old.length + 1 ||
+        !message?.id || message.authorToken !== token || remote.some(m => m.id === message.id)) return null;
+    // The server appends guest messages. Only send the new one.
+    return { [chat]: [message] };
+  }
+  const invitation = ["wedding.invitados", "wedding.invitations", "wedding.rsvps"];
+  if (!invitation.every(k => keys.includes(k)) ||
+      !keys.every(k => invitation.includes(k) || k === "wedding.tables" || k === "wedding.guest-budget")) return null;
+  if (invitation.some(k => JSON.stringify(before[k]) !== JSON.stringify(latest[k]))) return null;
+  // Seats and budget are computed by the database, never from stale client data.
+  return Object.fromEntries(invitation.map(k => [k, changes[k]]));
+}
+
 export async function persistEventAction<T>(
   action: () => T | Promise<T>,
 ): Promise<T> {
@@ -148,16 +174,34 @@ export async function persistEventAction<T>(
       const changes = Object.fromEntries(
         [...tx.dirty].map((key) => [key, state.documents[key]]),
       );
-      const { data, error } = await supabaseConfig.client!.rpc(
-        "save_wedding_state",
-        {
+      const save = (revision: number, documents: Documents) =>
+        supabaseConfig.client!.rpc("save_wedding_state", {
           p_wedding_id: scope.eventId,
-          p_revision: state.revision,
-          p_changes: changes,
+          p_revision: revision,
+          p_changes: documents,
           p_admin: scope.admin,
           p_token: scope.token,
-        },
-      );
+        });
+      const assertCurrent = () => {
+        if (loaded !== state || getEventScope() !== scope ||
+            state.scope.admin !== scope.admin || state.scope.token !== scope.token)
+          throw new Error("La boda o la sesión ha cambiado.");
+      };
+      assertCurrent();
+      let response = await save(state.revision, changes);
+      assertCurrent();
+      if (response.error?.message === "revision conflict" && !scope.admin && scope.token && !tx.rollback.length) {
+        const latest = await fetchEventSnapshot(scope.slug, false, scope.token);
+        assertCurrent();
+        if (latest.wedding.id === scope.eventId && latest.revision > state.revision) {
+          const retry = guestRetryChanges(tx.before, changes, latest.documents, scope.token);
+          if (retry) {
+            response = await save(latest.revision, retry);
+            assertCurrent();
+          }
+        }
+      }
+      const { data, error } = response;
       if (error)
         throw new Error(
           error.message.includes("conflict")

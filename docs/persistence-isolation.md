@@ -67,3 +67,9 @@ Las preferencias visuales de paneles y la telemetría local de marketing no cont
 - Fotos y Archivos ignoran respuestas de cargas iniciales después de desmontarse. La galería muestra los errores de descarga.
 - Verificación: 19 pruebas de persistencia y 15 de autenticación; build y lint correctos. Chrome con perfil temporal: subir un archivo sintético y recargar conserva el archivo, sin errores JavaScript.
 - Validación local con SQL real en PGlite; staging continúa pendiente.
+
+### Guardados simultáneos de invitados · rama codex/guardado-invitados
+
+Ante un conflicto de revisión confirmado por el servidor, se vuelve a leer la misma boda con el mismo token. Se permite un único reintento para añadir un mensaje nuevo con su ID original o para guardar un RSVP cuando los invitados de ese grupo, su invitación y su respuesta siguen intactos. Se envían solo los documentos necesarios. El servidor recalcula presupuesto y mesas. No se repite la acción de la interfaz.
+
+Si cambia la identidad, se edita la misma invitación o hay otro conflicto, se informa del problema sin sobrescribir la respuesta remota. Los administradores, los archivos y los fallos de red ambiguos no se reintentan automáticamente. Se mantiene la revisión global por boda. Validación local con PGlite. Falta repetir con sesiones reales de staging.
