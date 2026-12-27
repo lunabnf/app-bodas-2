@@ -39,6 +39,13 @@ async function type(placeholder: string, value: string) {
     input.dispatchEvent(new Event("input", { bubbles: true }));
   });
 }
+/** Escribe carácter a carácter sobre lo que muestra el campo, como un teclado. */
+async function typeKeys(placeholder: string, keys: string) {
+  for (const key of keys) await type(placeholder, fieldValue(placeholder) + key);
+}
+function fieldValue(placeholder: string) {
+  return container.querySelector<HTMLInputElement>(`input[placeholder="${placeholder}"]`)!.value;
+}
 function card(title: string) {
   const heading = [...container.querySelectorAll("article h3")].find((item) => item.textContent === title);
   return heading!.closest("article")!;
@@ -68,6 +75,37 @@ describe("pantallas de logística", () => {
     await click(button("Guardar alojamiento"));
     expect((await obtenerAlojamientos()).map((item) => [item.id, item.nombre])).toEqual([["h", "Hotel nuevo"]]);
     expect(container.textContent).toContain("Nuevo alojamiento");
+  });
+
+  it("guarda decimales y varias imágenes tecleados en un alojamiento", async () => {
+    await render(<AlojamientoAdmin />);
+    await type("Nombre", "Hotel");
+    await typeKeys("Distancia a la boda (km)", "1.05");
+    await typeKeys("Precio orientativo desde", "89,5x");
+    await typeKeys("URLs de imagen separadas por comas", "a.jpg, b.jpg");
+    await click(button("Guardar alojamiento"));
+    expect(await obtenerAlojamientos()).toMatchObject([
+      { distanciaKm: 1.05, precioDesde: 89.5, images: ["a.jpg", "b.jpg"] },
+    ]);
+    expect(fieldValue("Distancia a la boda (km)")).toBe("");
+    expect(fieldValue("URLs de imagen separadas por comas")).toBe("");
+
+    await click(button("Editar"));
+    expect(fieldValue("Precio orientativo desde")).toBe("89,5");
+    expect(fieldValue("URLs de imagen separadas por comas")).toBe("a.jpg, b.jpg");
+    await type("Precio orientativo desde", "");
+    await click(button("Guardar alojamiento"));
+    expect((await obtenerAlojamientos())[0]).not.toHaveProperty("precioDesde");
+  });
+
+  it("guarda el precio con decimales de un trayecto", async () => {
+    await render(<DesplazamientoAdmin />);
+    await click(button("Editar", card("Bus hoteles centro -> finca")));
+    await type("Precio opcional", "");
+    await typeKeys("Precio opcional", "7,25");
+    await click(button("Guardar trayecto"));
+    const trip = (await obtenerTransportes()).find((item) => item.titulo === "Bus hoteles centro -> finca");
+    expect(trip?.precioOpcional).toBe(7.25);
   });
 
   it("edita y elimina un trayecto desde el panel", async () => {
