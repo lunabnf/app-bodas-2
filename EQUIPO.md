@@ -2,7 +2,7 @@
 
 [Demo conjunta](https://lunabnf.github.io/app-bodas-2/) · [Tareas](https://github.com/lunabnf/app-bodas-2/issues) · [Revisiones](https://github.com/lunabnf/app-bodas-2/pulls) · [Comprobaciones](https://github.com/lunabnf/app-bodas-2/actions)
 
-Luis decide las prioridades y aprueba el paso a producción. Codex integra y revisa los cambios de acceso, datos y despliegue. Claude empieza por las pruebas de invitaciones y RSVP de la [tarea 5](https://github.com/lunabnf/app-bodas-2/issues/5).
+Luis decide las prioridades y aprueba el paso a producción. Codex integra y revisa los cambios de acceso, datos y despliegue. Claude retoma el trabajo con la [guía de continuidad](CLAUDE.md) y el reparto vigente del [roadmap](ROADMAP.md).
 
 1. Leer AGENTS.md y ESTADO-ACTUAL.md. Consultar las tareas y PR abiertas. Reservar en una tarea los archivos, responsable y alcance antes de editar. Si coinciden con otra tarea, acordar el reparto allí.
 2. Actualizar las referencias con git fetch origin. Crear una rama nueva desde origin/develop con prefijo claude/ o codex/ y usar un directorio de trabajo independiente. No reutilizar las ramas de las PR 3 y 4.
