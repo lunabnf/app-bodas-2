@@ -4,6 +4,7 @@ const today = new Date();
 const nextDate = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 45);
 const isoDate = nextDate.toISOString().slice(0, 10);
 
+// plazasOcupadas se calcula al leer, a partir de las solicitudes.
 export const transportTripsMock: TransportTrip[] = [
   {
     id: "trip-bus-hotel-ida",
@@ -17,7 +18,7 @@ export const transportTripsMock: TransportTrip[] = [
     hora: "17:15",
     tipoTransporte: "bus",
     plazasDisponibles: 52,
-    plazasOcupadas: 31,
+    plazasOcupadas: 0,
     capacidad: 52,
     requiereReserva: true,
     precioOpcional: 0,
@@ -40,7 +41,7 @@ export const transportTripsMock: TransportTrip[] = [
     hora: "02:15",
     tipoTransporte: "microbus",
     plazasDisponibles: 24,
-    plazasOcupadas: 24,
+    plazasOcupadas: 0,
     capacidad: 24,
     requiereReserva: true,
     precioOpcional: 0,
@@ -63,7 +64,7 @@ export const transportTripsMock: TransportTrip[] = [
     hora: "16:40",
     tipoTransporte: "transfer",
     plazasDisponibles: 8,
-    plazasOcupadas: 3,
+    plazasOcupadas: 0,
     capacidad: 8,
     requiereReserva: true,
     precioOpcional: 12,

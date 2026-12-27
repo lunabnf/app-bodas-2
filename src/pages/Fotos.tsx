@@ -1,3 +1,4 @@
+import FileActions from "../components/FileActions";
 import { fileDataUrl } from "../services/eventAssetsService";
 import { getEventScope } from "../services/eventScopeService";
 import { supabaseConfig } from "../services/supabaseConfig";
@@ -147,12 +148,7 @@ export default function Fotos() {
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">
-                <a href={photo.dataUrl} target="_blank" rel="noreferrer" className="app-button-secondary inline-flex">
-                  Ver
-                </a>
-                <a href={photo.dataUrl} download={photo.name} className="app-button-secondary inline-flex">
-                  Descargar
-                </a>
+                <FileActions dataUrl={photo.dataUrl} name={photo.name} className="app-button-secondary inline-flex" />
                 {invitado?.token && photo.uploadedByToken === invitado.token ? (
                   <button type="button" onClick={() => void handleDelete(photo.id)} className="app-button-secondary inline-flex">
                     Eliminar

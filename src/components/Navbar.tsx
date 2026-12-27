@@ -150,14 +150,18 @@ export default function Navbar() {
             { label: "Música", to: paths.participaMusica },
             { label: "Alojamiento", to: paths.alojamientos },
             { label: "Cómo llegar", to: paths.desplazamientos },
+            { label: "Mesas", to: paths.participaMesas },
+            { label: "Chat", to: paths.participaChat },
+            { label: "Fotos", to: paths.participaFotos },
           ].map((item) => (
             <NavLink
               key={item.label}
               to={item.to}
+              end={item.to === paths.home}
               onClick={() => setMenuOpen(false)}
               className={({ isActive }) =>
                 `rounded-[16px] px-3 py-2.5 text-sm font-medium ${
-                  isActive ? "bg-[var(--app-ink)] text-[#f8f7f3]" : "text-[var(--app-ink)] hover:bg-white"
+                  isActive ? "bg-[var(--app-ink)] text-[#f8f7f3]!" : "text-[var(--app-ink)] hover:bg-white"
                 }`
               }
             >

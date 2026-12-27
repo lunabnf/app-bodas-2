@@ -1,4 +1,5 @@
 import AdminDisclosure from "../components/AdminDisclosure";
+import FileActions from "../components/FileActions";
 import { persistentAction } from "../services/eventPersistenceService";
 import { useEffect, useRef, useState } from "react";
 import type { GuestPhoto } from "../domain/photo";
@@ -148,12 +149,7 @@ export default function Archivos() {
                   Tamaño: {(photo.size / 1024).toFixed(1)} KB
                 </p>
                 <div className="flex flex-wrap gap-2">
-                  <a href={photo.dataUrl} target="_blank" rel="noreferrer" className="app-button-secondary inline-flex text-sm">
-                    Ver
-                  </a>
-                  <a href={photo.dataUrl} download={photo.name} className="app-button-secondary inline-flex text-sm">
-                    Descargar
-                  </a>
+                  <FileActions dataUrl={photo.dataUrl} name={photo.name} className="app-button-secondary inline-flex text-sm" />
                   <button
                     type="button"
                     onClick={() => void handleDeleteGuestPhoto(photo.id)}
@@ -179,14 +175,12 @@ export default function Archivos() {
               <div className="text-sm text-[var(--app-muted)]">Tipo: {archivo.tipo || "Desconocido"}</div>
               <div className="text-sm text-[var(--app-muted)]">Tamaño: {(archivo.tamaño / 1024).toFixed(1)} KB</div>
               <div className="text-sm text-[var(--app-muted)]">Fecha: {archivo.fecha}</div>
-              {(archivo.tipo.startsWith("image/") || archivo.tipo === "application/pdf") && (
-                <a href={archivo.url} target="_blank" rel="noreferrer" className="underline text-[var(--app-ink)]">
-                  Ver archivo
-                </a>
-              )}
-              <button onClick={() => borrarArchivo(archivo.id)} className="app-button-secondary mt-2 text-sm">
-                Borrar
-              </button>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <FileActions dataUrl={archivo.url} name={archivo.nombre} className="app-button-secondary inline-flex text-sm" />
+                <button onClick={() => borrarArchivo(archivo.id)} className="app-button-secondary text-sm">
+                  Borrar
+                </button>
+              </div>
 
 </AdminDisclosure>
             </div>

@@ -80,35 +80,47 @@ export default function MarketingCreateEvent() {
         </div>
 
         <form onSubmit={onSubmit} className="app-surface-soft grid gap-4 p-6 sm:grid-cols-2">
-          <input
-            className="w-full p-3 sm:col-span-2"
-            value={coupleLabel}
-            onChange={(e) => setCoupleLabel(e.target.value)}
-            placeholder="Nombre de la boda (ej. Ana y Luis)"
-          />
-          <input
-            className="w-full p-3"
-            value={slug}
-            onChange={(e) => setSlug(e.target.value)}
-            placeholder="Nombre corto (slug) opcional"
-          />
-          <select
-            className="w-full p-3"
-            value={plan}
-            onChange={(e) => setPlan(e.target.value as OwnerEventPlan)}
-          >
-            {allowedPlans.map((item) => (
-              <option key={item} value={item}>
-                Plan {planLabel[item]}
-              </option>
-            ))}
-          </select>
-          <input
-            className="w-full p-3"
-            value={adminEmail}
-            onChange={(e) => setAdminEmail(e.target.value)}
-            placeholder="Email novios"
-          />
+          <label className="space-y-1 sm:col-span-2">
+            <span className="text-sm text-[var(--app-muted)]">Nombre de la boda</span>
+            <input
+              className="w-full p-3"
+              value={coupleLabel}
+              onChange={(e) => setCoupleLabel(e.target.value)}
+              placeholder="Nombre de la boda (ej. Ana y Luis)"
+            />
+          </label>
+          <label className="space-y-1">
+            <span className="text-sm text-[var(--app-muted)]">Nombre corto para la dirección web</span>
+            <input
+              className="w-full p-3"
+              value={slug}
+              onChange={(e) => setSlug(e.target.value)}
+              placeholder="Nombre corto (slug) opcional"
+            />
+          </label>
+          <label className="space-y-1">
+            <span className="text-sm text-[var(--app-muted)]">Plan</span>
+            <select
+              className="w-full p-3"
+              value={plan}
+              onChange={(e) => setPlan(e.target.value as OwnerEventPlan)}
+            >
+              {allowedPlans.map((item) => (
+                <option key={item} value={item}>
+                  Plan {planLabel[item]}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="space-y-1">
+            <span className="text-sm text-[var(--app-muted)]">Email de contacto</span>
+            <input
+              className="w-full p-3"
+              value={adminEmail}
+              onChange={(e) => setAdminEmail(e.target.value)}
+              placeholder="Email novios"
+            />
+          </label>
 
           {error ? <p className="text-sm text-red-400 sm:col-span-2">{error}</p> : null}
 
