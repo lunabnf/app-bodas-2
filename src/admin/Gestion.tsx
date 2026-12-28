@@ -17,6 +17,7 @@ import type {
   GestionTaskCategory,
   GestionTaskPriority,
 } from "../domain/gestion";
+import { confirmDialog } from "../lib/browser";
 import { getEventScope } from "../services/eventScopeService";
 import {
   createEmptyGestionTask,
@@ -28,8 +29,10 @@ import {
   getGestionOpeningLeadDays,
   getGestionPhaseLabel,
   getGestionPriorityOptions,
+  getMoveTarget,
   moveGestionTask,
   saveGestionDocument as saveGestionDocumentUnpersisted,
+  sortPhaseTasks,
 } from "../services/gestionTasksService";
 const saveGestionDocument = persistentAction(saveGestionDocumentUnpersisted);
 
@@ -213,11 +216,9 @@ export default function Gestion({ initialTab = "general" }: GestionProps) {
             ? undefined
             : task.completedAt;
 
-      return {
-        ...task,
-        ...patch,
-        ...(completedAt ? { completedAt } : {}),
-      };
+      const nextTask: GestionTask = { ...task, ...patch };
+      delete nextTask.completedAt;
+      return completedAt ? { ...nextTask, completedAt } : nextTask;
     });
     const isTyping = "title" in patch || "notes" in patch || "dueDate" in patch;
     if (isTyping) editDraft(nextTasks);
@@ -225,6 +226,8 @@ export default function Gestion({ initialTab = "general" }: GestionProps) {
   }
 
   function handleDeleteTask(taskId: string) {
+    const title = tasks.find((task) => task.id === taskId)?.title.trim() || "esta tarea";
+    if (!confirmDialog(`¿Borrar ${title}?`)) return;
     applyTasks(
       tasks.filter((task) => task.id !== taskId).map((task, index) => ({ ...task, order: index })),
       "Tarea eliminada."
@@ -260,7 +263,7 @@ export default function Gestion({ initialTab = "general" }: GestionProps) {
       priority: newTaskPriority,
       phase: "post_apertura",
     };
-    applyTasks([...tasks, nextTask], "Tarea añadida.");
+    applyTasks([...tasks, nextTask], `Tarea añadida en «${getGestionPhaseLabel(nextTask.phase)}».`);
     setNewTaskTitle("");
     setNewTaskCategory("otros");
     setNewTaskPriority("media");
@@ -346,9 +349,7 @@ export default function Gestion({ initialTab = "general" }: GestionProps) {
       phaseOrder.map((phase) => ({
         id: phase,
         title: getGestionPhaseLabel(phase),
-        items: tasks
-          .filter((task) => task.phase === phase)
-          .sort((a, b) => (a.dueDate ?? "9999-99-99").localeCompare(b.dueDate ?? "9999-99-99") || a.order - b.order),
+        items: sortPhaseTasks(tasks, phase),
       })),
     [tasks]
   );
@@ -755,7 +756,10 @@ export default function Gestion({ initialTab = "general" }: GestionProps) {
                 </div>
 
 <AdminDisclosure title="Ver y editar tareas de esta fase">
-                <div className="mt-5 grid gap-3">
+                <p className="mt-3 text-sm text-[var(--app-muted)]">
+                  Se ordenan por fecha. Subir y Bajar cambian el orden entre tareas con la misma fecha o sin ella.
+                </p>
+                <div className="mt-3 grid gap-3">
                   {phase.items.length > 0 ? phase.items.map((task) => (
                     <article key={task.id} aria-label={task.title || "Tarea sin título"} className={`rounded-[22px] border p-4 ${toneClasses(getTaskTone(task))}`}>
                       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_14rem_12rem_auto]">
@@ -866,10 +870,10 @@ export default function Gestion({ initialTab = "general" }: GestionProps) {
                         </div>
 
                         <div className="flex flex-row gap-2 xl:flex-col">
-                          <button type="button" onClick={() => handleMoveTask(task.id, "up")} className="app-button-secondary inline-flex justify-center">
+                          <button type="button" disabled={!getMoveTarget(tasks, task.id, "up")} onClick={() => handleMoveTask(task.id, "up")} className="app-button-secondary inline-flex justify-center disabled:opacity-40">
                             Subir
                           </button>
-                          <button type="button" onClick={() => handleMoveTask(task.id, "down")} className="app-button-secondary inline-flex justify-center">
+                          <button type="button" disabled={!getMoveTarget(tasks, task.id, "down")} onClick={() => handleMoveTask(task.id, "down")} className="app-button-secondary inline-flex justify-center disabled:opacity-40">
                             Bajar
                           </button>
                           <button type="button" onClick={() => handleDeleteTask(task.id)} className="app-button-secondary inline-flex justify-center">

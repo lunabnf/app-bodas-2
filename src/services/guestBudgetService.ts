@@ -280,7 +280,7 @@ export function computeBudgetItems(
   items: BudgetItem[],
   context: BudgetDynamicContext
 ): BudgetComputedItem[] {
-  return items
+  return [...items]
     .sort((a, b) => a.order - b.order)
     .map((item) => {
       if (item.type === "variable" && item.variableConfig) {

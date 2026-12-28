@@ -79,7 +79,8 @@ function sortProgramItems(items: WeddingProgramItem[]) {
 function timeValue(value: string) {
   const normalized = value.trim();
   if (!normalized) return "99:99";
-  return normalized;
+  // La madrugada pertenece al final de la celebración, no a su comienzo.
+  return normalized < "06:00" ? `${Number(normalized.slice(0, 2)) + 24}${normalized.slice(2)}` : normalized;
 }
 
 /** Numera los elementos en el orden recibido. */

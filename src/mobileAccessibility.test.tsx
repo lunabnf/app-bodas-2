@@ -137,6 +137,7 @@ describe("alta de eventos del programa", () => {
   });
 
   it("ordenar o eliminar con un evento a medias no lo publica", async () => {
+    vi.stubGlobal("confirm", () => true);
     saveWeddingProgram([
       { ...createEmptyProgramItem(0), titulo: "Banquete", hora: "14:00" },
       { ...createEmptyProgramItem(1), titulo: "Ceremonia", hora: "12:00" },

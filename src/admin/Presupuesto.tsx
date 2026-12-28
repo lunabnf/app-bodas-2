@@ -1,5 +1,7 @@
 import UnsavedChangesGuard from "../components/UnsavedChangesGuard";
 import AdminDisclosure from "../components/AdminDisclosure";
+import ParsedInput from "../components/ParsedInput";
+import { confirmDialog } from "../lib/browser";
 import { persistentAction } from "../services/eventPersistenceService";
 import { useEffect, useMemo, useState } from "react";
 import type { BudgetComputedItem, BudgetDocument, BudgetItem } from "../domain/budget";
@@ -27,7 +29,30 @@ const categoryOptions = getBudgetCategoryOptions();
 const variableSourceOptions = getBudgetVariableSourceOptions();
 
 function formatCurrency(value: number) {
-  return `${value.toLocaleString("es-ES")} €`;
+  return `${value.toLocaleString("es-ES", { maximumFractionDigits: 2 })} €`;
+}
+
+type NumberFieldProps = {
+  value: number;
+  /** Las cantidades son enteras. Los importes admiten coma o punto decimal. */
+  integer?: boolean;
+  onValueChange: (value: number) => void;
+};
+
+/** Con type="number" cada tecla se convertía a número: «12,50» acababa siendo 1250. */
+function NumberField({ value, integer = false, onValueChange }: NumberFieldProps) {
+  return (
+    <ParsedInput
+      className="w-full rounded-xl border border-[var(--app-line)] bg-[rgba(255,255,255,0.86)] px-3 py-2"
+      inputMode={integer ? "numeric" : "decimal"}
+      allowed={integer ? /^\d*$/ : /^\d*[.,]?\d{0,2}$/}
+      value={value}
+      parse={(text) => Number(text.replace(",", ".")) || 0}
+      format={(amount) => String(amount).replace(".", ",")}
+      onFocus={(event) => event.target.select()}
+      onValueChange={onValueChange}
+    />
+  );
 }
 
 function ratioWidth(part: number, total: number) {
@@ -65,6 +90,8 @@ export default function Presupuesto() {
   const [document, setDocument] = useState<BudgetDocument>(() => getBudgetDocument());
   const [savedDocument, setSavedDocument] = useState(() => JSON.stringify(document));
   const [notice, setNotice] = useState<Notice>(null);
+  const [newItemId, setNewItemId] = useState<string | null>(null);
+  const dirty = JSON.stringify(document) !== savedDocument;
   const [loading, setLoading] = useState(true);
   const [snapshot, setSnapshot] = useState(() => getGuestBudgetSnapshot());
   const [search, setSearch] = useState("");
@@ -199,16 +226,31 @@ export default function Presupuesto() {
     }
   }
 
+  /** Con cambios a medias, mover o eliminar se queda en el borrador para no guardarlos. */
+  function applyListChange(nextDocument: BudgetDocument, successText: string) {
+    if (!dirty) {
+      void persist(nextDocument, successText);
+      return;
+    }
+    setDocument(nextDocument);
+    setNotice(null);
+  }
+
   function handleAddItem() {
-    const nextDocument: BudgetDocument = {
-      ...document,
-      items: [...document.items, createEmptyBudgetItem(document.items.length)],
-      updatedAt: Date.now(),
-    };
-    persist(nextDocument, "Concepto añadido al presupuesto.");
+    const newItem = createEmptyBudgetItem(document.items.length);
+    setDocument({ ...document, items: [...document.items, newItem] });
+    setNewItemId(newItem.id);
+    // Con un filtro activo, el concepto nuevo podría quedar oculto.
+    setSearch("");
+    setCategoryFilter("todos");
+    setTypeFilter("todos");
+    setAlertFilter("todos");
+    setNotice(null);
   }
 
   function handleRemoveItem(itemId: string) {
+    const name = document.items.find((item) => item.id === itemId)?.name.trim() || "este concepto";
+    if (!confirmDialog(`¿Eliminar ${name} del presupuesto?`)) return;
     const nextDocument: BudgetDocument = {
       ...document,
       items: document.items
@@ -216,7 +258,7 @@ export default function Presupuesto() {
         .map((item, index) => ({ ...item, order: index })),
       updatedAt: Date.now(),
     };
-    persist(nextDocument, "Concepto eliminado.");
+    applyListChange(nextDocument, "Concepto eliminado.");
   }
 
   function handleMove(itemIndex: number, direction: "up" | "down") {
@@ -231,7 +273,7 @@ export default function Presupuesto() {
     nextItems[itemIndex] = { ...targetItem, order: itemIndex };
     nextItems[targetIndex] = { ...currentItem, order: targetIndex };
 
-    persist(
+    applyListChange(
       {
         ...document,
         items: nextItems,
@@ -250,13 +292,21 @@ export default function Presupuesto() {
   }
 
   function handleSaveAll() {
-    persist(document, "Presupuesto guardado correctamente.");
+    const unnamedIndex = document.items.findIndex((item) => !item.name.trim());
+    if (unnamedIndex !== -1) {
+      setNotice({
+        type: "error",
+        text: `Pon un nombre al concepto ${unnamedIndex + 1} o elimínalo antes de guardar el presupuesto.`,
+      });
+      return;
+    }
+    void persist(document, "Presupuesto guardado correctamente.");
   }
 
   if (loading) {
     return (
       <section className="space-y-3 px-0 py-0 text-[var(--app-ink)] sm:px-0">
-      <UnsavedChangesGuard dirty={JSON.stringify(document) !== savedDocument} />
+      <UnsavedChangesGuard dirty={dirty} />
         <div className="space-y-2">
           <h1 className="text-xl font-semibold">Presupuesto</h1>
           <p role="status" className="text-sm text-[var(--app-muted)]">Cargando presupuesto…</p>
@@ -267,11 +317,12 @@ export default function Presupuesto() {
 
   return (
     <section className="space-y-3 px-0 py-0 text-[var(--app-ink)] sm:px-0">
-      <UnsavedChangesGuard dirty={JSON.stringify(document) !== savedDocument} />
+      <UnsavedChangesGuard dirty={dirty} />
       <header><h1 className="text-xl font-semibold">Presupuesto</h1></header>
 
       {notice ? (
         <div
+          role={notice.type === "error" ? "alert" : "status"}
           className={`app-panel p-4 text-sm ${
             notice.type === "error" ? "border-red-300/60 text-red-700" : "border-emerald-300/60 text-emerald-700"
           }`}
@@ -423,13 +474,14 @@ export default function Presupuesto() {
               </div>
             </div>
 
-            <details className="admin-disclosure mt-3" open={!item.name}>
+            <details className="admin-disclosure mt-3" open={item.id === newItemId || undefined}>
               <summary className="cursor-pointer rounded-xl border border-[var(--app-line)] px-3 py-2 text-sm font-medium">Editar concepto y ver detalles</summary>
             <div className="mt-4 grid gap-4 lg:grid-cols-2">
               <label className="space-y-1">
                 <span className="text-sm text-[var(--app-muted)]">Concepto</span>
                 <input
                   className="w-full rounded-xl border border-[var(--app-line)] bg-[rgba(255,255,255,0.86)] px-3 py-2"
+                  autoFocus={item.id === newItemId}
                   value={item.name}
                   onChange={(event) => handleItemChange(item.id, { name: event.target.value })}
                 />
@@ -483,24 +535,18 @@ export default function Presupuesto() {
 
               <label className="space-y-1">
                 <span className="text-sm text-[var(--app-muted)]">Pagado</span>
-                <input
-                  type="number"
-                  min="0"
-                  className="w-full rounded-xl border border-[var(--app-line)] bg-[rgba(255,255,255,0.86)] px-3 py-2"
+                <NumberField
                   value={item.paidAmount}
-                  onChange={(event) => handleItemChange(item.id, { paidAmount: Number(event.target.value) || 0 })}
+                  onValueChange={(paidAmount) => handleItemChange(item.id, { paidAmount })}
                 />
               </label>
 
               {item.type === "fixed" ? (
                 <label className="space-y-1">
                   <span className="text-sm text-[var(--app-muted)]">Importe previsto</span>
-                  <input
-                    type="number"
-                    min="0"
-                    className="w-full rounded-xl border border-[var(--app-line)] bg-[rgba(255,255,255,0.86)] px-3 py-2"
+                  <NumberField
                     value={item.plannedAmount}
-                    onChange={(event) => handleItemChange(item.id, { plannedAmount: Number(event.target.value) || 0 })}
+                    onValueChange={(plannedAmount) => handleItemChange(item.id, { plannedAmount })}
                   />
                 </label>
               ) : (
@@ -530,16 +576,13 @@ export default function Presupuesto() {
 
                   <label className="space-y-1">
                     <span className="text-sm text-[var(--app-muted)]">Precio unitario</span>
-                    <input
-                      type="number"
-                      min="0"
-                      className="w-full rounded-xl border border-[var(--app-line)] bg-[rgba(255,255,255,0.86)] px-3 py-2"
+                    <NumberField
                       value={item.variableConfig?.unitPrice ?? 0}
-                      onChange={(event) =>
+                      onValueChange={(unitPrice) =>
                         handleItemChange(item.id, {
                           variableConfig: {
                             sourceType: item.variableConfig?.sourceType ?? "confirmedGuests",
-                            unitPrice: Number(event.target.value) || 0,
+                            unitPrice,
                             plannedQuantity: item.variableConfig?.plannedQuantity ?? 0,
                           },
                         })
@@ -549,17 +592,15 @@ export default function Presupuesto() {
 
                   <label className="space-y-1">
                     <span className="text-sm text-[var(--app-muted)]">Cantidad prevista</span>
-                    <input
-                      type="number"
-                      min="0"
-                      className="w-full rounded-xl border border-[var(--app-line)] bg-[rgba(255,255,255,0.86)] px-3 py-2"
+                    <NumberField
+                      integer
                       value={item.variableConfig?.plannedQuantity ?? 0}
-                      onChange={(event) =>
+                      onValueChange={(plannedQuantity) =>
                         handleItemChange(item.id, {
                           variableConfig: {
                             sourceType: item.variableConfig?.sourceType ?? "confirmedGuests",
                             unitPrice: item.variableConfig?.unitPrice ?? 0,
-                            plannedQuantity: Number(event.target.value) || 0,
+                            plannedQuantity,
                           },
                         })
                       }
