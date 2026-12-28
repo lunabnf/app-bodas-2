@@ -1,3 +1,5 @@
+import { getAttendeesWithNeeds, getDietaryNeeds } from "./dietaryNeeds";
+import { obtenerInvitados } from "../services/invitadosService";
 import type { LodgingRequest } from "../domain/lodging";
 import type { GuestRsvp } from "../domain/rsvp";
 import type { TransportRequest } from "../domain/transport";
@@ -85,13 +87,11 @@ const blockTitles: Record<ActivityCategory, string> = {
 };
 
 function buildRsvpSummary(item: GuestRsvp) {
-  const totalAlergias = item.detalles.reduce(
-    (acc, detail) =>
-      acc +
-      detail.alergias.length +
-      (detail.intolerancias && detail.intolerancias.trim() ? 1 : 0),
-    0
-  );
+  const needs = item.attending === "si"
+    ? item.detalles
+        .filter((detail) => getDietaryNeeds(detail).length > 0)
+        .map((detail) => `${detail.nombre} (${getDietaryNeeds(detail).join(", ")})`)
+    : [];
 
   return [
     item.attending === "si"
@@ -99,8 +99,8 @@ function buildRsvpSummary(item: GuestRsvp) {
       : item.attending === "no"
         ? "No asistirá"
         : "Respuesta pendiente",
-    totalAlergias > 0 ? `${totalAlergias} alergia(s)/intolerancia(s)` : null,
-    item.nota ? "Incluye nota adicional" : null,
+    needs.length > 0 ? `Alergias y dietas: ${needs.join(", ")}` : null,
+    item.nota ? `Nota: ${item.nota}` : null,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -235,6 +235,7 @@ export async function loadActivityDashboardData(): Promise<ActivityDashboardData
     actividad,
     logs,
     storedRsvps,
+    guests,
     lodgingOptions,
     lodgingData,
     transportOptions,
@@ -243,6 +244,7 @@ export async function loadActivityDashboardData(): Promise<ActivityDashboardData
     obtenerActividad(),
     obtenerLogs(),
     obtenerTodosLosRSVP(),
+    obtenerInvitados(),
     obtenerAlojamientos(),
     obtenerSolicitudesAlojamiento(),
     obtenerTransportes(),
@@ -332,13 +334,7 @@ export async function loadActivityDashboardData(): Promise<ActivityDashboardData
       confirmados: rsvps.filter((item) => item.attending === "si").length,
       rechazados: rsvps.filter((item) => item.attending === "no").length,
       totalPlazasTransporte: countRequestedTransportSeats(transportRequests),
-      totalConAlergias: rsvps.filter((item) =>
-        item.detalles.some(
-          (detail) =>
-            detail.alergias.length > 0 ||
-            Boolean(detail.intolerancias && detail.intolerancias.trim())
-        )
-      ).length,
+      totalConAlergias: getAttendeesWithNeeds(guests).length,
     },
   };
 }

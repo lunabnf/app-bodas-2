@@ -1,6 +1,7 @@
 import AdminDisclosure from "../components/AdminDisclosure";
 import { persistentAction } from "../services/eventPersistenceService";
 import { useEffect, useMemo, useState, type DragEvent } from "react";
+import { getAllergyLabels, getDietaryNeeds } from "../application/dietaryNeeds";
 import type { Guest } from "../domain/guest";
 import type { Table } from "../domain/table";
 import {
@@ -400,6 +401,9 @@ export default function MesasAdmin() {
                               Mesa: {currentMesa || "Sin asignar"}
                               {guest.intolerancias ? ` · Intolerancias: ${guest.intolerancias}` : ""}
                             </p>
+                            {getAllergyLabels(guest).length > 0 ? (
+                              <p className="mt-1 text-[11px]">Alergias: {getAllergyLabels(guest).join(", ")}</p>
+                            ) : null}
                           </div>
 
                           <select
@@ -658,7 +662,7 @@ export default function MesasAdmin() {
                                   <p className="font-medium text-[var(--app-ink)]">{guest.nombre}</p>
                                   <p className="text-xs text-[var(--app-muted)]">
                                     {guest.tipo}
-                                    {guest.intolerancias ? ` · ${guest.intolerancias}` : ""}
+                                    {getDietaryNeeds(guest).length > 0 ? ` · ${getDietaryNeeds(guest).join(", ")}` : ""}
                                   </p>
                                 </div>
                                 <button
