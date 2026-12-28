@@ -1,5 +1,5 @@
 import type { GuestSession } from "../domain/guest";
-import type { GuestRsvp, RsvpAttendance } from "../domain/rsvp";
+import type { GuestRsvp, RsvpAttendance, RsvpPersonDetail } from "../domain/rsvp";
 import { createId } from "../lib/id";
 import { registrarActividad } from "../services/actividadService";
 import { addLog } from "../services/logsService";
@@ -10,7 +10,8 @@ import {
   type Cancion,
 } from "../services/musicaService";
 import { obtenerRSVP } from "../services/rsvpService";
-import { processInvitationRsvp } from "../services/invitationWorkflowService";
+import { obtenerInvitadoPorTokenSync } from "../services/invitadosService";
+import { getInvitationRecordByHolder, processInvitationRsvp } from "../services/invitationWorkflowService";
 
 export type Allergy =
   | "gluten"
@@ -28,6 +29,12 @@ type PersonBase = {
   hasAllergy: boolean;
   allergies: Allergy[];
   customAllergy?: string;
+  /** Persona ya guardada a la que corresponde esta fila. Las filas nuevas no lo llevan. */
+  guestToken?: string;
+  /** Nombre guardado al cargar el formulario, para distinguir una corrección de una sustitución. */
+  savedName?: string;
+  /** Al cambiar el nombre: `false` corrige a la misma persona y `true` la sustituye por otra. */
+  isNewPerson?: boolean;
 };
 
 export type AdultForm = PersonBase;
@@ -86,19 +93,92 @@ export function syncChildForms(count: number, previous: ChildForm[]): ChildForm[
   return next;
 }
 
+function comparableName(value: string): string {
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .toLowerCase();
+}
+
+/** Tildes, mayúsculas y espacios se corrigen sin preguntar. Cualquier otro cambio podría ser otra persona. */
+export function needsIdentityChoice(person: PersonBase, holderToken: string): boolean {
+  if (!person.guestToken || person.guestToken === holderToken || !person.savedName) return false;
+  if (!person.fullName.trim()) return false;
+  return comparableName(person.fullName) !== comparableName(person.savedName);
+}
+
+function assertIdentitiesResolved(people: PersonBase[], holderToken: string): void {
+  for (const person of people) {
+    if (!person.guestToken || person.guestToken === holderToken || !person.savedName) continue;
+    if (!person.fullName.trim()) {
+      throw new Error(`Escribe el nombre de ${person.savedName} o quita a esa persona de la lista.`);
+    }
+    if (needsIdentityChoice(person, holderToken) && person.isNewPerson === undefined) {
+      throw new Error(
+        `Indica si ${person.fullName.trim()} es la misma persona que ${person.savedName} o alguien distinto.`
+      );
+    }
+  }
+}
+
+/** Identidad y datos vigentes de cada persona: el acompañante puede haber corregido su propia ficha. */
+function resolveStoredDetails(existing: GuestRsvp): RsvpPersonDetail[] {
+  const attendees = getInvitationRecordByHolder(existing.guestToken)?.attendees ?? [];
+  const usedTokens = new Set(existing.detalles.flatMap((detail) => detail.guestToken ?? []));
+
+  return existing.detalles.map((detail, index) => {
+    const tipo = index < existing.adultos ? "Adulto" : "Niño";
+    let guestToken = detail.guestToken;
+    if (!guestToken && index === 0 && tipo === "Adulto") {
+      guestToken = existing.guestToken;
+    } else if (!guestToken) {
+      // Respuestas antiguas sin identificador: solo se enlazan si no hay duda de quién es.
+      const sameName = (name: string) => comparableName(name) === comparableName(detail.nombre);
+      const matches = attendees.filter(
+        (attendee) =>
+          attendee.active && attendee.role === "acompanante" && attendee.tipo === tipo &&
+          !usedTokens.has(attendee.token) && sameName(attendee.name)
+      );
+      const isUnique =
+        existing.detalles.filter((other) => !other.guestToken && sameName(other.nombre)).length === 1;
+      if (matches.length === 1 && isUnique) guestToken = matches[0]?.token;
+    }
+    if (!guestToken) return detail;
+
+    const guest = obtenerInvitadoPorTokenSync(guestToken);
+    if (!guest) return { ...detail, guestToken };
+    return {
+      ...detail,
+      guestToken,
+      nombre: guest.nombre,
+      alergias: guest.alergias ?? detail.alergias,
+      ...(guest.intolerancias ? { intolerancias: guest.intolerancias } : {}),
+    };
+  });
+}
+
+function identityFields(detail: RsvpPersonDetail): Pick<PersonBase, "guestToken" | "savedName"> {
+  return detail.guestToken ? { guestToken: detail.guestToken, savedName: detail.nombre } : {};
+}
+
 function mapStoredRsvpToForm(existing: GuestRsvp): RsvpFormState {
-  const adults = existing.detalles.slice(0, existing.adultos).map((detail) =>
+  const details = resolveStoredDetails(existing);
+  const adults = details.slice(0, existing.adultos).map((detail) =>
     cleanPersonBase({
       fullName: detail.nombre,
+      ...identityFields(detail),
       hasAllergy: detail.alergias.length > 0 || Boolean(detail.intolerancias),
       allergies: detail.alergias as Allergy[],
       ...(detail.intolerancias ? { customAllergy: detail.intolerancias } : {}),
     })
   );
 
-  const children = existing.detalles.slice(existing.adultos).map((detail) =>
+  const children = details.slice(existing.adultos).map((detail) =>
     cleanChildForm({
       fullName: detail.nombre,
+      ...identityFields(detail),
       hasAllergy: detail.alergias.length > 0 || Boolean(detail.intolerancias),
       allergies: detail.alergias as Allergy[],
       ...(typeof detail.edad === "number" ? { age: detail.edad } : {}),
@@ -155,6 +235,10 @@ export async function submitGuestRsvp({
 
   if (attending === "no" && !nota.trim()) {
     throw new Error("Indica el motivo de no asistencia.");
+  }
+
+  if (attending === "si") {
+    assertIdentitiesResolved([...adults, ...children], invitado.token);
   }
 
   const result = await processInvitationRsvp({

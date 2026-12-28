@@ -1105,3 +1105,111 @@ test("invitation fixes hold on the server: children-only RSVP, removed companion
   assert.equal(named(docs, "Lucía").token, lucia);
   assert.equal(docs["wedding.invitados"].length, 2);
 });
+
+async function invitationFixture(id, slug) {
+  await db.exec("reset role");
+  await db.exec(`insert into public.weddings(id,slug,event_name,status) values('${id}','${slug}','I','active');
+ insert into app_private.wedding_admins values('${U}','${id}');`);
+  const workflow = await load("services/invitationWorkflowService");
+  const participation = await load("application/guestParticipationService");
+  const admins = await load("application/adminGuestsService");
+  const act = persistence.persistEventAction;
+  user = U;
+  await open(slug);
+  const holder = await act(() =>
+    admins.createGuest([], {
+      nombre: "Ana",
+      tipo: "Adulto",
+      grupo: "Familia",
+      grupoTipo: "otros",
+      estado: "pendiente",
+      mesa: "",
+    }),
+  );
+  const asGuest = async (token, action) => {
+    user = null;
+    await open(slug, false, token);
+    return act(action);
+  };
+  const respond = (attending, names = []) =>
+    asGuest(holder.token, () =>
+      workflow.processInvitationRsvp({
+        holderToken: holder.token,
+        holderName: "Ana",
+        attending,
+        adults: names.map((fullName) => ({ fullName, hasAllergy: false, allergies: [] })),
+        children: [],
+        note: "Nota",
+      }),
+    );
+  const documents = async () => {
+    user = U;
+    return (await state(slug)).documents;
+  };
+  const seatEveryone = async () => {
+    user = U;
+    const current = await state(slug);
+    const guests = current.documents["wedding.invitados"];
+    await save(
+      {
+        "wedding.invitados": guests.map((guest) => ({ ...guest, mesa: "A", assignmentState: "asignada" })),
+        "wedding.tables": [
+          { id: "A", invitadosTokens: guests.map((guest) => guest.token), captainToken: guests.at(-1).token },
+        ],
+      },
+      { id: current.wedding.id, revision: current.revision },
+    );
+  };
+  return { slug, holder, workflow, participation, admins, act, asGuest, respond, documents, seatEveryone };
+}
+
+test("correcting a companion's name on the server keeps the link, seat and captaincy", async () => {
+  const f = await invitationFixture("dddddddd-dddd-4ddd-8ddd-dddddddddddd", "boda-nombres");
+  await f.respond("si", ["Ana", "Lius"]);
+  const { token } = (await f.documents())["wedding.invitados"].find((guest) => guest.nombre === "Lius");
+  await f.seatEveryone();
+
+  await f.asGuest(token, () =>
+    f.workflow.updateCompanionPersonalData({ guestToken: token, nombre: "Luis Perez", alergias: [] }),
+  );
+  await f.asGuest(f.holder.token, async () => {
+    const form = await f.participation.loadGuestRsvpForm(f.holder.token);
+    assert.equal(form.adults[1].fullName, "Luis Perez");
+    form.adults[1].fullName = "Luis Pérez";
+    return f.participation.submitGuestRsvp({
+      invitado: { token: f.holder.token, nombre: "Ana", tipo: "Adulto", grupoTipo: "otros" },
+      ...form,
+    });
+  });
+
+  const docs = await f.documents();
+  assert.equal(docs["wedding.invitados"].length, 2);
+  const corrected = docs["wedding.invitados"].find((guest) => guest.token === token);
+  assert.equal(corrected.nombre, "Luis Pérez");
+  assert.equal(corrected.mesa, "A");
+  assert.equal(docs["wedding.tables"][0].captainToken, token);
+  user = null;
+  assert.equal((await state(f.slug, false, token)).documents["wedding.invitados"][0].token, token);
+});
+
+test("rejecting after confirming is stored as rejected and frees the seat until it is reopened", async () => {
+  const f = await invitationFixture("ffffffff-ffff-4fff-8fff-ffffffffffff", "boda-rechazo");
+  await f.respond("si", ["Ana", "Pedro"]);
+  await f.seatEveryone();
+  await f.respond("no");
+
+  let docs = await f.documents();
+  assert.equal(docs["wedding.invitations"][0].status, "rechazada");
+  assert.equal(docs["wedding.rsvps"][0].invitationStatus, "rechazada");
+  assert.ok(docs["wedding.invitados"].every((guest) => guest.estado === "rechazado" && !guest.mesa));
+  assert.deepEqual(docs["wedding.tables"][0].invitadosTokens, []);
+  assert.equal(docs["wedding.tables"][0].captainToken, null);
+
+  user = U;
+  await open(f.slug);
+  await f.act(() => f.admins.reopenGuestInvitation(f.holder.token, "Ana"));
+  await f.respond("si", ["Ana", "Pedro"]);
+  docs = await f.documents();
+  assert.equal(docs["wedding.invitations"][0].status, "modificada");
+  assert.ok(docs["wedding.invitados"].every((guest) => guest.estado === "confirmado"));
+});
