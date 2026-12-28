@@ -1191,3 +1191,25 @@ test("correcting a companion's name on the server keeps the link, seat and capta
   user = null;
   assert.equal((await state(f.slug, false, token)).documents["wedding.invitados"][0].token, token);
 });
+
+test("rejecting after confirming is stored as rejected and frees the seat until it is reopened", async () => {
+  const f = await invitationFixture("ffffffff-ffff-4fff-8fff-ffffffffffff", "boda-rechazo");
+  await f.respond("si", ["Ana", "Pedro"]);
+  await f.seatEveryone();
+  await f.respond("no");
+
+  let docs = await f.documents();
+  assert.equal(docs["wedding.invitations"][0].status, "rechazada");
+  assert.equal(docs["wedding.rsvps"][0].invitationStatus, "rechazada");
+  assert.ok(docs["wedding.invitados"].every((guest) => guest.estado === "rechazado" && !guest.mesa));
+  assert.deepEqual(docs["wedding.tables"][0].invitadosTokens, []);
+  assert.equal(docs["wedding.tables"][0].captainToken, null);
+
+  user = U;
+  await open(f.slug);
+  await f.act(() => f.admins.reopenGuestInvitation(f.holder.token, "Ana"));
+  await f.respond("si", ["Ana", "Pedro"]);
+  docs = await f.documents();
+  assert.equal(docs["wedding.invitations"][0].status, "modificada");
+  assert.ok(docs["wedding.invitados"].every((guest) => guest.estado === "confirmado"));
+});

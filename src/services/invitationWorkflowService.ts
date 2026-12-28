@@ -688,8 +688,11 @@ export async function processInvitationRsvp(
         cancelledGuestTokens.push(guest.token);
       }
 
+      const guestWithoutSeat = { ...guest };
+      delete guestWithoutSeat.mesa;
+      delete guestWithoutSeat.ceremonySeat;
       return {
-        ...guest,
+        ...guestWithoutSeat,
         estado: "rechazado" as const,
         personaEstado: "cancelada" as const,
         accessState: "bloqueado" as const,
@@ -712,11 +715,17 @@ export async function processInvitationRsvp(
 
     const nextRecord: InvitationRecord = {
       ...baseRecord,
-      status: baseRecord.responseCount > 0 ? "modificada" : "rechazada",
+      status: "rechazada",
       rejectionReason: input.note?.trim() || "",
       lastNote: input.note?.trim() || "",
       linkedGuestTokens: Array.from(linkedTokens),
-      attendees: baseRecord.attendees.map((attendee) => ({ ...attendee, active: false, personaEstado: "cancelada" })),
+      attendees: baseRecord.attendees.map((attendee) => ({
+        ...attendee,
+        active: false,
+        personaEstado: "cancelada",
+        accessState: "bloqueado",
+        assignmentState: "sin_asignar",
+      })),
       responseCount: baseRecord.responseCount + 1,
       firstRespondedAt: baseRecord.firstRespondedAt ?? now,
       updatedAt: now,
@@ -898,6 +907,7 @@ export async function processInvitationRsvp(
     firstRespondedAt: baseRecord.firstRespondedAt ?? now,
     updatedAt: now,
   };
+  delete nextRecord.rejectionReason;
 
   const updatedRecords = records.filter((record) => record.holderToken !== input.holderToken);
   updatedRecords.push(nextRecord);

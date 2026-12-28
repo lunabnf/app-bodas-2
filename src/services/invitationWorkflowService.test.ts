@@ -127,14 +127,16 @@ describe("processInvitationRsvp", () => {
     expect(await obtenerRSVP(holder.token)).toMatchObject({ attending: "no", nota: "Estamos de viaje" });
   });
 
-  it("si cambian de opinión tras rechazar, la invitación queda como modificada", async () => {
+  it("si rechazan tras confirmar, la invitación queda rechazada", async () => {
     const holder = await seedHolder();
     const base = { holderToken: holder.token, holderName: holder.nombre, children: [] };
 
     await processInvitationRsvp({ ...base, attending: "si", adults: [adult("Ana García")] });
-    await processInvitationRsvp({ ...base, attending: "no", adults: [] });
+    const result = await processInvitationRsvp({ ...base, attending: "no", adults: [] });
 
-    expect(getInvitationRecordByHolder(holder.token)?.status).toBe("modificada");
+    expect(result.invitationStatus).toBe("rechazada");
+    expect(getInvitationRecordByHolder(holder.token)).toMatchObject({ status: "rechazada", responseCount: 2 });
+    expect(await obtenerRSVP(holder.token)).toMatchObject({ attending: "no", invitationStatus: "rechazada" });
   });
 
   it("no crea titulares inexistentes fuera del modo demo", async () => {
@@ -249,6 +251,52 @@ describe("cambios en una invitación ya creada", () => {
     expect(evaluateGuestPublicAccessByToken("holder-1").allowed).toBe(true);
     expect(await obtenerInvitados()).toHaveLength(2);
     expect(await guestNamed("Pedro López")).toMatchObject({ token: companionToken, estado: "confirmado" });
+  });
+
+  it("rechazar tras confirmar libera plaza y capitanía, y al reabrir se puede volver a confirmar", async () => {
+    await seedHolder();
+    await respond("si", ["Ana García", "Pedro López"]);
+    const companion = (await guestNamed("Pedro López"))!;
+    await guardarInvitados(
+      (await obtenerInvitados()).map((guest) => ({
+        ...guest,
+        mesa: "1",
+        assignmentState: "asignada" as const,
+        ceremonySeat: { side: "left" as const, row: 1, seat: Number(guest.id) },
+      }))
+    );
+    await guardarMesas([
+      {
+        id: "1",
+        nombre: "Mesa 1",
+        tipoMesa: "redonda",
+        capacidad: 8,
+        orden: 0,
+        templateCategory: "personalizado",
+        collapsed: false,
+        invitadosTokens: ["holder-1", companion.token],
+        captainToken: companion.token,
+      },
+    ]);
+
+    await processInvitationRsvp({
+      holderToken: "holder-1", holderName: "Ana García", attending: "no", adults: [], children: [], note: "Viaje",
+    });
+    for (const guest of await obtenerInvitados()) {
+      expect(guest).toMatchObject({ estado: "rechazado", accessState: "bloqueado", assignmentState: "sin_asignar" });
+      expect(guest.mesa).toBeUndefined();
+      expect(guest.ceremonySeat).toBeUndefined();
+    }
+    expect((await obtenerMesas())[0]).toMatchObject({ invitadosTokens: [], captainToken: null });
+    expect(getGuestBudgetSnapshot()).toMatchObject({ adultosConfirmados: 0 });
+
+    await reopenInvitation("holder-1");
+    await respond("si", ["Ana García", "Pedro López"]);
+    const record = getInvitationRecordByHolder("holder-1");
+    expect(record?.status).toBe("modificada");
+    expect(record?.rejectionReason).toBeUndefined();
+    expect((await guestNamed("Pedro López"))?.token).toBe(companion.token);
+    expect((await guestNamed("Pedro López"))?.mesa).toBeUndefined();
   });
 
   it("solo reabre invitaciones de titulares que estén rechazadas", async () => {
