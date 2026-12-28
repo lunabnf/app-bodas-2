@@ -95,8 +95,11 @@ export default function ConfirmarAsistencia() {
   const [attending, setAttending] = useState<RSVP>("");
   const [numAdults, setNumAdults] = useState<number>(0);
   const [numChildren, setNumChildren] = useState<number>(0);
-  const [adults, setAdults] = useState<AdultForm[]>([]);
-  const [children, setChildren] = useState<ChildForm[]>([]);
+  const [adultForms, setAdults] = useState<AdultForm[]>([]);
+  const [childForms, setChildren] = useState<ChildForm[]>([]);
+  // Las filas que sobran se ocultan sin borrarse: al teclear otro número, el campo pasa por 0.
+  const adults = useMemo(() => adultForms.slice(0, numAdults), [adultForms, numAdults]);
+  const children = useMemo(() => childForms.slice(0, numChildren), [childForms, numChildren]);
   const [nota, setNota] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -134,11 +137,11 @@ export default function ConfirmarAsistencia() {
   }, []);
 
   useEffect(() => {
-    setAdults((prev) => syncAdultForms(numAdults, prev));
+    setAdults((prev) => syncAdultForms(Math.max(numAdults, prev.length), prev));
   }, [numAdults]);
 
   useEffect(() => {
-    setChildren((prev) => syncChildForms(numChildren, prev));
+    setChildren((prev) => syncChildForms(Math.max(numChildren, prev.length), prev));
   }, [numChildren]);
 
   useEffect(() => {

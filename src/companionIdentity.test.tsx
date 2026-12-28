@@ -258,6 +258,12 @@ it("la pantalla pregunta quién es, permite quitar a alguien y conserva el enlac
         </MemoryRouter>
       )
     );
+    // Teclear otro número pasa por el campo vacío: no debe borrar a nadie.
+    await type("#rsvp-adults", "");
+    await type("#rsvp-adults", "4");
+    expect([0, 1, 2, 3].map((index) => field(`#adult-name-${index}`).value)).toEqual(["Ana", "Pedro", "Marta", ""]);
+    await type("#rsvp-adults", "3");
+
     await act(async () => container.querySelector<HTMLButtonElement>('[aria-label="Quitar a Pedro"]')!.click());
     expect(field("#rsvp-adults").value).toBe("2");
     expect(field("#adult-name-1").value).toBe("Marta");
