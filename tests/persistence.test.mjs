@@ -1091,8 +1091,37 @@ test("invitation fixes hold on the server: children-only RSVP, removed companion
   assert.equal(named(docs, "Pedro"), undefined);
   assert.equal(docs["wedding.guest-budget"].totalConfirmados, 2);
 
+  // El mismo token sobrevive al cambio de nombre del acompañante y a su asiento.
+  const participation = await load("application/guestParticipationService");
+  await respond("si", ["Ana", "Luis Perez"], ["Lucía"]);
+  docs = await documents();
+  const companion = named(docs, "Luis Perez");
+  const seatedCompanion = await state(slug);
+  await save({
+    "wedding.invitados": seatedCompanion.documents["wedding.invitados"].map(g => g.token === companion.token ? { ...g, mesa: "A", assignmentState: "asignada", ceremonySeat: { row: 1, seat: 1 } } : g),
+    "wedding.tables": [{ id: "A", invitadosTokens: [companion.token], captainToken: companion.token }],
+  }, { id: seatedCompanion.wedding.id, revision: seatedCompanion.revision });
+  user = null;
+  await open(slug, false, companion.token);
+  await act(() => workflow.updateCompanionPersonalData({ guestToken: companion.token, nombre: "Luis Pérez", alergias: [] }));
+  await open(slug, false, holder.token);
+  const form = await participation.loadGuestRsvpForm(holder.token);
+  assert.equal(form.adults[1].fullName, "Luis Pérez");
+  assert.equal(form.adults[1].guestToken, companion.token);
+  form.adults[1].fullName = "Luis Pérez García";
+  await act(() => workflow.processInvitationRsvp({ holderToken: holder.token, holderName: "Ana", ...form }));
+  docs = await documents();
+  assert.equal(named(docs, "Luis Pérez García").token, companion.token);
+  assert.equal(named(docs, "Luis Pérez García").mesa, "A");
+  assert.equal(docs["wedding.tables"][0].captainToken, companion.token);
+  assert.equal(named(docs, "Luis Perez"), undefined);
+  await asAdmin(() => admins.removeGuest(companion.token, "Luis Pérez García"));
+
   const lucia = named(docs, "Lucía").token;
   await respond("no");
+  docs = await documents();
+  assert.equal(docs["wedding.invitations"][0].status, "rechazada");
+  assert.equal(docs["wedding.rsvps"][0].invitationStatus, "rechazada");
   user = null;
   await denied("get_wedding_state", { p_slug: slug, p_token: holder.token }, /Invitación/);
   assert.equal(

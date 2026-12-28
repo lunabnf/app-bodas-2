@@ -60,6 +60,7 @@ export default function ConfirmarAsistencia() {
   const [children, setChildren] = useState<ChildForm[]>([]);
   const [nota, setNota] = useState("");
   const [submitted, setSubmitted] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [submitError, setSubmitError] = useState("");
   const [finalStatus, setFinalStatus] = useState<"confirmed" | "rejected" | null>(null);
   const [companionName, setCompanionName] = useState("");
@@ -204,8 +205,9 @@ export default function ConfirmarAsistencia() {
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!effectiveGuest) return;
+    if (!effectiveGuest || saving) return;
     setSubmitError("");
+    setSaving(true);
     try {
       const result = await submitGuestRsvp({
         invitado: effectiveGuest,
@@ -216,11 +218,18 @@ export default function ConfirmarAsistencia() {
         children,
         nota,
       });
+      if (result.status === "confirmed") {
+        // Después del primer envío también conservamos los IDs en el formulario abierto.
+        setAdults((prev) => prev.map((person, i) => ({ ...person, guestToken: result.activeGuestTokens[i]!, newPerson: false })));
+        setChildren((prev) => prev.map((person, i) => ({ ...person, guestToken: result.activeGuestTokens[adults.length + i]!, newPerson: false })));
+      }
       setSubmitted(true);
       setFinalStatus(result.status);
       setTimeout(() => setSubmitted(false), 3000);
     } catch (error) {
       setSubmitError(error instanceof Error ? error.message : "No se pudo enviar el RSVP.");
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -311,6 +320,7 @@ export default function ConfirmarAsistencia() {
             onSubmit={onSubmit}
             className="app-panel w-full max-w-4xl space-y-6 p-5 sm:p-6"
           >
+            <fieldset disabled={saving} className="space-y-6 min-w-0">
             <div>
               <span className="mb-3 block text-sm font-medium text-[var(--app-muted)]">¿Asistirás a la boda?</span>
               <div className="grid gap-3 sm:grid-cols-2">
@@ -408,10 +418,16 @@ export default function ConfirmarAsistencia() {
                                 id={`adult-name-${idx}`}
                                 autoComplete={`section-adult-${idx} name`}
                                 value={adult.fullName}
+                                required={adult.newPerson}
                                 onChange={(e) => onAdultChange(idx, "fullName", e.target.value)}
                                 className="w-full p-3"
                                 placeholder={`Adulto ${idx + 1}`}
                               />
+                              {idx > 0 && adult.guestToken ? (
+                                <button type="button" className="mt-2 text-sm underline" onClick={() => setAdults((prev) => prev.map((person, i) => i === idx ? { fullName: "", hasAllergy: false, allergies: [], newPerson: true } : person))}>
+                                  Sustituir por otra persona
+                                </button>
+                              ) : null}
                             </div>
                             <div className="flex items-center gap-2">
                               <input
@@ -480,10 +496,16 @@ export default function ConfirmarAsistencia() {
                                 id={`child-name-${idx}`}
                                 autoComplete={`section-child-${idx} name`}
                                 value={child.fullName}
+                                required={child.newPerson}
                                 onChange={(e) => onChildChange(idx, "fullName", e.target.value)}
                                 className="w-full p-3"
                                 placeholder={`Niño/a ${idx + 1}`}
                               />
+                              {child.guestToken ? (
+                                <button type="button" className="mt-2 text-sm underline" onClick={() => setChildren((prev) => prev.map((person, i) => i === idx ? { fullName: "", hasAllergy: false, allergies: [], newPerson: true } : person))}>
+                                  Sustituir por otra persona
+                                </button>
+                              ) : null}
                             </div>
                             <div>
                               <label htmlFor={`child-age-${idx}`} className="block text-sm text-[var(--app-muted)] mb-1">Edad (opcional)</label>
@@ -577,7 +599,7 @@ export default function ConfirmarAsistencia() {
                 type="submit"
                 className="app-button-primary w-full text-center"
               >
-                Enviar confirmación
+                {saving ? "Guardando…" : "Enviar confirmación"}
               </button>
               {submitted ? (
                 <p className="text-center text-sm text-emerald-600 mt-2">
@@ -588,6 +610,7 @@ export default function ConfirmarAsistencia() {
                 <p className="mt-2 text-center text-sm text-red-500">{submitError}</p>
               ) : null}
             </div>
+            </fieldset>
           </form>
 
           {attending === "si" && previewCards.length > 0 ? (
