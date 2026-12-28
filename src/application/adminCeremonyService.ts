@@ -13,6 +13,10 @@ type CeremonyLayoutInput = {
   seatsPerRow: number;
 };
 
+// Por encima de esto el croquis tendría decenas de miles de botones y bloquearía el navegador.
+export const MAX_CEREMONY_ROWS = 50;
+export const MAX_CEREMONY_SEATS_PER_ROW = 40;
+
 function isPositiveInt(value: number) {
   return Number.isInteger(value) && value > 0;
 }
@@ -194,6 +198,15 @@ export async function updateCeremonyLayoutConfig(
 ): Promise<CeremonyLayout> {
   if (!isPositiveInt(input.leftRows) || !isPositiveInt(input.rightRows) || !isPositiveInt(input.seatsPerRow)) {
     throw new Error("Filas y asientos por fila deben ser enteros mayores que cero.");
+  }
+  if (
+    input.leftRows > MAX_CEREMONY_ROWS ||
+    input.rightRows > MAX_CEREMONY_ROWS ||
+    input.seatsPerRow > MAX_CEREMONY_SEATS_PER_ROW
+  ) {
+    throw new Error(
+      `El máximo es de ${MAX_CEREMONY_ROWS} filas por lado y ${MAX_CEREMONY_SEATS_PER_ROW} asientos por fila.`
+    );
   }
 
   const nextLayout: CeremonyLayout = {

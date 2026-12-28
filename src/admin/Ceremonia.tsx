@@ -100,7 +100,7 @@ export default function Ceremonia() {
         seatsPerRow: Number(seatsPerRowDraft),
       });
       setLayout(nextLayout);
-      setNotice({ type: "success", text: "Configuración de ceremonia guardada." });
+      setNotice({ type: "success", text: "Filas y asientos guardados." });
     } catch (error) {
       setNotice({
         type: "error",
@@ -250,7 +250,7 @@ export default function Ceremonia() {
       <section className="app-surface p-4 text-[var(--app-ink)]">
         <p className="app-kicker">Ceremonia</p>
         <h1 className="app-page-title mt-1">Organizador visual</h1>
-        <p className="mt-3 text-[var(--app-muted)]">Cargando invitados reales y layout de ceremonia...</p>
+        <p className="mt-3 text-[var(--app-muted)]">Cargando invitados y asientos...</p>
       </section>
     );
   }
@@ -286,6 +286,7 @@ export default function Ceremonia() {
 
       {notice ? (
         <div
+          role={notice.type === "error" ? "alert" : "status"}
           className={`app-panel p-4 text-sm ${
             notice.type === "error"
               ? "border-red-300/60 text-red-700"
@@ -339,7 +340,7 @@ export default function Ceremonia() {
           />
         </label>
         <button type="button" onClick={() => void handleSaveLayout()} className="app-button-primary lg:justify-self-end">
-          Guardar layout
+          Guardar filas y asientos
         </button>
       </div>
 </AdminDisclosure>

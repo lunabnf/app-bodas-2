@@ -1,5 +1,7 @@
 import AdminDisclosure from "../components/AdminDisclosure";
 import FileActions from "../components/FileActions";
+import { saveErrorMessage } from "../lib/saveErrorMessage";
+import { confirmDialog } from "../lib/browser";
 import { persistentAction } from "../services/eventPersistenceService";
 import { useEffect, useRef, useState } from "react";
 import type { GuestPhoto } from "../domain/photo";
@@ -50,22 +52,30 @@ export default function Archivos() {
   }, []);
 
   const handleInput = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
+    const input = event.currentTarget;
+    const file = input.files?.[0];
     if (!file) return;
     try { await saveFile(file, carpetaActiva); setArchivos(await obtenerArchivos()); setNotice("Archivo guardado."); }
-    catch (error) { setNotice(error instanceof Error ? error.message : "No se pudo guardar."); }
+    catch (error) { setNotice(saveErrorMessage(error, "No se pudo guardar.")); }
+    // Permite volver a elegir el mismo archivo.
+    finally { input.value = ""; }
   };
 
-  const borrarArchivo = async (id: string) => {
-    try { await deleteFile(id); setArchivos(await obtenerArchivos()); }
+  const borrarArchivo = async ({ id, nombre }: Archivo) => {
+    if (!confirmDialog(`¿Eliminar el archivo «${nombre}»? No se puede deshacer.`)) return;
+    try { await deleteFile(id); setArchivos(await obtenerArchivos()); setNotice("Archivo eliminado."); }
     catch (error) { setNotice(error instanceof Error ? error.message : "No se pudo eliminar."); }
   };
 
-  async function handleDeleteGuestPhoto(photoId: string) {
-    const ok = await borrarFotoInvitado(photoId);
-    if (!ok) return;
-    setGuestPhotos((current) => current.filter((photo) => photo.id !== photoId));
-    setNotice("Foto de invitado eliminada.");
+  async function handleDeleteGuestPhoto({ id, name, uploadedByName }: GuestPhoto) {
+    if (!confirmDialog(`¿Eliminar la foto «${name}» de ${uploadedByName}? No se puede deshacer.`)) return;
+    try {
+      await borrarFotoInvitado(id);
+      setGuestPhotos((current) => current.filter((photo) => photo.id !== id));
+      setNotice("Foto de invitado eliminada.");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "No se pudo eliminar la foto.");
+    }
   }
 
   const internalFiles = archivos.filter((archivo) => archivo.carpeta === carpetaActiva);
@@ -116,6 +126,7 @@ export default function Archivos() {
               <input
                 ref={inputRef}
                 type="file"
+                aria-label="Archivo para subir"
                 className="hidden"
                 onChange={handleInput}
               />
@@ -127,7 +138,7 @@ export default function Archivos() {
           )}
         </div>
         {notice ? (
-          <div className="mt-4 rounded-[18px] border border-[rgba(24,24,23,0.08)] bg-[rgba(255,255,255,0.72)] px-4 py-3 text-sm text-[var(--app-muted)]">
+          <div role="status" className="mt-4 rounded-[18px] border border-[rgba(24,24,23,0.08)] bg-[rgba(255,255,255,0.72)] px-4 py-3 text-sm text-[var(--app-muted)]">
             {notice}
           </div>
         ) : null}
@@ -152,7 +163,7 @@ export default function Archivos() {
                   <FileActions dataUrl={photo.dataUrl} name={photo.name} className="app-button-secondary inline-flex text-sm" />
                   <button
                     type="button"
-                    onClick={() => void handleDeleteGuestPhoto(photo.id)}
+                    onClick={() => void handleDeleteGuestPhoto(photo)}
                     className="app-button-secondary inline-flex text-sm"
                   >
                     Eliminar
@@ -177,7 +188,7 @@ export default function Archivos() {
               <div className="text-sm text-[var(--app-muted)]">Fecha: {archivo.fecha}</div>
               <div className="mt-2 flex flex-wrap gap-2">
                 <FileActions dataUrl={archivo.url} name={archivo.nombre} className="app-button-secondary inline-flex text-sm" />
-                <button onClick={() => borrarArchivo(archivo.id)} className="app-button-secondary text-sm">
+                <button onClick={() => void borrarArchivo(archivo)} className="app-button-secondary text-sm">
                   Borrar
                 </button>
               </div>
