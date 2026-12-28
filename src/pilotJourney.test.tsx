@@ -9,6 +9,7 @@ import ChatAdmin from "./admin/ChatAdmin";
 import Mesas from "./admin/Mesas";
 import Presupuesto from "./admin/Presupuesto";
 import { createEmptyLodgingDraft } from "./application/adminCatalogService";
+import { loadGuestsAdminData } from "./application/adminGuestsService";
 import { getGuestSummary } from "./application/guestSummaryService";
 import type { Guest } from "./domain/guest";
 import Alojamientos from "./pages/Alojamientos";
@@ -157,4 +158,24 @@ it("las plazas de una mesa se pueden vaciar y teclear de nuevo", async () => {
   await type('[aria-label="Plazas de la mesa"]', "8");
   await click("Crear mesa");
   expect((await obtenerMesas()).slice(-1)[0]?.capacidad).toBe(8);
+});
+
+it("abrir el panel de la demo después de confirmar conserva la respuesta y los datos de ejemplo", async () => {
+  await confirmWithCompanion();
+  const { invitados, mesas } = await loadGuestsAdminData();
+  expect(invitados.map((guest) => guest.nombre)).toEqual(["Ana", "Bea", "Ana Luna", "Carlos Ruiz", "María Pérez"]);
+  expect(new Set(invitados.map((guest) => guest.id)).size).toBe(5);
+  expect(mesas).toHaveLength(3);
+  expect((await loadGuestsAdminData()).invitados).toHaveLength(5);
+});
+
+it("el chat no dice que faltan salas mientras se cargan", async () => {
+  const seen: string[] = [];
+  const observer = new MutationObserver(() => seen.push(container.textContent ?? ""));
+  observer.observe(container, { childList: true, subtree: true, characterData: true });
+  await render(<Chat />);
+  observer.disconnect();
+  expect(seen.length).toBeGreaterThan(0);
+  expect(seen.join()).not.toContain("No tienes salas");
+  expect(container.textContent).toContain("General");
 });
