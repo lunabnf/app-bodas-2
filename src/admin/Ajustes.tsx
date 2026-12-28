@@ -1,8 +1,9 @@
 import UnsavedChangesGuard from "../components/UnsavedChangesGuard";
 import { fileDataUrl } from "../services/eventAssetsService";
 import { persistEventAction } from "../services/eventPersistenceService";
+import { saveErrorMessage } from "../lib/saveErrorMessage";
 import { emailHref, phoneHref } from "../lib/contactLinks";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ChangeEvent } from "react";
 import { Link, useParams } from "react-router-dom";
 import { z } from "zod";
 import { getElementById } from "../lib/browser";
@@ -125,7 +126,7 @@ const sectionDefinitions: SettingsSection[] = [
     id: "avanzado",
     title: "Avanzado",
     description: "Datos técnicos y operaciones de mantenimiento básico.",
-    summary: "Slug, exportación y acciones internas.",
+    summary: "Slug y gestión de datos.",
     keywords: ["avanzado", "slug", "exportar", "reiniciar", "tecnico"],
   },
 ] as const;
@@ -163,6 +164,7 @@ export default function Ajustes() {
   const [collapsed, setCollapsed] = useState<Record<SettingsSectionId, boolean>>(buildInitialCollapsedState);
   const [search, setSearch] = useState("");
   const [notice, setNotice] = useState("");
+  const [imageNotice, setImageNotice] = useState({ inputId: "", text: "" });
 
   useEffect(() => {
     setCollapsed(loadCollapsedState());
@@ -219,14 +221,20 @@ export default function Ajustes() {
     applyAppearanceSettings(next);
   }
 
-  async function subirPortada(file: File) {
-    const url = await fileDataUrl(file);
-    updateSettings("portada", url);
-  }
-
-  async function subirImagenInicio(file: File) {
-    const url = await fileDataUrl(file);
-    updateGuestHome("imagenPrincipal", url);
+  async function handleImage(event: ChangeEvent<HTMLInputElement>, apply: (url: string) => void) {
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    if (!file) return;
+    try {
+      if (!file.type.startsWith("image/")) throw new Error("Elige un archivo de imagen.");
+      apply(await fileDataUrl(file));
+      setImageNotice({ inputId: input.id, text: "Imagen cargada. Pulsa «Guardar cambios» para conservarla." });
+    } catch (error) {
+      setImageNotice({ inputId: input.id, text: error instanceof Error ? error.message : "No se pudo leer la imagen." });
+    } finally {
+      // Permite volver a elegir el mismo archivo.
+      input.value = "";
+    }
   }
 
   async function handleSave() {
@@ -238,11 +246,21 @@ export default function Ajustes() {
       setNotice("No se ha guardado: revisa el correo de contacto.");
       return;
     }
-    await persistEventAction(() => {
-      saveWeddingSettingsUnpersisted(settingsDraft);
-      saveAppearanceSettingsUnpersisted(appearanceDraft);
-    });
+    if (settingsDraft.mostrarMesas && settingsDraft.mesasVisibilityMode === "scheduled" && !settingsDraft.mesasPublishAt) {
+      setNotice("No se ha guardado: indica la fecha de apertura de mesas o cambia su visibilidad.");
+      return;
+    }
+    try {
+      await persistEventAction(() => {
+        saveWeddingSettingsUnpersisted(settingsDraft);
+        saveAppearanceSettingsUnpersisted(appearanceDraft);
+      });
+    } catch (error) {
+      setNotice(`No se han guardado los ajustes. ${saveErrorMessage(error, "Inténtalo de nuevo.")}`);
+      return;
+    }
     applyAppearanceSettings(appearanceDraft);
+    setImageNotice({ inputId: "", text: "" });
     setSavedDraft(JSON.stringify([settingsDraft, appearanceDraft]));
     setNotice("Ajustes guardados correctamente.");
   }
@@ -272,43 +290,62 @@ export default function Ajustes() {
     saveCollapsedState(next);
   }
 
+  // Junto a la imagen: el aviso general queda arriba, fuera de la vista en el móvil.
+  function renderImageNotice(inputId: string) {
+    return imageNotice.inputId === inputId
+      ? <p role="status" className="mt-2 text-sm text-[var(--app-muted)]">{imageNotice.text}</p>
+      : null;
+  }
+
   function renderSection(section: SettingsSection) {
     if (section.id === "identidad") {
       return (
         <div className="grid gap-4 md:grid-cols-2">
-          <input
-            type="text"
-            placeholder="Nombre del novio / novia 1"
-            value={settingsDraft.novio}
-            onChange={(event) => updateSettings("novio", event.target.value)}
-            className="p-3"
-          />
-          <input
-            type="text"
-            placeholder="Nombre del novio / novia 2"
-            value={settingsDraft.novia}
-            onChange={(event) => updateSettings("novia", event.target.value)}
-            className="p-3"
-          />
-          <input
-            type="date"
-            value={settingsDraft.fecha}
-            onChange={(event) => updateSettings("fecha", event.target.value)}
-            className="p-3"
-          />
-          <input
-            type="time"
-            value={settingsDraft.hora}
-            onChange={(event) => updateSettings("hora", event.target.value)}
-            className="p-3"
-          />
-          <input
-            type="text"
-            placeholder="Lugar o dirección"
-            value={settingsDraft.ubicacion}
-            onChange={(event) => updateSettings("ubicacion", event.target.value)}
-            className="p-3 md:col-span-2"
-          />
+          <label className="space-y-2">
+            <span className="text-sm font-medium text-[var(--app-muted)]">Nombre del novio / novia 1</span>
+            <input
+              type="text"
+              value={settingsDraft.novio}
+              onChange={(event) => updateSettings("novio", event.target.value)}
+              className="w-full p-3"
+            />
+          </label>
+          <label className="space-y-2">
+            <span className="text-sm font-medium text-[var(--app-muted)]">Nombre del novio / novia 2</span>
+            <input
+              type="text"
+              value={settingsDraft.novia}
+              onChange={(event) => updateSettings("novia", event.target.value)}
+              className="w-full p-3"
+            />
+          </label>
+          <label className="space-y-2">
+            <span className="text-sm font-medium text-[var(--app-muted)]">Fecha de la boda</span>
+            <input
+              type="date"
+              value={settingsDraft.fecha}
+              onChange={(event) => updateSettings("fecha", event.target.value)}
+              className="w-full p-3"
+            />
+          </label>
+          <label className="space-y-2">
+            <span className="text-sm font-medium text-[var(--app-muted)]">Hora de la boda</span>
+            <input
+              type="time"
+              value={settingsDraft.hora}
+              onChange={(event) => updateSettings("hora", event.target.value)}
+              className="w-full p-3"
+            />
+          </label>
+          <label className="space-y-2 md:col-span-2">
+            <span className="text-sm font-medium text-[var(--app-muted)]">Lugar o dirección</span>
+            <input
+              type="text"
+              value={settingsDraft.ubicacion}
+              onChange={(event) => updateSettings("ubicacion", event.target.value)}
+              className="w-full p-3"
+            />
+          </label>
           <label className="space-y-2 md:col-span-2">
             <span className="text-sm font-medium text-[var(--app-muted)]">Mensaje de invitación</span>
             <textarea
@@ -369,11 +406,11 @@ export default function Ajustes() {
                 type="file"
                 accept="image/*"
                 className="hidden"
-                onChange={(event) => {
-                  if (event.target.files?.[0]) subirPortada(event.target.files[0]);
-                }}
+                aria-label="Archivo de portada"
+                onChange={(event) => void handleImage(event, (url) => updateSettings("portada", url))}
               />
             </div>
+            {renderImageNotice("filePortada")}
             {settingsDraft.portada ? (
               <img src={settingsDraft.portada} alt="Portada" className="mt-4 max-h-64 w-full rounded-[22px] object-cover" />
             ) : null}
@@ -493,12 +530,12 @@ export default function Ajustes() {
               type="file"
               accept="image/*"
               className="hidden"
-              onChange={(event) => {
-                if (event.target.files?.[0]) subirImagenInicio(event.target.files[0]);
-              }}
+              aria-label="Archivo de imagen principal"
+              onChange={(event) => void handleImage(event, (url) => updateGuestHome("imagenPrincipal", url))}
             />
           </div>
 
+          {renderImageNotice("fileInicioInvitados")}
           {settingsDraft.guestHome.imagenPrincipal ? (
             <img
               src={settingsDraft.guestHome.imagenPrincipal}
@@ -832,12 +869,8 @@ export default function Ajustes() {
         <div className="rounded-[22px] border border-[var(--app-line)] bg-[rgba(255,255,255,0.72)] p-4">
           <p className="font-semibold">Gestión de datos</p>
           <p className="mt-2 text-sm text-[var(--app-muted)]">
-            Acciones internas de mantenimiento y exportación, preparadas para futura ampliación.
+            Exportar los datos y reiniciar la boda todavía no están disponibles desde el panel.
           </p>
-          <div className="mt-4 flex flex-col gap-3 sm:flex-row">
-            <button className="app-button-secondary">Exportar datos</button>
-            <button className="app-button-primary">Reiniciar boda (vaciar todo)</button>
-          </div>
         </div>
       </div>
     );
