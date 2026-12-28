@@ -532,6 +532,8 @@ export async function activateGuestAccess(guestToken: string): Promise<void> {
 
 type AttendeeInput = {
   name: string;
+  guestToken?: string;
+  newPerson?: boolean;
   tipo: GuestType;
   edad?: number;
   alergias: string[];
@@ -542,6 +544,8 @@ function attendeeInputsFromForms(adults: AdultForm[], children: ChildForm[]): At
   const mappedAdults = adults.map((adult, index) => ({
     name: adult.fullName.trim() || `Adulto ${index + 1}`,
     tipo: "Adulto" as const,
+    ...(adult.guestToken ? { guestToken: adult.guestToken } : {}),
+    ...(adult.newPerson ? { newPerson: true } : {}),
     alergias: adult.allergies,
     ...(adult.customAllergy ? { intolerancias: adult.customAllergy } : {}),
   }));
@@ -549,6 +553,8 @@ function attendeeInputsFromForms(adults: AdultForm[], children: ChildForm[]): At
   const mappedChildren = children.map((child, index) => ({
     name: child.fullName.trim() || `Niño/a ${index + 1}`,
     tipo: "Niño" as const,
+    ...(child.guestToken ? { guestToken: child.guestToken } : {}),
+    ...(child.newPerson ? { newPerson: true } : {}),
     ...(typeof child.age === "number" ? { edad: child.age } : {}),
     alergias: child.allergies,
     ...(child.customAllergy ? { intolerancias: child.customAllergy } : {}),
@@ -621,8 +627,11 @@ export async function processInvitationRsvp(
         cancelledGuestTokens.push(guest.token);
       }
 
+      const unseatedGuest = { ...guest };
+      delete unseatedGuest.mesa;
+      delete unseatedGuest.ceremonySeat;
       return {
-        ...guest,
+        ...unseatedGuest,
         estado: "rechazado" as const,
         personaEstado: "cancelada" as const,
         accessState: "bloqueado" as const,
@@ -645,11 +654,11 @@ export async function processInvitationRsvp(
 
     const nextRecord: InvitationRecord = {
       ...baseRecord,
-      status: baseRecord.responseCount > 0 ? "modificada" : "rechazada",
+      status: "rechazada",
       rejectionReason: input.note?.trim() || "",
       lastNote: input.note?.trim() || "",
       linkedGuestTokens: Array.from(linkedTokens),
-      attendees: baseRecord.attendees.map((attendee) => ({ ...attendee, active: false, personaEstado: "cancelada" })),
+      attendees: baseRecord.attendees.map((attendee) => ({ ...attendee, active: false, personaEstado: "cancelada", accessState: "bloqueado", assignmentState: "sin_asignar" })),
       responseCount: baseRecord.responseCount + 1,
       firstRespondedAt: baseRecord.firstRespondedAt ?? now,
       updatedAt: now,
@@ -708,6 +717,23 @@ export async function processInvitationRsvp(
     .filter((attendee) => attendee.token !== input.holderToken && existingTokens.has(attendee.token))
     .sort((a, b) => Number(b.active) - Number(a.active));
 
+  // Los identificadores persistidos solo son válidos en esta invitación y para su rol/tipo.
+  // Reservarlos antes de emparejar los formularios antiguos por nombre evita duplicados.
+  const explicitTokens = new Set<string>();
+  for (const [index, attendee] of formAttendees.entries()) {
+    const token = attendee.guestToken;
+    if (!token) continue;
+    const isHolder = index === 0 && attendee.tipo === "Adulto";
+    const guest = allGuests.find((entry) => entry.token === token);
+    const valid = isHolder
+      ? token === input.holderToken
+      : token !== input.holderToken && linkedTokens.has(token) && guest?.invitationRole === "acompanante" && guest.invitationToken === input.holderToken && guest.tipo === attendee.tipo;
+    if (!valid || attendee.newPerson || explicitTokens.has(token)) {
+      throw new Error("Hay un asistente que ya no coincide con esta invitación. Recarga antes de guardar.");
+    }
+    explicitTokens.add(token);
+  }
+
   for (let index = 0; index < formAttendees.length; index += 1) {
     const attendee = formAttendees[index];
     if (!attendee) continue;
@@ -718,14 +744,15 @@ export async function processInvitationRsvp(
     let targetToken = isHolder ? input.holderToken : "";
 
     if (!isHolder) {
-      const matchedPrevious = previousCompanions.find(
-        (entry) => normalize(entry.name) === normalize(attendee.name) && entry.tipo === attendee.tipo && !activeGuestTokens.includes(entry.token)
-      );
-      if (matchedPrevious) {
-        targetToken = matchedPrevious.token;
-      } else {
-        targetToken = createId();
-      }
+      const matchedPrevious = !attendee.newPerson && !attendee.guestToken
+        ? previousCompanions.find((entry) => {
+            const guest = allGuests.find((item) => item.token === entry.token);
+            return guest?.invitationToken === input.holderToken && guest.invitationRole === "acompanante" && guest.tipo === attendee.tipo &&
+              (normalize(entry.name) === normalize(attendee.name) || normalize(guest.nombre) === normalize(attendee.name)) &&
+              !activeGuestTokens.includes(entry.token) && !explicitTokens.has(entry.token);
+          })
+        : undefined;
+      targetToken = attendee.guestToken ?? matchedPrevious?.token ?? createId();
     }
 
     const guestIndex = nextGuests.findIndex((guest) => guest.token === targetToken);
@@ -744,7 +771,7 @@ export async function processInvitationRsvp(
       invitationToken: input.holderToken,
       invitationRole: role,
       personaEstado: "confirmada",
-      accessState: getAccessStateForGuest(attendee.tipo, role),
+      accessState: attendee.tipo === "Adulto" && existingGuest?.accessState === "activado" ? "activado" : getAccessStateForGuest(attendee.tipo, role),
       assignmentState: existingGuest?.mesa ? "asignada" : "sin_asignar",
       menuEstado: getMenuStateByType(attendee.tipo),
       ...(attendee.alergias.length > 0 ? { alergias: attendee.alergias } : {}),
@@ -837,6 +864,7 @@ export async function processInvitationRsvp(
     updatedAt: now,
   };
 
+  delete nextRecord.rejectionReason;
   const updatedRecords = records.filter((record) => record.holderToken !== input.holderToken);
   updatedRecords.push(nextRecord);
   writeAllInvitationRecords(updatedRecords);

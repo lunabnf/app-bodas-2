@@ -4,7 +4,8 @@ Demo conjunta sobre develop 8eb13d6 con d805e6d y 231b373. [Validación de Pages
 
 | Prioridad | Responsable | Estado | Entrega y criterio de cierre |
 |---|---|---|---|
-| RSVP · P0 | Codex | Integrado para la demo | Revisar la migración 20261227_001 antes de autorizar su despliegue. No aplicar en staging todavía |
+| RSVP · P0 | Codex | Demo integrada; corrección adicional en revisión | #33 conserva identidad al renombrar y estado de rechazo. [Validación conjunta](docs/validacion-f.md). Revisar la migración 20261227_001 antes del despliegue. No aplicar en staging todavía |
+| Aforo de transporte · P0 | Codex | Pendiente de SQL y pruebas de servidor | Mostrar plazas disponibles sin exponer reservas privadas, rechazar excesos de capacidad (incluida concurrencia). No aplicar SQL remoto sin autorización |
 | Simultaneidad · P0 | Codex | Pruebas locales superadas | Dos sesiones guardan sin perder datos, duplicar mensajes ni sobrescribir una respuesta posterior |
 | A · P0 | Codex | Inventario hecho, comparación exacta pendiente | Comparar definiciones SQL y permisos con Git a partir de una copia verificada. Registrar discrepancias antes de aplicar cambios |
 | B · P0 | Codex y Luis | Ensayo sintético superado | Crear juntos primera copia de staging, preservar la clave por separado y comprobar recuperación y dependencias de Auth |

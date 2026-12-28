@@ -9,6 +9,7 @@ import {
   votarCancion,
   type Cancion,
 } from "../services/musicaService";
+import { obtenerInvitados } from "../services/invitadosService";
 import { obtenerRSVP } from "../services/rsvpService";
 import { processInvitationRsvp } from "../services/invitationWorkflowService";
 
@@ -25,6 +26,8 @@ export type Allergy =
 
 type PersonBase = {
   fullName: string;
+  guestToken?: string;
+  newPerson?: boolean;
   hasAllergy: boolean;
   allergies: Allergy[];
   customAllergy?: string;
@@ -86,10 +89,15 @@ export function syncChildForms(count: number, previous: ChildForm[]): ChildForm[
   return next;
 }
 
-function mapStoredRsvpToForm(existing: GuestRsvp): RsvpFormState {
+async function mapStoredRsvpToForm(existing: GuestRsvp): Promise<RsvpFormState> {
+  // El acompañante puede haber corregido su nombre desde su propia sesión.
+  const guests = await obtenerInvitados();
+  const ownGuest = (token?: string) => guests.find((guest) => token && guest.token === token &&
+    (guest.token === existing.guestToken || guest.invitationToken === existing.guestToken));
   const adults = existing.detalles.slice(0, existing.adultos).map((detail) =>
     cleanPersonBase({
-      fullName: detail.nombre,
+      fullName: ownGuest(detail.guestToken)?.nombre ?? detail.nombre,
+      ...(detail.guestToken ? { guestToken: detail.guestToken } : {}),
       hasAllergy: detail.alergias.length > 0 || Boolean(detail.intolerancias),
       allergies: detail.alergias as Allergy[],
       ...(detail.intolerancias ? { customAllergy: detail.intolerancias } : {}),
@@ -98,7 +106,8 @@ function mapStoredRsvpToForm(existing: GuestRsvp): RsvpFormState {
 
   const children = existing.detalles.slice(existing.adultos).map((detail) =>
     cleanChildForm({
-      fullName: detail.nombre,
+      fullName: ownGuest(detail.guestToken)?.nombre ?? detail.nombre,
+      ...(detail.guestToken ? { guestToken: detail.guestToken } : {}),
       hasAllergy: detail.alergias.length > 0 || Boolean(detail.intolerancias),
       allergies: detail.alergias as Allergy[],
       ...(typeof detail.edad === "number" ? { age: detail.edad } : {}),
@@ -144,7 +153,7 @@ export async function submitGuestRsvp({
   adults,
   children,
   nota,
-}: SubmitGuestRsvpInput): Promise<{ status: "confirmed" | "rejected" }> {
+}: SubmitGuestRsvpInput): Promise<{ status: "confirmed" | "rejected"; activeGuestTokens: string[] }> {
   if (!attending) {
     throw new Error("Debes indicar si asistirás o no.");
   }
@@ -189,7 +198,7 @@ export async function submitGuestRsvp({
     });
   }
 
-  return { status: result.status };
+  return { status: result.status, activeGuestTokens: result.activeGuestTokens };
 }
 
 export async function loadSongsSorted(): Promise<Cancion[]> {

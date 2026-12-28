@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import type { Guest } from "../domain/guest";
 import { guardarInvitados, obtenerInvitados } from "./invitadosService";
 import { activateEventScope, clearEventScope } from "./eventScopeService";
-import { submitGuestRsvp } from "../application/guestParticipationService";
+import { loadGuestRsvpForm, submitGuestRsvp } from "../application/guestParticipationService";
 import { getGuestBudgetSnapshot } from "./guestBudgetService";
 import { guardarMesas, obtenerMesas } from "./mesasService";
 import {
@@ -15,6 +15,7 @@ import {
   processInvitationRsvp,
   reopenInvitation,
   safeRemoveGuestFromInvitation,
+  updateCompanionPersonalData,
 } from "./invitationWorkflowService";
 import { obtenerRSVP } from "./rsvpService";
 
@@ -127,14 +128,16 @@ describe("processInvitationRsvp", () => {
     expect(await obtenerRSVP(holder.token)).toMatchObject({ attending: "no", nota: "Estamos de viaje" });
   });
 
-  it("si cambian de opinión tras rechazar, la invitación queda como modificada", async () => {
+  it("rechazar tras confirmar guarda rechazada en ambos registros", async () => {
     const holder = await seedHolder();
     const base = { holderToken: holder.token, holderName: holder.nombre, children: [] };
 
     await processInvitationRsvp({ ...base, attending: "si", adults: [adult("Ana García")] });
     await processInvitationRsvp({ ...base, attending: "no", adults: [] });
 
-    expect(getInvitationRecordByHolder(holder.token)?.status).toBe("modificada");
+    expect(getInvitationRecordByHolder(holder.token)).toMatchObject({ status: "rechazada", responseCount: 2 });
+    expect(await obtenerRSVP(holder.token)).toMatchObject({ attending: "no", invitationStatus: "rechazada" });
+    expect(await reopenInvitation(holder.token)).toBe(true);
   });
 
   it("no crea titulares inexistentes fuera del modo demo", async () => {
@@ -320,6 +323,59 @@ describe("respuestas repetidas", () => {
     expect(second.activeGuestTokens).toEqual(first.activeGuestTokens);
     expect(await obtenerInvitados()).toHaveLength(2);
     expect(getInvitationRecordByHolder(holder.token)).toMatchObject({ status: "modificada", responseCount: 2 });
+  });
+
+  it("corrige el nombre de adultos y niños desde el formulario conservando identidad y mesa", async () => {
+    const holder = await seedHolder();
+    const base = { holderToken: holder.token, holderName: holder.nombre, attending: "si" as const };
+    const first = await processInvitationRsvp({ ...base, adults: [adult("Ana García"), adult("Luis Perez")], children: [adult("Belen")] });
+    const [, companionToken, childToken] = first.activeGuestTokens;
+    await guardarInvitados((await obtenerInvitados()).map((g) => g.token === companionToken ? { ...g, mesa: "1", assignmentState: "asignada", accessState: "activado" } : g));
+    await guardarMesas([{ id: "1", nombre: "Mesa 1", tipoMesa: "redonda", capacidad: 8, orden: 0, templateCategory: "personalizado", collapsed: false, invitadosTokens: [companionToken!], captainToken: companionToken! }]);
+    const form = (await loadGuestRsvpForm(holder.token))!;
+    expect(form.adults[1]?.guestToken).toBe(companionToken);
+    expect(form.children[0]?.guestToken).toBe(childToken);
+    form.adults[1]!.fullName = "Luis Pérez";
+    form.children[0]!.fullName = "Belén";
+    const result = await processInvitationRsvp({ ...base, adults: form.adults, children: form.children });
+    expect(result.activeGuestTokens).toEqual(first.activeGuestTokens);
+    expect(await obtenerInvitados()).toHaveLength(3);
+    expect((await obtenerInvitados()).find((g) => g.token === companionToken)).toMatchObject({ nombre: "Luis Pérez", mesa: "1", accessState: "activado" });
+    expect((await obtenerMesas())[0]).toMatchObject({ invitadosTokens: [companionToken], captainToken: companionToken });
+    expect((await obtenerRSVP(holder.token))?.detalles[2]).toMatchObject({ nombre: "Belén", guestToken: childToken });
+  });
+
+  it("si el acompañante corrige su propio nombre, el titular lo ve sin crear otra ficha", async () => {
+    const holder = await seedHolder();
+    const base = { holderToken: holder.token, holderName: holder.nombre, attending: "si" as const, children: [] };
+    const first = await processInvitationRsvp({ ...base, adults: [adult("Ana García"), adult("Luis Perez")] });
+    const token = first.activeGuestTokens[1]!;
+    await updateCompanionPersonalData({ guestToken: token, nombre: "Luis Pérez", alergias: [] });
+    const form = (await loadGuestRsvpForm(holder.token))!;
+    expect(form.adults[1]).toMatchObject({ fullName: "Luis Pérez", guestToken: token });
+    await processInvitationRsvp({ ...base, adults: form.adults });
+    expect(await obtenerInvitados()).toHaveLength(2);
+    expect((await obtenerInvitados()).find((g) => g.token === token)?.nombre).toBe("Luis Pérez");
+  });
+
+  it("una sustitución explícita no recicla el enlace ni el asiento de la persona sustituida", async () => {
+    const holder = await seedHolder();
+    const base = { holderToken: holder.token, holderName: holder.nombre, attending: "si" as const, children: [] };
+    const first = await processInvitationRsvp({ ...base, adults: [adult("Ana García"), adult("Luis Perez")] });
+    const result = await processInvitationRsvp({ ...base, adults: [adult("Ana García"), { ...adult("Luis Perez"), newPerson: true }] });
+    expect(result.activeGuestTokens[1]).not.toBe(first.activeGuestTokens[1]);
+    expect(result.cancelledGuestTokens).toContain(first.activeGuestTokens[1]);
+  });
+
+  it("rechaza tokens ajenos o repetidos sin modificar la invitación", async () => {
+    const holder = await seedHolder();
+    const base = { holderToken: holder.token, holderName: holder.nombre, attending: "si" as const, children: [] };
+    const first = await processInvitationRsvp({ ...base, adults: [adult("Ana García"), adult("Luis Perez")] });
+    const token = first.activeGuestTokens[1]!;
+    const before = await obtenerInvitados();
+    await expect(processInvitationRsvp({ ...base, adults: [adult("Ana García"), { ...adult("Otro"), guestToken: "ajeno" }] })).rejects.toThrow();
+    await expect(processInvitationRsvp({ ...base, adults: [adult("Ana García"), { ...adult("Luis Pérez"), guestToken: token }, { ...adult("Otro"), guestToken: token }] })).rejects.toThrow();
+    expect(await obtenerInvitados()).toEqual(before);
   });
 
   it("quitar un acompañante al reconfirmar lo cancela y le bloquea el acceso", async () => {
