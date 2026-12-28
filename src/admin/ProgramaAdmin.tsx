@@ -2,6 +2,7 @@ import UnsavedChangesGuard from "../components/UnsavedChangesGuard";
 import AdminDisclosure from "../components/AdminDisclosure";
 import { persistentAction } from "../services/eventPersistenceService";
 import { useMemo, useState } from "react";
+import { confirmDialog } from "../lib/browser";
 import type { WeddingProgramDocument, WeddingProgramItem } from "../domain/program";
 import {
   createEmptyProgramItem,
@@ -86,6 +87,8 @@ export default function ProgramaAdmin() {
   }
 
   function handleDeleteEvent(itemId: string) {
+    const title = document.items.find((item) => item.id === itemId)?.titulo.trim() || "este evento";
+    if (!confirmDialog(`¿Eliminar ${title} del programa?`)) return;
     const nextDocument: WeddingProgramDocument = {
       ...document,
       items: document.items

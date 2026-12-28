@@ -319,25 +319,42 @@ export function createEmptyGestionTask(order: number): GestionTask {
   };
 }
 
+/** Orden de la agenda: por fecha y, con la misma fecha o sin ella, el que elijan los novios. */
+export function sortPhaseTasks(tasks: GestionTask[], phase: GestionTaskPhase): GestionTask[] {
+  return tasks
+    .filter((task) => task.phase === phase)
+    .sort((a, b) => (a.dueDate || "9999-99-99").localeCompare(b.dueDate || "9999-99-99") || a.order - b.order);
+}
+
+/** Tarea con la que se intercambia al subir o bajar. No hay si la fecha ya decide el orden. */
+export function getMoveTarget(
+  tasks: GestionTask[],
+  taskId: string,
+  direction: "up" | "down"
+): GestionTask | null {
+  const current = tasks.find((task) => task.id === taskId);
+  if (!current) return null;
+  const siblings = sortPhaseTasks(tasks, current.phase);
+  const target = siblings[siblings.indexOf(current) + (direction === "up" ? -1 : 1)];
+  return target && (target.dueDate || "") === (current.dueDate || "") ? target : null;
+}
+
 export function moveGestionTask(
   tasks: GestionTask[],
   taskId: string,
   direction: "up" | "down"
 ) {
-  const index = tasks.findIndex((task) => task.id === taskId);
-  if (index === -1) return tasks;
-
-  const targetIndex = direction === "up" ? index - 1 : index + 1;
-  if (targetIndex < 0 || targetIndex >= tasks.length) return tasks;
-
-  const next = [...tasks];
-  const current = next[index];
-  const target = next[targetIndex];
+  const current = tasks.find((task) => task.id === taskId);
+  const target = getMoveTarget(tasks, taskId, direction);
   if (!current || !target) return tasks;
 
-  next[index] = target;
-  next[targetIndex] = current;
-  return next.map((task, order) => ({ ...task, order }));
+  return tasks
+    .map((task) => {
+      if (task.id === current.id) return target;
+      if (task.id === target.id) return current;
+      return task;
+    })
+    .map((task, order) => ({ ...task, order }));
 }
 
 export function getGestionPhaseLabel(phase: GestionTaskPhase) {
