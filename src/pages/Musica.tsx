@@ -260,6 +260,7 @@ export default function Musica() {
         <div className="grid gap-4 lg:grid-cols-2">
           <input
             type="text"
+            aria-label="Título de la canción"
             placeholder="Título de la canción"
             value={title}
             onChange={(event) => setTitle(event.target.value)}
@@ -267,6 +268,7 @@ export default function Musica() {
           />
           <input
             type="text"
+            aria-label="Artista"
             placeholder="Artista"
             value={artist}
             onChange={(event) => setArtist(event.target.value)}
@@ -274,6 +276,7 @@ export default function Musica() {
           />
           <input
             type="url"
+            aria-label="Enlace opcional (Spotify, YouTube...)"
             placeholder="Enlace opcional (Spotify, YouTube...)"
             value={url}
             onChange={(event) => setUrl(event.target.value)}

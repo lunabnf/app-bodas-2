@@ -229,6 +229,7 @@ export default function ChatPage() {
                     rows={3}
                     value={draft}
                     onChange={(event) => setDraft(event.target.value)}
+                    aria-label="Tu mensaje"
                     placeholder="Escribe tu mensaje..."
                     className="w-full resize-none p-3"
                   />

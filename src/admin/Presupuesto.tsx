@@ -326,10 +326,12 @@ export default function Presupuesto() {
           <input
             value={search}
             onChange={(event) => setSearch(event.target.value)}
+            aria-label="Buscar concepto o nota"
             placeholder="Buscar concepto o nota"
             className="w-full rounded-xl border border-[var(--app-line)] bg-[rgba(255,255,255,0.86)] px-3 py-2"
           />
           <select
+            aria-label="Filtrar por categoría"
             value={categoryFilter}
             onChange={(event) => setCategoryFilter(event.target.value as "todos" | BudgetItem["category"])}
             className="w-full rounded-xl border border-[var(--app-line)] bg-[rgba(255,255,255,0.86)] px-3 py-2"
@@ -342,6 +344,7 @@ export default function Presupuesto() {
             ))}
           </select>
           <select
+            aria-label="Filtrar por tipo"
             value={typeFilter}
             onChange={(event) => setTypeFilter(event.target.value as "todos" | BudgetItem["type"])}
             className="w-full rounded-xl border border-[var(--app-line)] bg-[rgba(255,255,255,0.86)] px-3 py-2"
@@ -351,6 +354,7 @@ export default function Presupuesto() {
             <option value="variable">Variables</option>
           </select>
           <select
+            aria-label="Filtrar por alertas"
             value={alertFilter}
             onChange={(event) => setAlertFilter(event.target.value as "todos" | "alertas")}
             className="w-full rounded-xl border border-[var(--app-line)] bg-[rgba(255,255,255,0.86)] px-3 py-2"
@@ -588,11 +592,12 @@ export default function Presupuesto() {
 
             <div className="mt-4 flex items-center gap-2 text-sm text-[var(--app-muted)]">
               <input
+                id={`budget-active-${item.id}`}
                 type="checkbox"
                 checked={item.active}
                 onChange={() => handleItemChange(item.id, { active: !item.active })}
               />
-              <label>Concepto activo</label>
+              <label htmlFor={`budget-active-${item.id}`}>Concepto activo</label>
             </div>
             </details>
           </article>

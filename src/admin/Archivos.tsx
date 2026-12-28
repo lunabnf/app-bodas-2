@@ -79,10 +79,11 @@ export default function Archivos() {
 
       <div className="app-surface-soft admin-overview-stat px-3 py-2">
         <div>
-          <label className="mb-2 block text-sm font-medium text-[var(--app-muted)]">
+          <label htmlFor="active-folder" className="mb-2 block text-sm font-medium text-[var(--app-muted)]">
             Carpeta activa
           </label>
           <select
+            id="active-folder"
             value={carpetaActiva}
             onChange={(event) => setCarpetaActiva(event.target.value as (typeof CARPETAS_BASE)[number])}
             className="w-full p-3"

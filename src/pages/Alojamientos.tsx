@@ -14,6 +14,7 @@ import {
 import { DEV_OPEN_PUBLIC_WEDDING, resolvePublicGuestSession } from "../services/devAccessService";
 import { useAuth } from "../store/useAuth";
 import EmptyState from "../components/EmptyState";
+import { formatDecimal } from "../lib/formatNumber";
 // The RPC records guest activity atomically with the mutation.
 const registrarActividad = (...args: Parameters<typeof registrarActividadUnpersisted>) =>
   supabaseConfig.enabled ? Promise.resolve() : registrarActividadUnpersisted(...args);
@@ -184,10 +185,10 @@ export default function AlojamientosPage() {
 
                   <div className="mt-4 flex flex-wrap gap-2 text-xs uppercase tracking-[0.14em] text-[var(--app-muted)]">
                     {typeof item.distanciaKm === "number" ? (
-                      <span className="rounded-full border border-[var(--app-line)] px-3 py-2">{item.distanciaKm} km</span>
+                      <span className="rounded-full border border-[var(--app-line)] px-3 py-2">{formatDecimal(item.distanciaKm)} km</span>
                     ) : null}
                     {typeof item.precioDesde === "number" ? (
-                      <span className="rounded-full border border-[var(--app-line)] px-3 py-2">Desde {item.precioDesde} EUR</span>
+                      <span className="rounded-full border border-[var(--app-line)] px-3 py-2">Desde {formatDecimal(item.precioDesde)} EUR</span>
                     ) : null}
                   </div>
 
