@@ -52,7 +52,9 @@ const guestOf = async (token: string) => (await obtenerInvitados()).find((guest)
 async function seatWithCaptain(token: string) {
   await guardarInvitados(
     (await obtenerInvitados()).map((guest) =>
-      guest.token === token ? { ...guest, mesa: "1", assignmentState: "asignada" as const } : guest
+      guest.token === token
+        ? { ...guest, mesa: "1", assignmentState: "asignada" as const, accessState: "activado" as const }
+        : guest
     )
   );
   await guardarMesas([
@@ -87,7 +89,7 @@ describe("corregir el nombre de un acompañante", () => {
     await submit(await loadForm());
 
     expect(await obtenerInvitados()).toHaveLength(2);
-    expect(await guestOf(token)).toMatchObject({ nombre: "Luis Pérez", mesa: "1", estado: "confirmado" });
+    expect(await guestOf(token)).toMatchObject({ nombre: "Luis Pérez", mesa: "1", estado: "confirmado", accessState: "activado" });
     expect((await obtenerMesas())[0]).toMatchObject({ invitadosTokens: [token], captainToken: token });
     expect(evaluateGuestPublicAccessByToken(token).allowed).toBe(true);
   });

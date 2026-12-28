@@ -99,6 +99,7 @@ export default function ConfirmarAsistencia() {
   const [children, setChildren] = useState<ChildForm[]>([]);
   const [nota, setNota] = useState("");
   const [submitted, setSubmitted] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [submitError, setSubmitError] = useState("");
   const [finalStatus, setFinalStatus] = useState<"confirmed" | "rejected" | null>(null);
   const [companionName, setCompanionName] = useState("");
@@ -264,8 +265,9 @@ export default function ConfirmarAsistencia() {
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!effectiveGuest) return;
+    if (!effectiveGuest || saving) return;
     setSubmitError("");
+    setSaving(true);
     try {
       const result = await submitGuestRsvp({
         invitado: effectiveGuest,
@@ -283,6 +285,8 @@ export default function ConfirmarAsistencia() {
       setTimeout(() => setSubmitted(false), 3000);
     } catch (error) {
       setSubmitError(error instanceof Error ? error.message : "No se pudo enviar el RSVP.");
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -653,8 +657,11 @@ export default function ConfirmarAsistencia() {
             )}
 
             <div>
-              <label className="block text-sm text-[var(--app-muted)] mb-1">Nota adicional</label>
+              <label htmlFor="rsvp-note" className="block text-sm text-[var(--app-muted)] mb-1">
+                {attending === "no" ? "Motivo de no asistencia" : "Nota adicional"}
+              </label>
               <textarea
+                id="rsvp-note"
                 value={nota}
                 onChange={(e) => setNota(e.target.value)}
                 className="w-full p-3"
@@ -669,9 +676,10 @@ export default function ConfirmarAsistencia() {
             <div className="pt-2">
               <button
                 type="submit"
+                disabled={saving}
                 className="app-button-primary w-full text-center"
               >
-                Enviar confirmación
+                {saving ? "Guardando…" : "Enviar confirmación"}
               </button>
               {submitted ? (
                 <p className="text-center text-sm text-emerald-600 mt-2">
@@ -679,7 +687,7 @@ export default function ConfirmarAsistencia() {
                 </p>
               ) : null}
               {submitError ? (
-                <p className="mt-2 text-center text-sm text-red-500">{submitError}</p>
+                <p role="alert" className="mt-2 text-center text-sm text-red-500">{submitError}</p>
               ) : null}
             </div>
           </form>

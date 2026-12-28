@@ -815,7 +815,10 @@ export async function processInvitationRsvp(
       invitationToken: input.holderToken,
       invitationRole: role,
       personaEstado: "confirmada",
-      accessState: getAccessStateForGuest(attendee.tipo, role),
+      accessState:
+        attendee.tipo === "Adulto" && existingGuest?.accessState === "activado"
+          ? "activado"
+          : getAccessStateForGuest(attendee.tipo, role),
       assignmentState: existingGuest?.mesa ? "asignada" : "sin_asignar",
       menuEstado: getMenuStateByType(attendee.tipo),
       ...(attendee.alergias.length > 0 ? { alergias: attendee.alergias } : {}),
