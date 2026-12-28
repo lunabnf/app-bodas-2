@@ -15,7 +15,6 @@ import { getWeddingSettings, isMesasPublishedForGuests } from "../services/weddi
 import { obtenerActividad } from "../services/actividadService";
 import { obtenerInvitados } from "../services/invitadosService";
 import { obtenerMesas } from "../services/mesasService";
-import { obtenerTodosLosRSVP } from "../services/rsvpService";
 
 export type WeddingInsights = {
   totalInvitados: number;
@@ -95,7 +94,6 @@ export async function loadWeddingInsights(): Promise<WeddingInsights> {
   const [
     guests,
     mesas,
-    rsvps,
     actividad,
     lodgingRequests,
     transportRequests,
@@ -104,7 +102,6 @@ export async function loadWeddingInsights(): Promise<WeddingInsights> {
   ] = await Promise.all([
     obtenerInvitados(),
     obtenerMesas(),
-    obtenerTodosLosRSVP(),
     obtenerActividad(),
     obtenerSolicitudesAlojamiento(),
     obtenerSolicitudesTransporte(),
@@ -136,7 +133,8 @@ export async function loadWeddingInsights(): Promise<WeddingInsights> {
     ceremoniaSinAsignar: countWithoutCeremonySeat(confirmados),
     mesasAsignadas: mesas.filter((mesa) => mesa.invitadosTokens.length > 0).length,
     mesasTotal: mesas.length,
-    rsvpRespondidos: rsvps.length,
+    // Personas, como en Invitados: una sola respuesta puede incluir a varias.
+    rsvpRespondidos: guests.filter((guest) => guest.estado !== "pendiente").length,
     actividadReciente: actividad.filter((item) => Date.now() - item.timestamp <= 1000 * 60 * 60 * 24).length,
     presupuesto,
     presupuestoResumen: budgetOverview,

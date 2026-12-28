@@ -388,7 +388,7 @@ export default function Gestion({ initialTab = "general" }: GestionProps) {
       metric: `${rsvpProgress}%`,
       description:
         totalGuests > 0
-          ? `${rsvpResponses} respuestas recibidas de ${totalGuests} invitados`
+          ? `Han respondido ${rsvpResponses} de ${totalGuests} invitados`
           : "Las respuestas aparecerán aquí cuando prepares las invitaciones.",
       to: `${adminBasePath}/invitados`,
       action: "Ver RSVP en invitados",

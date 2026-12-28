@@ -22,6 +22,7 @@ import {
   isAssignableGuest,
   setTableCaptain as setTableCaptainUnpersisted,
 } from "../application/adminSeatingService";
+import { getAttendeesWithNeeds, getDietaryNeeds } from "../application/dietaryNeeds";
 import { canReopenInvitation } from "../services/invitationWorkflowService";
 
 const assignGuestToTable = persistentAction(assignGuestToTableUnpersisted);
@@ -112,6 +113,14 @@ export default function Invitados() {
   const responseRate =
     invitados.length === 0 ? 0 : Math.round(((invitados.length - pendingCount) / invitados.length) * 100);
 
+  const attendeesWithNeeds = getAttendeesWithNeeds(invitados);
+  const needsText = (guest: Guest) => {
+    const needs = getDietaryNeeds(guest);
+    return needs.length > 0 ? (
+      <p className="mt-1 text-sm font-medium text-amber-800">Alergias y dietas: {needs.join(", ")}</p>
+    ) : null;
+  };
+
   const abrirModal = () => {
     setSeatingError("");
     setNuevoInvitado(createEmptyGuestDraft());
@@ -200,6 +209,22 @@ export default function Invitados() {
         ))}
       </section>
 
+      {attendeesWithNeeds.length > 0 ? (
+        <AdminDisclosure
+          title="Alergias y dietas"
+          hint={`${attendeesWithNeeds.length} ${attendeesWithNeeds.length === 1 ? "persona" : "personas"} de las que asistirán`}
+        >
+          <ul className="space-y-2 text-sm">
+            {attendeesWithNeeds.map((guest) => (
+              <li key={guest.token}>
+                <strong>{guest.nombre}</strong>
+                {`: ${getDietaryNeeds(guest).join(", ")} · ${mesas.find((mesa) => mesa.id === guest.mesa)?.nombre ?? "Sin mesa"}`}
+              </li>
+            ))}
+          </ul>
+        </AdminDisclosure>
+      ) : null}
+
       <section className="app-surface-soft overflow-hidden">
         <div className="flex flex-wrap items-center gap-2 border-b border-[var(--app-line)] p-2">
           <span className="text-sm text-[var(--app-muted)]">{invitadosFiltrados.length} personas</span>
@@ -256,6 +281,7 @@ export default function Invitados() {
                     <div>
                       <p className="font-semibold">{inv.nombre}</p>
                       <p className="mt-1 text-sm text-[var(--app-muted)]">{inv.grupo || inv.grupoTipo.replace(/_/g, " ")}</p>
+                      {needsText(inv)}
                     </div>
                     <span className="rounded-full border border-[var(--app-line)] px-3 py-1 text-xs capitalize text-[var(--app-muted)]">
                       {guestStatusLabel(inv)}
@@ -316,6 +342,7 @@ export default function Invitados() {
                       <td>
                         <p className="font-semibold">{inv.nombre}</p>
                         <p className="mt-1 text-xs text-[var(--app-muted)]">{inv.tipo}</p>
+                        {needsText(inv)}
                       </td>
                       <td>{inv.grupo || inv.grupoTipo.replace(/_/g, " ")}</td>
                       <td>

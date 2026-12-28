@@ -174,7 +174,7 @@ export default function ChatAdmin() {
                 key={room.id}
                 className={`rounded-[20px] border p-4 ${
                   room.id === selectedRoomId
-                    ? "border-[var(--app-ink)] bg-[var(--app-ink)] text-white"
+                    ? "border-[var(--app-ink)] bg-[var(--app-ink)] text-[#f8f7f3]"
                     : "border-[var(--app-line)] bg-white/72"
                 }`}
               >
@@ -184,10 +184,10 @@ export default function ChatAdmin() {
                   className="w-full text-left"
                 >
                   <div className="font-semibold">{room.name}</div>
-                  <div className={`mt-1 text-sm ${room.id === selectedRoomId ? "text-white/80" : "text-[var(--app-muted)]"}`}>
+                  <div className={`mt-1 text-sm ${room.id === selectedRoomId ? "text-[#d8d6cf]" : "text-[var(--app-muted)]"}`}>
                     {room.description || "Sin descripción"}
                   </div>
-                  <div className={`mt-2 text-xs uppercase tracking-[0.14em] ${room.id === selectedRoomId ? "text-white/70" : "text-[var(--app-muted)]"}`}>
+                  <div className={`mt-2 text-xs uppercase tracking-[0.14em] ${room.id === selectedRoomId ? "text-[#d8d6cf]" : "text-[var(--app-muted)]"}`}>
                     {describeRoomAudience(room)}
                   </div>
                 </button>
@@ -195,7 +195,7 @@ export default function ChatAdmin() {
                   <button
                     type="button"
                     onClick={() => void handleDeleteRoom(room.id)}
-                    className={`mt-3 text-sm ${room.id === selectedRoomId ? "text-white/80" : "text-red-600"}`}
+                    className={`mt-3 text-sm ${room.id === selectedRoomId ? "text-[#d8d6cf]" : "text-red-600"}`}
                   >
                     Eliminar sala
                   </button>
@@ -357,11 +357,11 @@ export default function ChatAdmin() {
                           key={message.id}
                           className={`rounded-[20px] border px-4 py-3 ${
                             message.authorType === "admin"
-                              ? "ml-auto max-w-[80%] border-[var(--app-ink)] bg-[var(--app-ink)] text-white"
+                              ? "ml-auto max-w-[80%] border-[var(--app-ink)] bg-[var(--app-ink)] text-[#f8f7f3]"
                               : "max-w-[80%] border-[var(--app-line)] bg-white/75"
                           }`}
                         >
-                          <div className={`text-xs uppercase tracking-[0.14em] ${message.authorType === "admin" ? "text-white/70" : "text-[var(--app-muted)]"}`}>
+                          <div className={`text-xs uppercase tracking-[0.14em] ${message.authorType === "admin" ? "text-[#d8d6cf]" : "text-[var(--app-muted)]"}`}>
                             {message.authorName} · {formatChatDate(message.createdAt)}
                           </div>
                           <p className="mt-2 whitespace-pre-wrap text-sm leading-6">

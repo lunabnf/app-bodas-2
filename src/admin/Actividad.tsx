@@ -202,12 +202,12 @@ export default function ActividadAdmin() {
         <article className="app-surface-soft admin-overview-stat px-3 py-2">
           <p className="text-sm text-[var(--app-muted)]">Confirmaciones</p>
           <p className="mt-1 text-2xl font-semibold">{metrics.confirmados}</p>
-          <p className="mt-1 text-xs text-[var(--app-muted)]">Invitados que asistirán</p>
+          <p className="mt-1 text-xs text-[var(--app-muted)]">Respuestas que asistirán</p>
         </article>
         <article className="app-surface-soft admin-overview-stat px-3 py-2">
           <p className="text-sm text-[var(--app-muted)]">Rechazos</p>
           <p className="mt-1 text-2xl font-semibold">{metrics.rechazados}</p>
-          <p className="mt-1 text-xs text-[var(--app-muted)]">Invitados que no asistirán</p>
+          <p className="mt-1 text-xs text-[var(--app-muted)]">Respuestas que no asistirán</p>
         </article>
         <article className="app-surface-soft admin-overview-stat px-3 py-2">
           <p className="text-sm text-[var(--app-muted)]">Plazas transporte</p>
@@ -215,9 +215,9 @@ export default function ActividadAdmin() {
           <p className="mt-1 text-xs text-[var(--app-muted)]">Solicitadas por invitados</p>
         </article>
         <article className="app-surface-soft admin-overview-stat px-3 py-2">
-          <p className="text-sm text-[var(--app-muted)]">RSVP con alergias</p>
+          <p className="text-sm text-[var(--app-muted)]">Alergias y dietas</p>
           <p className="mt-1 text-2xl font-semibold">{metrics.totalConAlergias}</p>
-          <p className="mt-1 text-xs text-[var(--app-muted)]">Dietas e intolerancias</p>
+          <p className="mt-1 text-xs text-[var(--app-muted)]">Personas que asistirán. Detalle en Invitados</p>
         </article>
       </section>
 
