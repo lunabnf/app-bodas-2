@@ -27,6 +27,7 @@ const Desplazamientos = lazy(() => import("./pages/Desplazamientos"));
 const Alojamientos = lazy(() => import("./pages/Alojamientos"));
 const Mesas = lazy(() => import("./pages/Mesas"));
 const CountdownPage = lazy(() => import("./pages/Countdown"));
+const Contacto = lazy(() => import("./pages/Contacto"));
 const Musica = lazy(() => import("./pages/Musica"));
 const Fotos = lazy(() => import("./pages/Fotos"));
 const ChatPage = lazy(() => import("./pages/Chat"));
@@ -146,7 +147,7 @@ function Root() {
           <Route path="/w/:slug/chat" element={<ChatPage />} />
           <Route path="/w/:slug/musica" element={<Musica />} />
           <Route path="/w/:slug/fotos" element={<Fotos />} />
-          <Route path="/w/:slug/contacto" element={<div>Contacto</div>} />
+          <Route path="/w/:slug/contacto" element={<Contacto />} />
           <Route path="/w/:slug/countdown" element={<CountdownPage />} />
           <Route path="/evento/:slug/rsvp/:token" element={<IdentificarInvitado />} />
         </Route>

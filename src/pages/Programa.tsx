@@ -89,13 +89,10 @@ export default function Programa() {
         <div className="app-surface p-5 sm:p-6">
           <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-[24px] border border-[var(--app-line)] bg-[rgba(255,255,255,0.66)] px-4 py-4 sm:px-5">
             <div>
-              <p className="text-xs uppercase tracking-[0.14em] text-[var(--app-muted)]">Timeline del día</p>
+              <p className="text-xs uppercase tracking-[0.14em] text-[var(--app-muted)]">Horario del día</p>
               <p className="mt-1 text-sm text-[var(--app-muted)]">
-                {eventos.length} momento(s) visibles para invitados
+                {eventos.length === 1 ? "1 momento" : `${eventos.length} momentos`}
               </p>
-            </div>
-            <div className="rounded-full border border-[var(--app-line)] bg-white/80 px-4 py-2 text-xs uppercase tracking-[0.14em] text-[var(--app-muted)]">
-              Ordenado por admin
             </div>
           </div>
 

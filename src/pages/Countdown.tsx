@@ -1,20 +1,23 @@
 import { useEffect, useMemo, useState } from "react";
+import { useParams } from "react-router-dom";
+import EmptyState from "../components/EmptyState";
+import { demoWeddingTime, getDemoWeddingDate } from "../eventSite/demoWedding";
 import { getWeddingSettings } from "../services/weddingSettingsService";
 
-/**
- * Cuenta atrás a la fecha de la boda.
- * Lee la fecha desde localStorage("wedding.date") en ISO (p. ej. "2025-08-02T18:00:00")
- * y si no existe, usa un valor por defecto.
- */
+type Target = { date: Date; label: string };
 
-function readTargetDate(): Date {
-  const { fecha, hora } = getWeddingSettings();
-  if (fecha && hora) {
-    const iso = `${fecha}T${hora}:00`;
-    const d = new Date(iso);
-    if (!Number.isNaN(d.getTime())) return d;
-  }
-  return new Date("2025-08-02T18:00:00");
+/** Fecha de los ajustes de la boda. Sin fecha, la demo usa la suya y una boda real no muestra ninguna. */
+function readTarget(isDemoWedding: boolean): Target | null {
+  const settings = getWeddingSettings();
+  const useDemoDate = !settings.fecha && isDemoWedding;
+  const day = useDemoDate ? getDemoWeddingDate() : settings.fecha;
+  const time = settings.hora || (useDemoDate ? demoWeddingTime : "");
+  const date = new Date(`${day}T${time || "00:00"}:00`);
+  if (!day || Number.isNaN(date.getTime())) return null;
+  return {
+    date,
+    label: date.toLocaleString("es-ES", { dateStyle: "long", ...(time ? { timeStyle: "short" } : {}) }),
+  };
 }
 
 function pad(n: number): string {
@@ -22,7 +25,25 @@ function pad(n: number): string {
 }
 
 export default function CountdownPage() {
-  const [target] = useState<Date>(() => readTargetDate());
+  const { slug } = useParams();
+  const [target] = useState(() => readTarget(slug === "demo"));
+
+  if (!target) {
+    return (
+      <div className="max-w-4xl mx-auto px-4 py-6">
+        <h1 className="text-2xl font-semibold mb-3">Cuenta atrás</h1>
+        <EmptyState
+          eyebrow="Próximamente"
+          title="Fecha por confirmar"
+          description="La cuenta atrás empezará cuando los novios publiquen la fecha de la boda."
+        />
+      </div>
+    );
+  }
+  return <Countdown target={target} />;
+}
+
+function Countdown({ target }: { target: Target }) {
   const [now, setNow] = useState<Date>(() => new Date());
 
   // Tick por segundo
@@ -32,7 +53,7 @@ export default function CountdownPage() {
   }, []);
 
   const diff = useMemo(() => {
-    const ms = Math.max(0, target.getTime() - now.getTime());
+    const ms = Math.max(0, target.date.getTime() - now.getTime());
     const totalSeconds = Math.floor(ms / 1000);
     const days = Math.floor(totalSeconds / 86400);
     const hours = Math.floor((totalSeconds % 86400) / 3600);
@@ -46,7 +67,7 @@ export default function CountdownPage() {
       <h1 className="text-2xl font-semibold mb-3">Cuenta atrás</h1>
 
       <p className="mb-4 text-sm opacity-80">
-        Fecha de la boda: {target.toLocaleString()}
+        Fecha de la boda: {target.label}
       </p>
 
       <section className="flex flex-wrap gap-3">
@@ -55,10 +76,6 @@ export default function CountdownPage() {
         <Box label="Minutos" value={pad(diff.minutes)} />
         <Box label="Segundos" value={pad(diff.seconds)} />
       </section>
-
-      <p className="mt-4 text-xs opacity-70">
-        Consejo: esta fecha se guarda en el navegador. Si cambias de dispositivo, vuelve a fijarla.
-      </p>
     </div>
   );
 }
