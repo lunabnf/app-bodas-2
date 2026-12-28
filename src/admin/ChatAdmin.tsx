@@ -221,8 +221,9 @@ export default function ChatAdmin() {
 
             <div className="mt-4 grid gap-4 md:grid-cols-2">
               <div className="md:col-span-2">
-                <label className="mb-2 block text-sm font-medium">Nombre</label>
+                <label htmlFor="room-name" className="mb-2 block text-sm font-medium">Nombre</label>
                 <input
+                  id="room-name"
                   value={form.name}
                   onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))}
                   className="w-full p-3"
@@ -231,8 +232,9 @@ export default function ChatAdmin() {
               </div>
 
               <div className="md:col-span-2">
-                <label className="mb-2 block text-sm font-medium">Descripción</label>
+                <label htmlFor="room-description" className="mb-2 block text-sm font-medium">Descripción</label>
                 <textarea
+                  id="room-description"
                   rows={3}
                   value={form.description}
                   onChange={(event) => setForm((current) => ({ ...current, description: event.target.value }))}
@@ -242,8 +244,9 @@ export default function ChatAdmin() {
               </div>
 
               <div>
-                <label className="mb-2 block text-sm font-medium">Acceso</label>
+                <label htmlFor="room-audience" className="mb-2 block text-sm font-medium">Acceso</label>
                 <select
+                  id="room-audience"
                   value={form.audience}
                   onChange={(event) =>
                     setForm((current) => ({
@@ -264,8 +267,9 @@ export default function ChatAdmin() {
               {form.audience === "age_range" ? (
                 <>
                   <div>
-                    <label className="mb-2 block text-sm font-medium">Edad mínima</label>
+                    <label htmlFor="room-min-age" className="mb-2 block text-sm font-medium">Edad mínima</label>
                     <input
+                      id="room-min-age"
                       type="number"
                       min="0"
                       value={form.minAge}
@@ -274,8 +278,9 @@ export default function ChatAdmin() {
                     />
                   </div>
                   <div>
-                    <label className="mb-2 block text-sm font-medium">Edad máxima</label>
+                    <label htmlFor="room-max-age" className="mb-2 block text-sm font-medium">Edad máxima</label>
                     <input
+                      id="room-max-age"
                       type="number"
                       min="0"
                       value={form.maxAge}
@@ -288,8 +293,8 @@ export default function ChatAdmin() {
 
               {form.audience === "groups" ? (
                 <div className="md:col-span-2">
-                  <label className="mb-2 block text-sm font-medium">Grupos con acceso</label>
-                  <div className="grid gap-2 sm:grid-cols-2">
+                  <p id="room-groups" className="mb-2 block text-sm font-medium">Grupos con acceso</p>
+                  <div role="group" aria-labelledby="room-groups" className="grid gap-2 sm:grid-cols-2">
                     {GROUP_OPTIONS.map((option) => (
                       <label
                         key={option.value}
@@ -380,6 +385,7 @@ export default function ChatAdmin() {
                       value={draft}
                       onChange={(event) => setDraft(event.target.value)}
                       className="w-full resize-none p-3"
+                      aria-label="Mensaje como administrador"
                       placeholder="Escribe como administrador..."
                     />
                     <button

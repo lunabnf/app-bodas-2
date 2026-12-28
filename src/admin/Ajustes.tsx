@@ -869,6 +869,7 @@ export default function Ajustes() {
             type="text"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
+            aria-label="Buscar ajustes"
             placeholder="Buscar ajustes, bloques o palabras clave..."
             className="w-full p-3"
           />

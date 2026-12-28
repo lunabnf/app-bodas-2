@@ -5,6 +5,7 @@ import { getGuestSummary } from "../application/guestSummaryService";
 import { buildEventSitePaths } from "../eventSite/paths";
 import { DEV_OPEN_PUBLIC_WEDDING, resolvePublicGuestSession } from "../services/devAccessService";
 import { useAuth } from "../store/useAuth";
+import { tripDirectionLabels } from "../features/transporte/utils";
 
 function toneClasses(tone: SummaryTone) {
   if (tone === "success") return "bg-emerald-100 text-emerald-800";
@@ -178,7 +179,7 @@ export default function MiResumen() {
         title="Tu panel personal"
         body={
           DEV_OPEN_PUBLIC_WEDDING
-            ? "No encontramos una sesión real para este invitado. En modo desarrollo puedes seguir usando el acceso simulado."
+            ? "Confirma tu asistencia en la boda de prueba y aquí verás tu resumen."
             : "Necesitamos identificarte para mostrar tu estado, tus solicitudes y tu participación dentro de la boda."
         }
         actionLabel="Ir a identificarme"
@@ -280,7 +281,7 @@ export default function MiResumen() {
                       {summary.logistics.transportRequest.hasCarOffer ? "Ofreces plazas" : "Solicitud registrada"}
                     </p>
                     <p>
-                      {summary.logistics.transportRequest.direction} · {summary.logistics.transportRequest.peopleCount} persona(s)
+                      {tripDirectionLabels[summary.logistics.transportRequest.direction]} · {summary.logistics.transportRequest.peopleCount} persona(s)
                     </p>
                     {summary.logistics.transportRequest.origin ? (
                       <p>Salida desde {summary.logistics.transportRequest.origin}</p>

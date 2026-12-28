@@ -115,7 +115,7 @@ export default function ChatPage() {
     );
   }
 
-  const activeRoom = availableRooms.find((room) => room.id === selectedRoomId) ?? null;
+  const activeRoom = availableRooms.find((room) => room.id === selectedRoomId) ?? availableRooms[0] ?? null;
 
   return (
     <section className="space-y-6 px-4 py-4 sm:px-6">
@@ -229,6 +229,7 @@ export default function ChatPage() {
                     rows={3}
                     value={draft}
                     onChange={(event) => setDraft(event.target.value)}
+                    aria-label="Tu mensaje"
                     placeholder="Escribe tu mensaje..."
                     className="w-full resize-none p-3"
                   />
@@ -245,7 +246,7 @@ export default function ChatPage() {
           ) : (
             <div className="app-surface-soft flex h-full min-h-[320px] items-center justify-center p-6 text-center">
               <p className="text-sm text-[var(--app-muted)]">
-                No tienes salas disponibles ahora mismo.
+                {loading ? "Cargando conversación..." : "No tienes salas disponibles ahora mismo."}
               </p>
             </div>
           )}

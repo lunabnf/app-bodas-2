@@ -1,5 +1,6 @@
 import AdminDisclosure from "../components/AdminDisclosure";
 import FormField from "../components/FormField";
+import { formatDecimal } from "../lib/formatNumber";
 import { DecimalInput, ListInput } from "../components/ParsedInput";
 import { persistentAction } from "../services/eventPersistenceService";
 import { useEffect, useMemo, useState } from "react";
@@ -355,12 +356,12 @@ export default function AlojamientoAdmin() {
                 <div className="mt-3 flex flex-wrap gap-2 text-xs uppercase tracking-[0.14em] text-[var(--app-muted)]">
                   {typeof lodging.precioDesde === "number" ? (
                     <span className="rounded-full border border-[var(--app-line)] px-3 py-2">
-                      Desde {lodging.precioDesde} EUR
+                      Desde {formatDecimal(lodging.precioDesde)} EUR
                     </span>
                   ) : null}
                   {typeof lodging.distanciaKm === "number" ? (
                     <span className="rounded-full border border-[var(--app-line)] px-3 py-2">
-                      {lodging.distanciaKm} km
+                      {formatDecimal(lodging.distanciaKm)} km
                     </span>
                   ) : null}
                   {lodging.destacado ? (

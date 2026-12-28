@@ -42,16 +42,27 @@ export function createEmptyGuestDraft(): GuestDraft {
   };
 }
 
+function withDemoGuests(stored: Guest[]): Guest[] {
+  const storedTokens = new Set(stored.map((guest) => guest.token));
+  const lastId = Math.max(0, ...stored.map((guest) => Number(guest.id) || 0));
+  const missing = invitadosDemo.filter((guest) => !storedTokens.has(guest.token));
+  return [...stored, ...missing.map((guest, index) => ({ ...guest, id: String(lastId + index + 1) }))];
+}
+
 export async function loadGuestsAdminData(): Promise<{ invitados: Guest[]; mesas: Table[] }> {
   const [storedInvitados, storedMesas] = await Promise.all([
     obtenerInvitados(),
     obtenerMesas(),
   ]);
 
-  const invitados = storedInvitados.length > 0 ? storedInvitados : (getActiveEventId() === "evt-demo" ? invitadosDemo : []);
-  const mesas = storedMesas.length > 0 ? storedMesas : (getActiveEventId() === "evt-demo" ? mesasDemo : []);
+  const isDemo = getActiveEventId() === "evt-demo";
+  // En la demo se puede confirmar antes de abrir el panel: el ejemplo se añade sin perder esa respuesta.
+  const needsDemoTables = isDemo && storedMesas.length === 0;
+  const needsDemoGuests = needsDemoTables || (isDemo && storedInvitados.length === 0);
+  const invitados = needsDemoGuests ? withDemoGuests(storedInvitados) : storedInvitados;
+  const mesas = needsDemoTables ? mesasDemo : storedMesas;
 
-  if (storedInvitados.length === 0) {
+  if (needsDemoGuests || storedInvitados.length === 0) {
     await guardarInvitados(invitados);
   }
 

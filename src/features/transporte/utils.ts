@@ -6,7 +6,14 @@ import type {
   TransportNotice,
   TransportTrip,
 } from "./types";
+import type { TripDirection } from "../../domain/transport";
 import { groupTransportDemand } from "../../domain/transportRequests";
+
+export const tripDirectionLabels: Record<TripDirection, string> = {
+  ida: "Ida",
+  vuelta: "Vuelta",
+  ambas: "Ida y vuelta",
+};
 
 export function getTripRemainingSeats(trip: TransportTrip) {
   if (trip.estado === "completo") return 0;

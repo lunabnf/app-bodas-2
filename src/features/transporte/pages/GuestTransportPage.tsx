@@ -11,6 +11,7 @@ import {
   reservarTransporte as reservarTransporteUnpersisted,
 } from "../../../services/transporteService";
 import { useAuth } from "../../../store/useAuth";
+import { formatDecimal } from "../../../lib/formatNumber";
 import { DEV_OPEN_PUBLIC_WEDDING, resolvePublicGuestSession } from "../../../services/devAccessService";
 import type { GuestTransportRequest, TransportNotice, TransportTrip } from "../types";
 import { getGuestTransportStatus, getTripRemainingSeats, sortNotices, sortTripsForGuests } from "../utils";
@@ -168,10 +169,24 @@ export default function GuestTransportPage() {
         <h2 className="app-section-heading">Mi situación</h2>
         <div className="mt-4 flex flex-wrap items-center gap-3">
           <TransportStatusBadge tone={currentStatus} />
-          {saved ? <p className="text-sm text-emerald-600">Cambios guardados.</p> : null}
-          {error ? <p role="alert" className="text-sm text-red-700">{error}</p> : null}
         </div>
       </section>
+
+      {/* Fijo: los botones que guardan quedan lejos de la cabecera en un teléfono. */}
+      <div role="status" className="pointer-events-none fixed inset-x-4 bottom-4 z-20 flex justify-center">
+        {saved ? (
+          <p className="rounded-full border border-[var(--app-line)] bg-white px-4 py-2 text-sm text-emerald-700 shadow-lg">
+            Cambios guardados.
+          </p>
+        ) : null}
+      </div>
+      {error ? (
+        <div className="pointer-events-none fixed inset-x-4 bottom-4 z-20 flex justify-center">
+          <p role="alert" className="rounded-2xl border border-[var(--app-line)] bg-white px-4 py-2 text-sm text-red-700 shadow-lg">
+            {error}
+          </p>
+        </div>
+      ) : null}
 
       {form && effectiveGuest ? (
         <section className="app-panel space-y-4 p-5 sm:p-6">
@@ -265,7 +280,7 @@ export default function GuestTransportPage() {
                 <div className="mt-4 flex flex-wrap gap-2 text-xs uppercase tracking-[0.14em] text-[var(--app-muted)]">
                   <span className="rounded-full border border-[var(--app-line)] px-3 py-2">{remaining} plazas restantes</span>
                   <span className="rounded-full border border-[var(--app-line)] px-3 py-2">{trip.requiereReserva ? "Requiere reserva" : "Acceso libre"}</span>
-                  {typeof trip.precioOpcional === "number" ? <span className="rounded-full border border-[var(--app-line)] px-3 py-2">{trip.precioOpcional} EUR</span> : null}
+                  {typeof trip.precioOpcional === "number" ? <span className="rounded-full border border-[var(--app-line)] px-3 py-2">{formatDecimal(trip.precioOpcional)} EUR</span> : null}
                 </div>
                 {trip.observaciones ? <p className="mt-4 text-sm text-[var(--app-muted)]">{trip.observaciones}</p> : null}
 

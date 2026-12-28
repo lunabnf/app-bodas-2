@@ -1,4 +1,5 @@
 import AdminDisclosure from "../components/AdminDisclosure";
+import ParsedInput from "../components/ParsedInput";
 import { persistentAction } from "../services/eventPersistenceService";
 import { useEffect, useMemo, useState, type DragEvent } from "react";
 import type { Guest } from "../domain/guest";
@@ -30,6 +31,26 @@ const deleteTable = persistentAction(deleteTableUnpersisted);
 const updateSeatingVisibility = persistentAction(updateSeatingVisibilityUnpersisted);
 const updateTable = persistentAction(updateTableUnpersisted);
 
+
+type CapacityInputProps = {
+  "aria-label": string;
+  className?: string;
+  value: number;
+  onValueChange: (value: number) => void;
+};
+
+/** Plazas de una mesa, mínimo 1. Se puede vaciar para teclear otro número. */
+function CapacityInput(props: CapacityInputProps) {
+  return (
+    <ParsedInput
+      {...props}
+      inputMode="numeric"
+      allowed={/^\d*$/}
+      parse={(text) => Number(text) || 1}
+      format={String}
+    />
+  );
+}
 
 const EMPTY_TABLE_DRAFT: SeatingTableDraft = {
   nombre: "",
@@ -348,11 +369,13 @@ export default function MesasAdmin() {
                   type="search"
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
+                  aria-label="Buscar invitado"
                   placeholder="Buscar por nombre"
                   className="w-full rounded-xl border border-[var(--app-line)] bg-[rgba(255,255,255,0.86)] px-3 py-2"
                 />
 
                 <select
+                  aria-label="Filtrar invitados"
                   value={filter}
                   onChange={(event) => setFilter(event.target.value as SeatingGuestFilter)}
                   className="w-full rounded-xl border border-[var(--app-line)] bg-[rgba(255,255,255,0.86)] px-3 py-2"
@@ -397,12 +420,13 @@ export default function MesasAdmin() {
                               </span>
                             </div>
                             <p className="mt-1 text-[11px] text-[var(--app-muted)]">
-                              Mesa: {currentMesa || "Sin asignar"}
+                              Mesa: {mesas.find((mesa) => mesa.id === currentMesa)?.nombre ?? "Sin asignar"}
                               {guest.intolerancias ? ` · Intolerancias: ${guest.intolerancias}` : ""}
                             </p>
                           </div>
 
                           <select
+                            aria-label={`Mesa de ${guest.nombre}`}
                             value={currentMesa}
                             onChange={(event) =>
                               void handleAssignGuest(guest.token, event.target.value || null)
@@ -431,6 +455,7 @@ export default function MesasAdmin() {
 <section className="app-panel space-y-3 p-5">
             <h2 className="app-section-heading">Nueva mesa</h2>
             <select
+              aria-label="Estilo de nombre"
               value={tableDraft.templateCategory}
               onChange={(event) =>
                 setTableDraft((current) => ({
@@ -448,6 +473,7 @@ export default function MesasAdmin() {
             </select>
             <div className="grid grid-cols-[1fr_auto] gap-2">
               <input
+                aria-label="Nombre de la mesa"
                 value={tableDraft.nombre}
                 onChange={(event) =>
                   setTableDraft((current) => ({ ...current, nombre: event.target.value }))
@@ -467,6 +493,7 @@ export default function MesasAdmin() {
             </div>
             <div className="grid grid-cols-2 gap-3">
               <select
+                aria-label="Forma de la mesa"
                 value={tableDraft.tipoMesa}
                 onChange={(event) =>
                   setTableDraft((current) => ({
@@ -479,16 +506,10 @@ export default function MesasAdmin() {
                 <option value="redonda">Redonda</option>
                 <option value="rectangular">Rectangular</option>
               </select>
-              <input
-                type="number"
-                min={1}
+              <CapacityInput
+                aria-label="Plazas de la mesa"
                 value={tableDraft.capacidad}
-                onChange={(event) =>
-                  setTableDraft((current) => ({
-                    ...current,
-                    capacidad: Number(event.target.value) || 1,
-                  }))
-                }
+                onValueChange={(capacidad) => setTableDraft((current) => ({ ...current, capacidad }))}
                 className="rounded-xl border border-[var(--app-line)] bg-[rgba(255,255,255,0.86)] px-3 py-2"
               />
             </div>
@@ -562,6 +583,7 @@ export default function MesasAdmin() {
                       <>
                         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                           <input
+                            aria-label={`Nombre de ${mesa.nombre}`}
                             value={editor.nombre}
                             onChange={(event) =>
                               setTableEditors((current) => ({
@@ -572,6 +594,7 @@ export default function MesasAdmin() {
                             className="rounded-xl border border-[var(--app-line)] bg-[rgba(255,255,255,0.86)] px-3 py-2"
                           />
                           <select
+                            aria-label={`Estilo de nombre de ${mesa.nombre}`}
                             value={editor.templateCategory}
                             onChange={(event) =>
                               setTableEditors((current) => ({
@@ -591,6 +614,7 @@ export default function MesasAdmin() {
                             ))}
                           </select>
                           <select
+                            aria-label={`Forma de ${mesa.nombre}`}
                             value={editor.tipoMesa}
                             onChange={(event) =>
                               setTableEditors((current) => ({
@@ -606,17 +630,13 @@ export default function MesasAdmin() {
                             <option value="redonda">Redonda</option>
                             <option value="rectangular">Rectangular</option>
                           </select>
-                          <input
-                            type="number"
-                            min={1}
+                          <CapacityInput
+                            aria-label={`Plazas de ${mesa.nombre}`}
                             value={editor.capacidad}
-                            onChange={(event) =>
+                            onValueChange={(capacidad) =>
                               setTableEditors((current) => ({
                                 ...current,
-                                [mesa.id]: {
-                                  ...editor,
-                                  capacidad: Number(event.target.value) || 1,
-                                },
+                                [mesa.id]: { ...editor, capacidad },
                               }))
                             }
                             className="rounded-xl border border-[var(--app-line)] bg-[rgba(255,255,255,0.86)] px-3 py-2"

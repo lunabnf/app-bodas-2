@@ -16,7 +16,7 @@ import {
   obtenerSolicitudesTransporte,
   obtenerTransportes,
 } from "../../../services/transporteService";
-import { buildTripFromDraft, deriveCarpoolOffers, deriveTransportDashboardStats, deriveTransportIncidents, getTripRemainingSeats, sortNotices } from "../utils";
+import { buildTripFromDraft, deriveCarpoolOffers, deriveTransportDashboardStats, deriveTransportIncidents, getTripRemainingSeats, sortNotices, tripDirectionLabels } from "../utils";
 import { TransportKpiCard } from "../components/TransportKpiCard";
 import { TransportStatusBadge } from "../components/TransportStatusBadge";
 const borrarTransporte = persistentAction(borrarTransporteUnpersisted);
@@ -378,7 +378,7 @@ export default function AdminTransportPage() {
                 <div>
                   <h3 className="text-lg font-semibold">{request.guestName}</h3>
                   <p className="mt-1 text-sm text-[var(--app-muted)]">
-                    {request.needsTransport ? "Necesita transporte" : "No necesita transporte"} · {request.direction}
+                    {request.needsTransport ? "Necesita transporte" : "No necesita transporte"} · {tripDirectionLabels[request.direction]}
                   </p>
                   <p className="mt-1 text-sm text-[var(--app-muted)]">
                     {request.origin || "Origen no indicado"} · {request.peopleCount} persona(s)
@@ -429,7 +429,7 @@ export default function AdminTransportPage() {
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <h3 className="text-lg font-semibold">{offer.driverName}</h3>
-                  <p className="mt-1 text-sm text-[var(--app-muted)]">{offer.origin} · {offer.direction}</p>
+                  <p className="mt-1 text-sm text-[var(--app-muted)]">{offer.origin} · {tripDirectionLabels[offer.direction]}</p>
                   <p className="mt-1 text-sm text-[var(--app-muted)]">{offer.freeSeats} plaza(s) libres</p>
                 </div>
                 <TransportStatusBadge tone="ofrezco_plazas" />

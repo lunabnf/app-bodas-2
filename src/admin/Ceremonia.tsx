@@ -355,7 +355,7 @@ export default function Ceremonia() {
               <div>
                 <h2 className="app-section-heading">Bandeja de invitados</h2>
                 <p className="mt-1 text-sm text-[var(--app-muted)]">
-                  Misma base real de `Guest`. Arrastra o selecciona y toca un asiento.
+                  Arrastra a un invitado, o selecciónalo y toca un asiento.
                 </p>
               </div>
               <button

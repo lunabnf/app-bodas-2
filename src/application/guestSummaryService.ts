@@ -131,7 +131,10 @@ function buildAttendanceDetails(guest: Guest, rsvp: GuestRsvp | null): string[] 
 
 function buildAttendeeNames(guest: Guest, rsvp: GuestRsvp | null): string[] {
   const attendees = (rsvp?.detalles ?? [])
-    .map((detail) => detail.nombre?.trim())
+    // El acompañante puede haber corregido su nombre después de la respuesta del titular.
+    .map((detail) =>
+      ((detail.guestToken && obtenerInvitadoPorTokenSync(detail.guestToken)?.nombre) || detail.nombre)?.trim()
+    )
     .filter((item): item is string => Boolean(item));
 
   if (attendees.length > 0) {
