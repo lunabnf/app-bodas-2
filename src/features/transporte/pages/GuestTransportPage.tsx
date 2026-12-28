@@ -1,3 +1,4 @@
+import FormField from "../../../components/FormField";
 import { persistentAction } from "../../../services/eventPersistenceService";
 import { useEffect, useMemo, useState } from "react";
 import { useParams } from "react-router-dom";
@@ -203,14 +204,22 @@ export default function GuestTransportPage() {
                 <option value="ambas">Ambas</option>
               </select>
             </label>
-            <input className="w-full p-3" placeholder="Salgo desde" value={form.origin} onChange={(e) => setForm({ ...form, origin: e.target.value })} />
-            <input className="w-full p-3" type="number" min="1" placeholder="Cuántas personas somos" value={form.peopleCount} onChange={(e) => setForm({ ...form, peopleCount: Math.max(1, Number(e.target.value || 1)), seats: Math.max(1, Number(e.target.value || 1)) })} />
+            <FormField label="Salgo desde">
+              <input className="w-full p-3" placeholder="Salgo desde" value={form.origin} onChange={(e) => setForm({ ...form, origin: e.target.value })} />
+            </FormField>
+            <FormField label="Cuántas personas somos">
+              <input className="w-full p-3" type="number" min="1" placeholder="Cuántas personas somos" value={form.peopleCount} onChange={(e) => setForm({ ...form, peopleCount: Math.max(1, Number(e.target.value || 1)), seats: Math.max(1, Number(e.target.value || 1)) })} />
+            </FormField>
             <label className="inline-flex items-center gap-2 rounded-xl border border-[var(--app-line)] bg-[rgba(255,255,255,0.72)] px-4 py-3 text-sm">
               <input type="checkbox" checked={form.hasCarOffer} onChange={(e) => setForm({ ...form, hasCarOffer: e.target.checked })} />
               Tengo coche y ofrezco plazas
             </label>
-            <input className="w-full p-3" type="number" min="0" placeholder="Plazas ofrecidas" value={form.offeredSeats} onChange={(e) => setForm({ ...form, offeredSeats: Math.max(0, Number(e.target.value || 0)) })} disabled={!form.hasCarOffer} />
-            <input className="w-full p-3" placeholder="Horario aproximado" value={form.approximateSchedule ?? ""} onChange={(e) => setForm({ ...form, approximateSchedule: e.target.value })} disabled={!form.hasCarOffer} />
+            <FormField label="Plazas ofrecidas">
+              <input className="w-full p-3" type="number" min="0" placeholder="Plazas ofrecidas" value={form.offeredSeats} onChange={(e) => setForm({ ...form, offeredSeats: Math.max(0, Number(e.target.value || 0)) })} disabled={!form.hasCarOffer} />
+            </FormField>
+            <FormField label="Horario aproximado">
+              <input className="w-full p-3" placeholder="Horario aproximado" value={form.approximateSchedule ?? ""} onChange={(e) => setForm({ ...form, approximateSchedule: e.target.value })} disabled={!form.hasCarOffer} />
+            </FormField>
             <label className="inline-flex items-center gap-2 rounded-xl border border-[var(--app-line)] bg-[rgba(255,255,255,0.72)] px-4 py-3 text-sm">
               <input type="checkbox" checked={form.reducedMobility} onChange={(e) => setForm({ ...form, reducedMobility: e.target.checked })} />
               Movilidad reducida
@@ -219,7 +228,9 @@ export default function GuestTransportPage() {
               <input type="checkbox" checked={form.childSeat} onChange={(e) => setForm({ ...form, childSeat: e.target.checked })} />
               Necesito silla infantil
             </label>
-            <textarea className="w-full p-3 lg:col-span-2" rows={3} placeholder="Comentarios" value={form.comments ?? ""} onChange={(e) => setForm({ ...form, comments: e.target.value, notes: e.target.value })} />
+            <FormField label="Comentarios" className="lg:col-span-2">
+              <textarea className="w-full p-3" rows={3} placeholder="Comentarios" value={form.comments ?? ""} onChange={(e) => setForm({ ...form, comments: e.target.value, notes: e.target.value })} />
+            </FormField>
           </div>
 
           <button type="button" onClick={() => void handleSaveProfile()} className="app-button-primary">
