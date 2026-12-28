@@ -1,5 +1,5 @@
 import { persistentAction } from "../services/eventPersistenceService";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { RsvpAttendance } from "../domain/rsvp";
 import { createId } from "../lib/id";
 import {
@@ -9,6 +9,7 @@ import {
   cleanPersonBase,
   type ChildForm,
   loadGuestRsvpForm,
+  needsIdentityChoice,
   submitGuestRsvp as submitGuestRsvpUnpersisted,
   syncAdultForms,
   syncChildForms,
@@ -45,6 +46,44 @@ const ALLERGY_OPTIONS: { value: Allergy; label: string }[] = [
   { value: "otro", label: "Otro" },
 ];
 
+type PersonIdentityChoiceProps = {
+  id: string;
+  person: AdultForm;
+  holderToken: string;
+  onChoose: (isNewPerson: boolean) => void;
+};
+
+function PersonIdentityChoice({ id, person, holderToken, onChoose }: PersonIdentityChoiceProps) {
+  if (!needsIdentityChoice(person, holderToken)) return null;
+  return (
+    <fieldset className="mt-3 space-y-2 rounded-[12px] border border-[var(--app-line-strong)] p-3 text-sm">
+      <legend className="px-1 font-medium">¿Sigue siendo {person.savedName}?</legend>
+      <label className="flex items-start gap-2">
+        <input
+          type="radio"
+          name={id}
+          className="mt-1"
+          required
+          checked={person.isNewPerson === false}
+          onChange={() => onChoose(false)}
+        />
+        <span>Sí, solo corrijo el nombre. Conserva su enlace y su mesa.</span>
+      </label>
+      <label className="flex items-start gap-2">
+        <input
+          type="radio"
+          name={id}
+          className="mt-1"
+          required
+          checked={person.isNewPerson === true}
+          onChange={() => onChoose(true)}
+        />
+        <span>No, viene otra persona. Tendrá un enlace nuevo y el anterior dejará de funcionar.</span>
+      </label>
+    </fieldset>
+  );
+}
+
 function uuid(): string {
   return createId();
 }
@@ -66,6 +105,9 @@ export default function ConfirmarAsistencia() {
   const [companionIntolerancias, setCompanionIntolerancias] = useState("");
   const [companionSaved, setCompanionSaved] = useState(false);
 
+  const adultsCountRef = useRef<HTMLInputElement>(null);
+  const childrenCountRef = useRef<HTMLInputElement>(null);
+
   const canManageGroupRsvp = useMemo(() => {
     if (!effectiveGuest) return false;
     const storedGuest = obtenerInvitadoPorTokenSync(effectiveGuest.token);
@@ -78,6 +120,18 @@ export default function ConfirmarAsistencia() {
     return false;
   }, [effectiveGuest]);
 
+  const loadStoredForm = useCallback(async (guestToken: string) => {
+    const existing = await loadGuestRsvpForm(guestToken);
+    if (!existing) return;
+
+    setAttending(existing.attending);
+    setNumAdults(existing.numAdults);
+    setNumChildren(existing.numChildren);
+    setNota(existing.nota);
+    setAdults(existing.adults);
+    setChildren(existing.children);
+  }, []);
+
   useEffect(() => {
     setAdults((prev) => syncAdultForms(numAdults, prev));
   }, [numAdults]);
@@ -89,18 +143,8 @@ export default function ConfirmarAsistencia() {
   useEffect(() => {
     if (!effectiveGuest) return;
 
-    void (async () => {
-      const existing = await loadGuestRsvpForm(effectiveGuest.token);
-      if (!existing) return;
-
-      setAttending(existing.attending);
-      setNumAdults(existing.numAdults);
-      setNumChildren(existing.numChildren);
-      setNota(existing.nota);
-      setAdults(existing.adults);
-      setChildren(existing.children);
-    })();
-  }, [effectiveGuest]);
+    void loadStoredForm(effectiveGuest.token);
+  }, [effectiveGuest, loadStoredForm]);
 
   useEffect(() => {
     if (!effectiveGuest) return;
@@ -122,6 +166,8 @@ export default function ConfirmarAsistencia() {
     setAdults((prev) => {
       const next = [...prev];
       const item = cleanPersonBase({ ...next[idx], [field]: value } as AdultForm);
+      // Si el nombre vuelve a cambiar, la decisión anterior ya no sirve.
+      if (field === "fullName") delete item.isNewPerson;
       if (field === "hasAllergy" && value === false) {
         delete item.customAllergy;
         item.allergies = [];
@@ -135,6 +181,8 @@ export default function ConfirmarAsistencia() {
     setChildren((prev) => {
       const next = [...prev];
       const item = cleanChildForm({ ...next[idx], [field]: value } as ChildForm);
+      // Si el nombre vuelve a cambiar, la decisión anterior ya no sirve.
+      if (field === "fullName") delete item.isNewPerson;
       if (field === "hasAllergy" && value === false) {
         delete item.customAllergy;
         item.allergies = [];
@@ -142,6 +190,18 @@ export default function ConfirmarAsistencia() {
       next[idx] = item;
       return next;
     });
+  }
+
+  function removeAdult(idx: number) {
+    setAdults((prev) => prev.filter((_, index) => index !== idx));
+    setNumAdults((count) => count - 1);
+    adultsCountRef.current?.focus();
+  }
+
+  function removeChild(idx: number) {
+    setChildren((prev) => prev.filter((_, index) => index !== idx));
+    setNumChildren((count) => count - 1);
+    childrenCountRef.current?.focus();
   }
 
   function toggleAllergy<T extends AdultForm | ChildForm>(
@@ -218,6 +278,8 @@ export default function ConfirmarAsistencia() {
       });
       setSubmitted(true);
       setFinalStatus(result.status);
+      // Las personas recién añadidas ya tienen enlace: una corrección posterior debe conservarlo.
+      if (result.status === "confirmed") await loadStoredForm(effectiveGuest.token);
       setTimeout(() => setSubmitted(false), 3000);
     } catch (error) {
       setSubmitError(error instanceof Error ? error.message : "No se pudo enviar el RSVP.");
@@ -367,6 +429,7 @@ export default function ConfirmarAsistencia() {
                     type="number"
                     min={0}
                     id="rsvp-adults"
+                    ref={adultsCountRef}
                     inputMode="numeric"
                     step={1}
                     value={numAdults}
@@ -381,6 +444,7 @@ export default function ConfirmarAsistencia() {
                     type="number"
                     min={0}
                     id="rsvp-children"
+                    ref={childrenCountRef}
                     inputMode="numeric"
                     step={1}
                     value={numChildren}
@@ -425,6 +489,22 @@ export default function ConfirmarAsistencia() {
                               </label>
                             </div>
                           </div>
+                          <PersonIdentityChoice
+                            id={`adult-identity-${idx}`}
+                            person={adult}
+                            holderToken={effectiveGuest.token}
+                            onChoose={(value) => onAdultChange(idx, "isNewPerson", value)}
+                          />
+                          {idx > 0 ? (
+                            <button
+                              type="button"
+                              className="mt-3 min-h-11 text-sm underline"
+                              aria-label={`Quitar a ${adult.fullName.trim() || `Adulto ${idx + 1}`}`}
+                              onClick={() => removeAdult(idx)}
+                            >
+                              Quitar de la lista
+                            </button>
+                          ) : null}
                           {adult.hasAllergy ? (
                             <div className="mt-3 space-y-2">
                               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
@@ -515,6 +595,20 @@ export default function ConfirmarAsistencia() {
                               </label>
                             </div>
                           </div>
+                          <PersonIdentityChoice
+                            id={`child-identity-${idx}`}
+                            person={child}
+                            holderToken={effectiveGuest.token}
+                            onChoose={(value) => onChildChange(idx, "isNewPerson", value)}
+                          />
+                          <button
+                              type="button"
+                              className="mt-3 min-h-11 text-sm underline"
+                              aria-label={`Quitar a ${child.fullName.trim() || `Niño/a ${idx + 1}`}`}
+                              onClick={() => removeChild(idx)}
+                            >
+                              Quitar de la lista
+                            </button>
                           {child.hasAllergy ? (
                             <div className="mt-3 space-y-2">
                               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">

@@ -536,13 +536,21 @@ type AttendeeInput = {
   edad?: number;
   alergias: string[];
   intolerancias?: string;
+  guestToken?: string;
+  isNewPerson?: boolean;
 };
+
+function identityFromForm(form: AdultForm): Pick<AttendeeInput, "guestToken" | "isNewPerson"> {
+  if (!form.guestToken) return {};
+  return { guestToken: form.guestToken, isNewPerson: form.isNewPerson === true };
+}
 
 function attendeeInputsFromForms(adults: AdultForm[], children: ChildForm[]): AttendeeInput[] {
   const mappedAdults = adults.map((adult, index) => ({
     name: adult.fullName.trim() || `Adulto ${index + 1}`,
     tipo: "Adulto" as const,
     alergias: adult.allergies,
+    ...identityFromForm(adult),
     ...(adult.customAllergy ? { intolerancias: adult.customAllergy } : {}),
   }));
 
@@ -551,10 +559,69 @@ function attendeeInputsFromForms(adults: AdultForm[], children: ChildForm[]): At
     tipo: "Niño" as const,
     ...(typeof child.age === "number" ? { edad: child.age } : {}),
     alergias: child.allergies,
+    ...identityFromForm(child),
     ...(child.customAllergy ? { intolerancias: child.customAllergy } : {}),
   }));
 
   return [...mappedAdults, ...mappedChildren];
+}
+
+/**
+ * Asigna a cada asistente su enlace. Manda el identificador del formulario; el nombre solo sirve
+ * para las filas sin identificador. Devuelve `null` cuando la persona es nueva.
+ */
+function resolveAttendeeTokens(
+  attendees: AttendeeInput[],
+  holderToken: string,
+  previousCompanions: InvitationAttendee[],
+  guests: Guest[]
+): Array<string | null> {
+  const currentNames = new Map(guests.map((guest) => [guest.token, guest.nombre]));
+  const reserved = new Set<string>();
+
+  attendees.forEach((attendee, index) => {
+    if (!attendee.guestToken) return;
+    const isHolderRow = index === 0 && attendee.tipo === "Adulto";
+    const belongs = isHolderRow
+      ? attendee.guestToken === holderToken && !attendee.isNewPerson
+      : previousCompanions.some(
+          (entry) => entry.token === attendee.guestToken && entry.tipo === attendee.tipo
+        );
+    if (!belongs) {
+      throw new Error("Una de las personas ya no corresponde a esta invitación. Recarga la página.");
+    }
+    if (reserved.has(attendee.guestToken)) {
+      throw new Error("La misma persona aparece dos veces. Recarga la página y revisa la lista.");
+    }
+    // También se reserva el enlace de quien es sustituido: nadie más puede heredarlo.
+    reserved.add(attendee.guestToken);
+  });
+
+  const assigned = new Set(reserved);
+  return attendees.map((attendee, index) => {
+    if (index === 0 && attendee.tipo === "Adulto") return holderToken;
+
+    const available = previousCompanions.filter(
+      (entry) => entry.tipo === attendee.tipo && !assigned.has(entry.token)
+    );
+    const matched =
+      available.find((entry) => normalize(entry.name) === normalize(attendee.name)) ??
+      available.find((entry) => normalize(currentNames.get(entry.token) ?? "") === normalize(attendee.name));
+
+    if (attendee.guestToken && !attendee.isNewPerson) {
+      const ownName = currentNames.get(attendee.guestToken) ?? "";
+      if (matched?.active && normalize(ownName) !== normalize(attendee.name)) {
+        throw new Error(
+          `${attendee.name} ya tiene su propio acceso en esta invitación. Quita a ${ownName} o indica que es otra persona.`
+        );
+      }
+      return attendee.guestToken;
+    }
+
+    if (!matched) return null;
+    assigned.add(matched.token);
+    return matched.token;
+  });
 }
 
 export type ProcessInvitationRsvpInput = {
@@ -707,6 +774,12 @@ export async function processInvitationRsvp(
   const previousCompanions = baseRecord.attendees
     .filter((attendee) => attendee.token !== input.holderToken && existingTokens.has(attendee.token))
     .sort((a, b) => Number(b.active) - Number(a.active));
+  const attendeeTokens = resolveAttendeeTokens(
+    formAttendees,
+    input.holderToken,
+    previousCompanions,
+    allGuests
+  );
 
   for (let index = 0; index < formAttendees.length; index += 1) {
     const attendee = formAttendees[index];
@@ -715,18 +788,7 @@ export async function processInvitationRsvp(
     const isHolder = index === 0 && attendee.tipo === "Adulto";
     const role: InvitationRole = isHolder ? "titular" : "acompanante";
 
-    let targetToken = isHolder ? input.holderToken : "";
-
-    if (!isHolder) {
-      const matchedPrevious = previousCompanions.find(
-        (entry) => normalize(entry.name) === normalize(attendee.name) && entry.tipo === attendee.tipo && !activeGuestTokens.includes(entry.token)
-      );
-      if (matchedPrevious) {
-        targetToken = matchedPrevious.token;
-      } else {
-        targetToken = createId();
-      }
-    }
+    const targetToken = attendeeTokens[index] ?? createId();
 
     const guestIndex = nextGuests.findIndex((guest) => guest.token === targetToken);
     const existingGuest = guestIndex >= 0 ? nextGuests[guestIndex] : null;
