@@ -1,5 +1,6 @@
 import AdminDisclosure from "../../../components/AdminDisclosure";
 import FormField from "../../../components/FormField";
+import { DecimalInput } from "../../../components/ParsedInput";
 import { persistentAction } from "../../../services/eventPersistenceService";
 import { useEffect, useMemo, useState } from "react";
 import type { GuestTransportRequest, TransportNotice, TransportTrip } from "../types";
@@ -61,17 +62,16 @@ function createEmptyNotice(): TransportNotice {
 
 function updateTripOptionalNumber(
   current: TransportTrip,
-  value: string
+  value: number | undefined
 ): TransportTrip {
-  const parsed = value ? Number(value) : NaN;
-  if (!Number.isFinite(parsed)) {
+  if (value === undefined) {
     const next = { ...current };
     delete next.precioOpcional;
     return next;
   }
   return {
     ...current,
-    precioOpcional: parsed,
+    precioOpcional: value,
   };
 }
 
@@ -243,7 +243,7 @@ export default function AdminTransportPage() {
               <input className="w-full p-3" placeholder="Contacto" value={tripDraft.contacto} onChange={(e) => setTripDraft({ ...tripDraft, contacto: e.target.value })} />
             </FormField>
             <FormField label="Precio (opcional)">
-              <input className="w-full p-3" placeholder="Precio opcional" value={tripDraft.precioOpcional ?? ""} onChange={(e) => setTripDraft((current) => updateTripOptionalNumber(current, e.target.value))} />
+              <DecimalInput className="w-full p-3" placeholder="Precio opcional" value={tripDraft.precioOpcional} onValueChange={(value) => setTripDraft((current) => updateTripOptionalNumber(current, value))} />
             </FormField>
             <label className="inline-flex items-center gap-2 text-sm">
               <input type="checkbox" checked={tripDraft.requiereReserva} onChange={(e) => setTripDraft({ ...tripDraft, requiereReserva: e.target.checked })} />

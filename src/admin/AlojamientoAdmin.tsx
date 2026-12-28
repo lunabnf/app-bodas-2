@@ -1,5 +1,6 @@
 import AdminDisclosure from "../components/AdminDisclosure";
 import FormField from "../components/FormField";
+import { DecimalInput, ListInput } from "../components/ParsedInput";
 import { persistentAction } from "../services/eventPersistenceService";
 import { useEffect, useMemo, useState } from "react";
 import type { LodgingOption, LodgingRequest } from "../domain/lodging";
@@ -27,25 +28,19 @@ const typeLabels: Record<LodgingOption["tipo"], string> = {
   otro: "Otro",
 };
 
-function normalizeNumber(value: string): number | undefined {
-  const parsed = Number(value.replace(",", "."));
-  return Number.isFinite(parsed) ? parsed : undefined;
-}
-
 function applyOptionalNumber<K extends "distanciaKm" | "precioDesde">(
   current: LodgingOption,
   key: K,
-  value: string
+  value: number | undefined
 ): LodgingOption {
-  const parsed = normalizeNumber(value);
-  if (parsed === undefined) {
+  if (value === undefined) {
     const next = { ...current };
     delete next[key];
     return next;
   }
   return {
     ...current,
-    [key]: parsed,
+    [key]: value,
   };
 }
 
@@ -227,10 +222,10 @@ export default function AlojamientoAdmin() {
             <input className="w-full p-3" placeholder="Municipio" value={draft.municipio} onChange={(e) => setDraft({ ...draft, municipio: e.target.value })} />
           </FormField>
           <FormField label="Distancia a la boda (km)">
-            <input className="w-full p-3" placeholder="Distancia a la boda (km)" value={draft.distanciaKm ?? ""} onChange={(e) => setDraft((current) => applyOptionalNumber(current, "distanciaKm", e.target.value))} />
+            <DecimalInput className="w-full p-3" placeholder="Distancia a la boda (km)" value={draft.distanciaKm} onValueChange={(value) => setDraft((current) => applyOptionalNumber(current, "distanciaKm", value))} />
           </FormField>
           <FormField label="Precio orientativo desde (EUR)">
-            <input className="w-full p-3" placeholder="Precio orientativo desde" value={draft.precioDesde ?? ""} onChange={(e) => setDraft((current) => applyOptionalNumber(current, "precioDesde", e.target.value))} />
+            <DecimalInput className="w-full p-3" placeholder="Precio orientativo desde" value={draft.precioDesde} onValueChange={(value) => setDraft((current) => applyOptionalNumber(current, "precioDesde", value))} />
           </FormField>
           <FormField label="Teléfono">
             <input className="w-full p-3" placeholder="Teléfono" value={draft.telefono} onChange={(e) => setDraft({ ...draft, telefono: e.target.value })} />
@@ -245,7 +240,7 @@ export default function AlojamientoAdmin() {
             <input className="w-full p-3" placeholder="Enlace de reserva" value={draft.bookingUrl} onChange={(e) => setDraft({ ...draft, bookingUrl: e.target.value })} />
           </FormField>
           <FormField label="Imágenes (URLs separadas por comas)" className="lg:col-span-2">
-            <input className="w-full p-3" placeholder="URLs de imagen separadas por comas" value={draft.images.join(", ")} onChange={(e) => setDraft({ ...draft, images: e.target.value.split(",").map((item) => item.trim()).filter(Boolean) })} />
+            <ListInput className="w-full p-3" placeholder="URLs de imagen separadas por comas" value={draft.images} onValueChange={(images) => setDraft((current) => ({ ...current, images }))} />
           </FormField>
           <FormField label="Notas para invitados">
             <textarea className="w-full p-3" rows={3} placeholder="Notas para invitados" value={draft.notas ?? ""} onChange={(e) => setDraft({ ...draft, notas: e.target.value })} />
