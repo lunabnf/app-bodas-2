@@ -1,11 +1,5 @@
-import { useState } from "react";
-import {
-  getDefaultPricingContent,
-  loadPricingContent,
-  resetPricingContent,
-  savePricingContent,
-  type PricingContent,
-} from "../services/pricingContentService";
+import { pricingContentStore, type PricingContent } from "../services/pricingContentService";
+import { useContentEditor } from "./useContentEditor";
 
 function updatePlanField(
   prev: PricingContent,
@@ -36,32 +30,7 @@ function updatePlanFeature(
 }
 
 export default function BackofficePricing() {
-  const [form, setForm] = useState<PricingContent>(() => loadPricingContent());
-  const [savedAt, setSavedAt] = useState("");
-  const [error, setError] = useState("");
-
-  function handleSave() {
-    try {
-      setError("");
-      savePricingContent(form);
-      setSavedAt(new Date().toLocaleTimeString());
-    } catch (saveError) {
-      setError(saveError instanceof Error ? saveError.message : "No se pudo guardar pricing.");
-    }
-  }
-
-  function handleResetDefaults() {
-    resetPricingContent();
-    setForm(getDefaultPricingContent());
-    setSavedAt("");
-    setError("");
-  }
-
-  function handleReload() {
-    setForm(loadPricingContent());
-    setSavedAt("");
-    setError("");
-  }
+  const { form, setForm, savedAt, error, busy, save, reload, reset } = useContentEditor(pricingContentStore);
 
   function handleAddPlan() {
     setForm((prev) => ({
@@ -110,6 +79,15 @@ export default function BackofficePricing() {
     });
   }
 
+  if (!form) {
+    return (
+      <section className="space-y-4">
+        <p role={error ? "alert" : "status"} className="text-sm">{error || "Cargando contenido…"}</p>
+        {error ? <button type="button" onClick={reload} className="app-button-secondary">Reintentar</button> : null}
+      </section>
+    );
+  }
+
   return (
     <section className="space-y-6">
       <div className="flex flex-wrap items-center gap-3">
@@ -117,22 +95,22 @@ export default function BackofficePricing() {
           <p className="app-kicker">Pricing</p>
           <h2 className="mt-2 text-2xl font-semibold tracking-[-0.03em]">Editor de planes y precios</h2>
           <p className="mt-2 text-sm text-[var(--app-muted)]">
-            Cambios persistidos en local y aplicados a la página pública de pricing.
+            Los cambios se aplican a la página pública de planes.
           </p>
         </div>
-        <button type="button" onClick={handleReload} className="app-button-secondary">
+        <button type="button" disabled={busy} onClick={reload} className="app-button-secondary">
           Recargar
         </button>
-        <button type="button" onClick={handleResetDefaults} className="app-button-secondary">
-          Restaurar defaults
+        <button type="button" disabled={busy} onClick={reset} className="app-button-secondary">
+          Restaurar originales
         </button>
-        <button type="button" onClick={handleSave} className="app-button-primary">
+        <button type="button" disabled={busy} onClick={save} className="app-button-primary">
           Guardar cambios
         </button>
       </div>
 
-      {error ? <p className="text-sm text-red-500">{error}</p> : null}
-      {savedAt ? <p className="text-sm text-emerald-600">Guardado a las {savedAt}.</p> : null}
+      {error ? <p role="alert" className="text-sm text-red-700">{error}</p> : null}
+      {savedAt ? <p role="status" className="text-sm text-emerald-700">Guardado a las {savedAt}.</p> : null}
 
       <article className="app-surface p-5 sm:p-6">
         <p className="app-kicker">Encabezado</p>

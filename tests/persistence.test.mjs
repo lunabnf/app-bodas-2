@@ -775,6 +775,53 @@ test("migration preserves existing settings and hidden program without importing
   const guests = await load("services/invitadosService");
   assert.deepEqual(await guests.obtenerInvitados(), []);
 });
+const applyPlatformContent = async (folder) => {
+  await db.exec("reset role");
+  await db.exec(await readFile(new URL(`../supabase/${folder}/20261229110000_platform_content.sql`, import.meta.url), "utf8"));
+};
+test("platform content is shared, only the platform writes it and stale edits are rejected", async () => {
+  const platform = "99999999-9999-4999-8999-999999999999";
+  await applyPlatformContent("migrations");
+  await db.exec(`insert into auth.users values('${platform}','platform@example.test');
+    insert into app_private.platform_admins values('${platform}')`);
+  const { pricingContentStore: store, getDefaultPricingContent } = await load("services/pricingContentService");
+  const edited = { ...getDefaultPricingContent(), header: { title: "Planes de prueba", subtitle: "" } };
+
+  user = null;
+  assert.deepEqual(await store.load(), getDefaultPricingContent());
+  for (const [who, pattern] of [[null, /permission denied/], [U, /No autorizado/]]) {
+    user = who;
+    await assert.rejects(store.save(edited), pattern);
+  }
+  assert.ok((await db.query("select has_table_privilege('authenticated','public.platform_content','select') as x")).rows[0].x === false);
+
+  user = platform;
+  await store.save(edited);
+  user = null;
+  localStorage.clear();
+  assert.equal((await store.load()).header.title, "Planes de prueba");
+
+  // Another device saves after this one loaded.
+  user = platform;
+  await ok("save_platform_content", { p_key: "pricing", p_revision: 1, p_content: { ...edited, header: { title: "Más reciente", subtitle: "" } } });
+  await assert.rejects(store.save(edited), /Otra sesión/);
+  assert.equal((await store.load()).header.title, "Más reciente");
+
+  assert.deepEqual(await store.reset(), getDefaultPricingContent());
+  await denied("save_platform_content", { p_key: "pricing", p_revision: 1, p_content: edited }, /conflict/);
+  await denied("save_platform_content", { p_key: "otra", p_revision: 0, p_content: {} });
+  await denied("save_platform_content", { p_key: "marketing", p_revision: 0, p_content: [] });
+  user = U;
+});
+
+test("the platform content rollback can be applied and reapplied", async () => {
+  const exists = async () => (await db.query("select to_regclass('public.platform_content') as x")).rows[0].x !== null;
+  await applyPlatformContent("rollback");
+  assert.equal(await exists(), false);
+  await applyPlatformContent("migrations");
+  assert.equal(await exists(), true);
+});
+
 test("malformed guest fields cannot corrupt shared documents", async () => {
   user = null;
   const snapshot = await state("boda-a", false, O);

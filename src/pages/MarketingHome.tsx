@@ -1,8 +1,12 @@
 import { Link } from "react-router-dom";
-import { loadMarketingContent } from "../services/marketingContentService";
+import { getDefaultMarketingContent, marketingContentStore } from "../services/marketingContentService";
+import { usePublicContent } from "./usePublicContent";
 
 export default function MarketingHome() {
-  const content = loadMarketingContent();
+  const { content: stored, failed } = usePublicContent(marketingContentStore);
+  // Los textos originales sirven de respaldo: esta página no muestra precios.
+  const content = stored ?? (failed ? getDefaultMarketingContent() : null);
+  if (!content) return <p role="status" className="p-8 text-center">Cargando…</p>;
 
   return (
     <main className="min-h-screen bg-[var(--app-bg)] px-4 py-6 text-[var(--app-ink)] sm:px-6 sm:py-8 lg:px-8">

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { readStorageWithSchema, writeStorage } from "../lib/storage";
+import { createContentStore } from "./platformContentService";
 
 const MARKETING_CONTENT_KEY = "backoffice.marketing.content.v3";
 
@@ -194,25 +194,9 @@ export function getDefaultMarketingContent(): MarketingContent {
   return JSON.parse(JSON.stringify(MARKETING_DEFAULTS)) as MarketingContent;
 }
 
-export function loadMarketingContent(): MarketingContent {
-  if (typeof window === "undefined") return getDefaultMarketingContent();
-  return readStorageWithSchema<MarketingContent>(
-    MARKETING_CONTENT_KEY,
-    marketingContentSchema,
-    getDefaultMarketingContent()
-  );
-}
-
-export function saveMarketingContent(content: MarketingContent) {
-  if (typeof window === "undefined") return;
-  const parsed = marketingContentSchema.safeParse(content);
-  if (!parsed.success) {
-    throw new Error("Contenido de marketing no válido.");
-  }
-  writeStorage(MARKETING_CONTENT_KEY, parsed.data);
-}
-
-export function resetMarketingContent() {
-  if (typeof window === "undefined") return;
-  writeStorage(MARKETING_CONTENT_KEY, getDefaultMarketingContent());
-}
+export const marketingContentStore = createContentStore<MarketingContent>({
+  key: "marketing",
+  storageKey: MARKETING_CONTENT_KEY,
+  schema: marketingContentSchema,
+  getDefault: getDefaultMarketingContent,
+});
