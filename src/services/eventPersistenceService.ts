@@ -139,6 +139,12 @@ function guestRetryChanges(before: Documents, changes: Documents, latest: Docume
     // The server appends guest messages. Only send the new one.
     return { [chat]: [message] };
   }
+  // The server merges these by owner and checks trip capacity again, so an unrelated save must not block them.
+  const ownRequests = ["wedding.transportes.requests", "wedding.alojamientos.requests"];
+  if (keys.length > 0 && keys.every(k => ownRequests.includes(k))) {
+    const unchanged = keys.every(k => JSON.stringify(before[k] ?? []) === JSON.stringify(latest[k] ?? []));
+    return unchanged ? Object.fromEntries(keys.map(k => [k, changes[k]])) : null;
+  }
   const invitation = ["wedding.invitados", "wedding.invitations", "wedding.rsvps"];
   if (!invitation.every(k => keys.includes(k)) ||
       !keys.every(k => invitation.includes(k) || k === "wedding.tables" || k === "wedding.guest-budget")) return null;

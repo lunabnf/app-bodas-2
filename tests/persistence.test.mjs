@@ -13,6 +13,7 @@ for (const name of [
   "20261211_001_admin_auth_permissions.sql",
   "20261211_002_event_persistence.sql",
   "20261227_001_rsvp_seats.sql",
+  "20261229100000_transport_capacity.sql",
 ]) {
   if (name === "20261211_002_event_persistence.sql")
     await db.exec(`insert into public.weddings(id,slug,event_name,status) values('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee','legacy','Legacy','active');
@@ -249,6 +250,7 @@ test("all wedding documents persist atomically and survive reload; B stays empty
         destino: "B",
         hora: "18:00",
         capacidad: 20,
+        plazasOcupadas: 0, // La calcula el servidor.
         notas: "SECRETO",
         estado: "activo",
       },
@@ -684,6 +686,119 @@ test("network errors roll back staged state and run upload cleanup", async () =>
     supabaseConfig.client = { rpc };
   }
 });
+const busWedding = async (id, slug, seats) => {
+  const [first, second] = [crypto.randomUUID(), crypto.randomUUID()];
+  await db.exec("reset role");
+  await db.query("insert into public.weddings(id,slug,event_name,status) values($1,$2,$2,'active')", [id, slug]);
+  await db.query("insert into app_private.wedding_admins values($1,$2)", [U, id]);
+  const write = async (changes, token = null) => {
+    user = token ? null : U;
+    const { revision } = await state(slug, !token, token);
+    return rpc("save_wedding_state", {
+      p_wedding_id: id, p_revision: revision, p_changes: changes, p_admin: !token, p_token: token,
+    });
+  };
+  const trip = (extra = {}) => ({ id: "bus", nombre: "Bus", estado: "activo", plazasDisponibles: seats, plazasOcupadas: 0, ...extra });
+  const reserve = (token, count, extra = {}) => ({
+    id: `${token}-bus`, guestToken: token, transportId: "bus", seats: count, peopleCount: count,
+    needsTransport: true, status: "solicitado", ...extra,
+  });
+  const created = await write({
+    "wedding.invitados": [guest(first, "Primera"), guest(second, "Segunda")],
+    "wedding.invitations": [first, second].map((holderToken) => ({ holderToken, status: "confirmada" })),
+    "wedding.transportes": [trip()],
+  });
+  assert.equal(created.error, null, created.error?.message);
+  const occupied = async (token = null) => {
+    user = token ? null : U;
+    return (await state(slug, !token, token)).documents["wedding.transportes"][0].plazasOcupadas;
+  };
+  return { first, second, write, trip, reserve, occupied };
+};
+const requests = "wedding.transportes.requests";
+
+test("the server enforces trip capacity and publishes the real occupancy to every guest", async () => {
+  const { first, second, write, trip, reserve, occupied } = await busWedding(
+    "c0000000-0000-4000-8000-000000000001", "aforo", 3);
+  assert.equal((await write({ [requests]: [reserve(first, 2)] }, first)).error, null);
+  assert.equal(await occupied(second), 2);
+  assert.match((await write({ [requests]: [reserve(second, 2)] }, second)).error.message, /Quedan 1/);
+  assert.equal((await write({ [requests]: [reserve(second, 1)] }, second)).error, null);
+  assert.match((await write({ [requests]: [reserve(second, 2)] }, second)).error.message, /Quedan 0/);
+  for (const seats of [0, 0.5])
+    assert.match((await write({ [requests]: [reserve(second, seats)] }, second)).error.message, /cuántas plazas/);
+
+  // The couple may reduce the bus; guests can then keep or release seats, never add them.
+  assert.equal((await write({ "wedding.transportes": [trip({ plazasDisponibles: 1 })] })).error, null);
+  assert.equal(await occupied(), 3);
+  assert.equal((await write({ [requests]: [reserve(first, 1)] }, first)).error, null);
+  assert.equal((await write({ [requests]: [] }, second)).error, null);
+  assert.equal(await occupied(first), 1);
+
+  assert.equal((await write({ "wedding.transportes": [trip({ plazasDisponibles: 9, estado: "cancelado" })] })).error, null);
+  assert.match((await write({ [requests]: [reserve(second, 1)] }, second)).error.message, /no admite reservas/);
+});
+
+test("seats follow the assigned trip and return when a guest declines", async () => {
+  const { first, second, write, trip, reserve, occupied } = await busWedding(
+    "c0000000-0000-4000-8000-000000000002", "aforo-rechazo", 1);
+  const profile = { ...reserve(first, 1), id: `transport-profile-${first}`, transportId: "" };
+  assert.equal((await write({ [requests]: [profile, reserve(first, 1)] }, first)).error, null);
+  assert.equal((await write({ "wedding.transportes": [trip(), trip({ id: "bus-2" })],
+    [requests]: [profile, reserve(first, 1, { assignedTripId: "bus-2", status: "asignado" })] })).error, null);
+  assert.equal(await occupied(), 0);
+  assert.equal((await write({ [requests]: [reserve(second, 1)] }, second)).error, null);
+
+  user = U;
+  const people = (await state("aforo-rechazo")).documents["wedding.invitados"];
+  assert.equal((await write({ "wedding.invitados": people.map((item) =>
+    item.token === first ? { ...item, estado: "rechazado", personaEstado: "cancelada" } : item) })).error, null);
+  user = U;
+  const { documents } = await state("aforo-rechazo");
+  assert.deepEqual(documents[requests].map((item) => item.id), [profile.id, `${second}-bus`]);
+  assert.deepEqual(documents["wedding.transportes"].map((item) => item.plazasOcupadas), [1, 0]);
+});
+
+test("a transport request survives an unrelated save, but not a full bus", async () => {
+  const slug = "aforo-reintento", id = "c0000000-0000-4000-8000-000000000003";
+  const { first, second, write, reserve, occupied } = await busWedding(id, slug, 1);
+  const transport = await load("services/transporteService");
+  const book = (token) => persistence.persistEventAction(() =>
+    transport.reservarTransporte("bus", { ...reserve(token, 1), id: `transport-profile-${token}`, transportId: "" }));
+  const message = (token, name) => ({ "wedding.chat.messages": [
+    { id: `${name}-chat`, authorToken: token, roomId: "general", body: "Hola" }] });
+
+  user = null;
+  await open(slug, false, first);
+  assert.equal((await write(message(second, "a"), second)).error, null);
+  await book(first);
+  assert.equal(await occupied(), 1);
+
+  // Second guest opened the page before the last seat was taken.
+  assert.equal((await write({ [requests]: [] }, first)).error, null);
+  user = null;
+  await open(slug, false, second);
+  assert.equal((await write({ [requests]: [reserve(first, 1)] }, first)).error, null);
+  user = null;
+  await assert.rejects(book(second), /No hay plazas suficientes/);
+  assert.equal(await occupied(), 1);
+});
+
+test("the capacity rollback restores the previous save function", async () => {
+  const read = async (path) => readFile(new URL("../supabase/" + path, import.meta.url), "utf8");
+  const name = "20261229100000_transport_capacity.sql";
+  const saveSource = async () =>
+    (await db.query("select prosrc from pg_proc where proname='save_wedding_state'")).rows[0].prosrc;
+  await db.exec("reset role");
+  const current = await saveSource();
+  await db.exec(await read("rollback/" + name));
+  const original = (await read("migrations/20261211_002_event_persistence.sql"))
+    .split("create function public.save_wedding_state(")[1].split("$$")[1];
+  assert.equal(await saveSource(), original);
+  await db.exec(await read("migrations/" + name));
+  assert.equal(await saveSource(), current);
+});
+
 test("companion cannot promote their role, move tables or read another invitation", async () => {
   user = U;
   const active = (await state()).documents["wedding.invitados"].find(
@@ -870,7 +985,7 @@ test("two populated weddings retain every module across reloads and reject cross
       "wedding.budget.document": { items: [{ ...budget.createEmptyBudgetItem(0), id: "cost", name: label, plannedAmount: amount }], updatedAt: 1 },
       "wedding.alojamientos": [{ id: "hotel", nombre: label, direccion: label, visible: true }],
       "wedding.alojamientos.requests": [{ id: "interest", guestToken: token, guestName: label, accommodationId: "hotel", lodgingId: "hotel", needsLodging: true, interested: true, persons: 1, createdAt: 1, updatedAt: 1 }],
-      "wedding.transportes": [{ id: "bus", titulo: label, nombre: label, origen: label, destino: label, hora: "18:00", capacidad: 10, notas: "", estado: "activo" }],
+      "wedding.transportes": [{ id: "bus", titulo: label, nombre: label, origen: label, destino: label, hora: "18:00", capacidad: 10, plazasOcupadas: 0, notas: "", estado: "activo" }],
       "wedding.transportes.requests": [{ id: "request", guestToken: token, guestName: label, transportId: "bus", seats: 1, status: "solicitado", createdAt: 1, updatedAt: 1 }],
       "wedding.transportes.notices": [{ id: "notice", titulo: label, mensaje: label, tipo: "info", fechaHora: "2026-12-16T18:00" }],
       wedding_musica: [{ id: "song", title: label, artist: label, proposerGuestToken: token, visible: true, createdAt: 1 }],

@@ -73,3 +73,16 @@ Las preferencias visuales de paneles y la telemetría local de marketing no cont
 Ante un conflicto de revisión confirmado por el servidor, se vuelve a leer la misma boda con el mismo token. Se permite un único reintento para añadir un mensaje nuevo con su ID original o para guardar un RSVP cuando los invitados de ese grupo, su invitación y su respuesta siguen intactos. Se envían solo los documentos necesarios. El servidor recalcula presupuesto y mesas. No se repite la acción de la interfaz.
 
 Si cambia la identidad, se edita la misma invitación o hay otro conflicto, se informa del problema sin sobrescribir la respuesta remota. Los administradores, los archivos y los fallos de red ambiguos no se reintentan automáticamente. Se mantiene la revisión global por boda. Validación local con PGlite. Falta repetir con sesiones reales de staging.
+
+### Aforo de transporte en el servidor · rama claude/supabase-aforo-transporte
+
+`supabase/migrations/20261229100000_transport_capacity.sql` añade la comprobación a `save_wedding_state`. Requiere la 002 y es independiente de `20261227_001`. No modifica datos guardados ni permisos. Está probada en local y **no se ha aplicado en staging**.
+
+- Un invitado no puede aumentar la ocupación de un trayecto por encima de `plazasDisponibles`, ni reservar en uno que no esté activo. Siempre puede mantener o liberar plazas. Los novios sí pueden asignar por encima del aforo y el panel lo avisa.
+- `plazasOcupadas` la calcula el servidor en cada guardado, así que cada invitado ve el total sin recibir las reservas de los demás. En datos anteriores se actualiza con el primer guardado de la boda.
+- Al rechazar o cancelar una invitación se borran sus reservas y se liberan las plazas. El perfil de transporte se conserva. Si después vuelve a confirmar, debe reservar de nuevo.
+- `save_wedding_state` bloquea la fila de la boda. La segunda solicitud simultánea recibe un conflicto. La aplicación recarga y reintenta una vez solo si las solicitudes propias no han cambiado, y el servidor vuelve a comprobar el aforo.
+
+Pruebas: `npm run test:persistence` y, con PostgreSQL instalado, `scripts/probar-aforo-simultaneo.sh` abre dos conexiones reales contra un servidor temporal. Reversión: `supabase/rollback/20261229100000_transport_capacity.sql`, que restaura la función de la 002.
+
+**Antes de aplicar en staging:** `20261211_001` y `20261211_002` comparten el prefijo `20261211`, que Supabase CLI usa como versión única. `supabase db push` no puede registrar las dos. Hay que decidir con la copia delante cómo se registra el historial y no renombrarlas a ciegas.
