@@ -1,11 +1,5 @@
-import { useState } from "react";
-import {
-  getDefaultMarketingContent,
-  loadMarketingContent,
-  resetMarketingContent,
-  saveMarketingContent,
-  type MarketingContent,
-} from "../services/marketingContentService";
+import { marketingContentStore, type MarketingContent } from "../services/marketingContentService";
+import { useContentEditor } from "./useContentEditor";
 
 type CardField = "title" | "description";
 type PlanField = "name" | "summary";
@@ -59,30 +53,15 @@ function togglePlanHighlight(prev: MarketingContent, index: number): MarketingCo
 }
 
 export default function BackofficeMarketing() {
-  const [form, setForm] = useState<MarketingContent>(() => loadMarketingContent());
-  const [savedAt, setSavedAt] = useState<string>("");
-  const [error, setError] = useState<string>("");
+  const { form, setForm, savedAt, error, busy, save, reload, reset } = useContentEditor(marketingContentStore);
 
-  function handleSave() {
-    try {
-      setError("");
-      saveMarketingContent(form);
-      setSavedAt(new Date().toLocaleTimeString());
-    } catch (saveError) {
-      setError(saveError instanceof Error ? saveError.message : "No se pudo guardar el contenido.");
-    }
-  }
-
-  function handleResetDefaults() {
-    resetMarketingContent();
-    setForm(getDefaultMarketingContent());
-    setSavedAt("");
-    setError("");
-  }
-
-  function handleReload() {
-    setForm(loadMarketingContent());
-    setError("");
+  if (!form) {
+    return (
+      <section className="space-y-4">
+        <p role={error ? "alert" : "status"} className="text-sm">{error || "Cargando contenido…"}</p>
+        {error ? <button type="button" onClick={reload} className="app-button-secondary">Reintentar</button> : null}
+      </section>
+    );
   }
 
   return (
@@ -97,19 +76,19 @@ export default function BackofficeMarketing() {
             Narrativa premium de inicio: idea, fases, valor, audiencia, planes y cierre.
           </p>
         </div>
-        <button type="button" onClick={handleReload} className="app-button-secondary">
+        <button type="button" disabled={busy} onClick={reload} className="app-button-secondary">
           Recargar
         </button>
-        <button type="button" onClick={handleResetDefaults} className="app-button-secondary">
-          Restaurar defaults
+        <button type="button" disabled={busy} onClick={reset} className="app-button-secondary">
+          Restaurar originales
         </button>
-        <button type="button" onClick={handleSave} className="app-button-primary">
+        <button type="button" disabled={busy} onClick={save} className="app-button-primary">
           Guardar cambios
         </button>
       </div>
 
-      {error ? <p className="text-sm text-red-500">{error}</p> : null}
-      {savedAt ? <p className="text-sm text-emerald-600">Guardado correctamente a las {savedAt}.</p> : null}
+      {error ? <p role="alert" className="text-sm text-red-700">{error}</p> : null}
+      {savedAt ? <p role="status" className="text-sm text-emerald-700">Guardado correctamente a las {savedAt}.</p> : null}
 
       <article className="app-surface p-5 sm:p-6">
         <p className="app-kicker">Hero</p>

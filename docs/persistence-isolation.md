@@ -49,6 +49,14 @@ Las preferencias visuales de paneles y la telemetría local de marketing no cont
 - Esta verificación usa PostgreSQL embebido con las migraciones reales. La comprobación de Supabase staging sigue pendiente de una conexión autorizada al proyecto; no se ha aplicado ninguna migración remota en esta revisión.
 
 
+### Textos y precios comerciales · rama claude/supabase-contenido-comercial
+
+Hasta ahora, lo editado en el backoffice en «Marketing» y «Pricing» solo se guardaba en ese navegador y nadie más lo veía. `supabase/migrations/20261229110000_platform_content.sql` crea `platform_content`, con lectura pública mediante `get_platform_content` y escritura solo para administradores de plataforma mediante `save_platform_content`. Cada guardado lleva la revisión de origen. Está probada en local y **no se ha aplicado en staging**.
+
+Aplicar la migración antes de publicar este frontend: sin ella, `/pricing` muestra un aviso en lugar de los planes. Los textos guardados en un navegador no se importan. Hay que copiarlos a mano desde el editor.
+
+**Datos que se quedan solo en el dispositivo, de forma intencionada:** secciones plegadas del panel, última boda abierta, sesión y estadísticas de visitas del backoffice (`backoffice.analytics.v1`), que solo cuentan las visitas de ese navegador. El resto de módulos de una boda se guarda en `wedding_state`.
+
 ### Fiabilidad de formularios — 17 de diciembre de 2026
 
 - Las altas de invitados empiezan pendientes de RSVP, también después de recargar; la prueba de creación/cancelación comprueba este estado.

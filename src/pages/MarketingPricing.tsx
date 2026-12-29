@@ -1,8 +1,14 @@
 import { Link } from "react-router-dom";
-import { loadPricingContent } from "../services/pricingContentService";
+import { pricingContentStore } from "../services/pricingContentService";
+import { usePublicContent } from "./usePublicContent";
 
 export default function MarketingPricing() {
-  const content = loadPricingContent();
+  const { content, failed } = usePublicContent(pricingContentStore);
+  if (!content) {
+    return failed
+      ? <p role="alert" className="p-8 text-center">No se han podido cargar los planes. Vuelve a intentarlo en unos minutos.</p>
+      : <p role="status" className="p-8 text-center">Cargando planes…</p>;
+  }
 
   return (
     <main className="min-h-screen bg-[var(--app-bg)] px-4 py-6 text-[var(--app-ink)] sm:px-6 sm:py-8 lg:px-8">

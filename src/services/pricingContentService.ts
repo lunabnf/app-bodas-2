@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { readStorageWithSchema, writeStorage } from "../lib/storage";
+import { createContentStore } from "./platformContentService";
 
 const PRICING_CONTENT_KEY = "backoffice.pricing.content.v2";
 
@@ -126,25 +126,9 @@ export function getDefaultPricingContent(): PricingContent {
   return JSON.parse(JSON.stringify(PRICING_DEFAULTS)) as PricingContent;
 }
 
-export function loadPricingContent(): PricingContent {
-  if (typeof window === "undefined") return getDefaultPricingContent();
-  return readStorageWithSchema<PricingContent>(
-    PRICING_CONTENT_KEY,
-    pricingContentSchema,
-    getDefaultPricingContent()
-  );
-}
-
-export function savePricingContent(content: PricingContent) {
-  if (typeof window === "undefined") return;
-  const parsed = pricingContentSchema.safeParse(content);
-  if (!parsed.success) {
-    throw new Error("Contenido de pricing no válido.");
-  }
-  writeStorage(PRICING_CONTENT_KEY, parsed.data);
-}
-
-export function resetPricingContent() {
-  if (typeof window === "undefined") return;
-  writeStorage(PRICING_CONTENT_KEY, getDefaultPricingContent());
-}
+export const pricingContentStore = createContentStore<PricingContent>({
+  key: "pricing",
+  storageKey: PRICING_CONTENT_KEY,
+  schema: pricingContentSchema,
+  getDefault: getDefaultPricingContent,
+});
